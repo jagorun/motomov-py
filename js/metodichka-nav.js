@@ -46,11 +46,10 @@
   var HEADS = null;
   function heads() { return HEADS || (HEADS = $$(".m-chapter > summary h2, .m-body h3, .m-body h4, .m-body h5")); }
   function sectionOf(el) {
-    var best = null, hs = heads();
-    for (var i = 0; i < hs.length; i++) {
-      var pos = hs[i].compareDocumentPosition(el);
-      if (hs[i] === el || (pos & Node.DOCUMENT_POSITION_FOLLOWING) || (pos & Node.DOCUMENT_POSITION_CONTAINED_BY)) best = hs[i]; else break;
-    }
+    /* заголовки идут в порядке документа — ищем последний «до el» делением пополам (было: перебор всех) */
+    var hs = heads(), lo = 0, hi = hs.length - 1, best = null;
+    var before = function (h) { var pos = h.compareDocumentPosition(el); return h === el || (pos & Node.DOCUMENT_POSITION_FOLLOWING) || (pos & Node.DOCUMENT_POSITION_CONTAINED_BY); };
+    while (lo <= hi) { var mid = (lo + hi) >> 1; if (before(hs[mid])) { best = hs[mid]; lo = mid + 1; } else hi = mid - 1; }
     return best ? best.textContent.replace(/\s+/g, " ").trim() : "";
   }
   function short(s, n) { s = s || ""; return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -76,6 +75,21 @@
     history.replaceState(st, "", location.href);
   }
   function jump(y) { try { scrollTo({ top: y, behavior: "instant" }); } catch (e) { scrollTo(0, y); } }
+  /* повторить выравнивание несколько раз, пока браузер дорисовывает блоки вокруг (content-visibility);
+     как только человек сам крутит или жмёт — перестаём */
+  function settle(fn) {
+    var user = false, evs = ["wheel", "touchstart", "pointerdown", "keydown"];
+    var mark = function () { user = true; };
+    evs.forEach(function (n) { addEventListener(n, mark, { passive: true, capture: true }); });
+    var run = function () { if (!user) fn(); };
+    requestAnimationFrame(function () { run(); requestAnimationFrame(run); });
+    [150, 350, 700, 1200].forEach(function (t) { setTimeout(run, t); });
+    setTimeout(function () { evs.forEach(function (n) { removeEventListener(n, mark, { capture: true }); }); }, 1300);
+  }
+  function restoreJump(st) {
+    var b = st.mb >= 0 ? blocks()[st.mb] : null;
+    if (b) jump(b.getBoundingClientRect().top + scrollY - st.mt); else if (typeof st.my === "number") jump(st.my);
+  }
   function restorePlace(st) {
     clearMarks();
     var b = st.mb >= 0 ? blocks()[st.mb] : null;
@@ -116,13 +130,19 @@
       return scrollY;
     }
     var y = place();
+    /* блоки вне экрана браузер раскладывает только при подъезде (content-visibility), поэтому после прыжка
+       высоты соседей уточняются и место может сдвинуться — поправляем, пока человек сам не тронул прокрутку */
+    var user = false, evs = ["wheel", "touchstart", "pointerdown", "keydown"];
+    var mark = function () { user = true; };
+    evs.forEach(function (n) { addEventListener(n, mark, { passive: true, capture: true }); });
+    setTimeout(function () { evs.forEach(function (n) { removeEventListener(n, mark, { capture: true }); }); }, 1300);
     function again() {
-      if (Math.abs(scrollY - y) > 4) return;
+      if (user) return;
       var r = tgt.getBoundingClientRect(), hdr = $(".site-header"), top = hdr ? hdr.getBoundingClientRect().bottom + 10 : 60;
       var ok = hit ? (r.top >= top && r.bottom <= innerHeight - 20) : (center || Math.abs(r.top - 110) < 60);
       if (!ok) y = place();
     }
-    requestAnimationFrame(again); setTimeout(again, 350);
+    requestAnimationFrame(function () { again(); requestAnimationFrame(again); }); setTimeout(again, 150); setTimeout(again, 350); setTimeout(again, 700); setTimeout(again, 1200);
   }
   var ANCH = null;
   function markRange(el, ws) { /* слова между этим якорем и следующим */
@@ -152,8 +172,8 @@
     var st = e.state || {};
     hideCard();
     if (DX && !st.dict && DX.isOpen()) DX.close(true);
-    if (typeof st.mb === "number" || typeof st.my === "number") { restorePlace(st); requestAnimationFrame(function () { restorePlace(st); }); if (st.dict && DX) DX.open(st.dict); }
-    else { if (openDictFromHash()) return; var h = decodeURIComponent(location.hash.slice(1)), el = h && document.getElementById(h); if (el) { openTo(el); el.scrollIntoView({ behavior: "instant" }); } }
+    if (typeof st.mb === "number" || typeof st.my === "number") { restorePlace(st); settle(function () { restoreJump(st); }); if (st.dict && DX) DX.open(st.dict); }
+    else { if (openDictFromHash()) return; var h = decodeURIComponent(location.hash.slice(1)), el = h && document.getElementById(h); if (el) { openTo(el); el.scrollIntoView({ behavior: "instant" }); settle(function () { el.scrollIntoView({ behavior: "instant" }); }); } }
     showBack();
   });
 
@@ -289,7 +309,12 @@
     if (!ws.length) { res.innerHTML = ""; return; }
     buildIdx();
     var rxs = ws.map(wordRx), ident = ws.filter(function (w) { return /^[a-z_][a-z0-9_.]*$/.test(w); });
-    var all = function (t) { for (var i = 0; i < rxs.length; i++) { rxs[i].lastIndex = 0; if (!rxs[i].test(t)) return false; } return true; };
+    /* быстрый отсев по подстроке (indexOf в разы быстрее регулярки), регулярка — только для оставшихся */
+    var subs = ws.map(function (w) { return /[а-я]/.test(w) ? stem(w) : w; });
+    var all = function (t) {
+      for (var j = 0; j < subs.length; j++) if (t.indexOf(subs[j]) < 0) return false;
+      for (var i = 0; i < rxs.length; i++) { rxs[i].lastIndex = 0; if (!rxs[i].test(t)) return false; } return true;
+    };
     var html = "";
     var add = function (target, inner, wantWords, href) {
       items.push({ target: target, words: wantWords, href: href });
@@ -332,7 +357,7 @@
   }
   function closeSearch() { if (ov.hidden) return; ov.hidden = true; document.documentElement.classList.remove("m-search-on"); if (opener && opener.focus) opener.focus(); }
   var qT = 0;
-  q.addEventListener("input", function () { clearTimeout(qT); qT = setTimeout(function () { search(q.value); }, 150); });
+  q.addEventListener("input", function () { clearTimeout(qT); qT = setTimeout(function () { search(q.value); }, 90); });
   q.addEventListener("keydown", function (e) {
     var rs = $$(".m-r", res);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, Math.min(rs.length - 1, sel + (e.key === "ArrowDown" ? 1 : -1))); rs.forEach(function (r, i) { r.classList.toggle("sel", i === sel); }); if (rs[sel]) rs[sel].scrollIntoView({ block: "nearest" }); }
@@ -378,7 +403,7 @@
     if (DXLOAD) return DXLOAD;
     DXLOAD = fetch("data/dictionary.json?v=" + (window.__DV || "1")).then(function (r) { return r.json(); }).then(function (d) {
       DX = DictUI.init({
-        data: d,
+        data: d, page: "slovar-terminov.html",
         go: function (id, o) {
           var el = document.getElementById(id); if (!el) return;
           go(el, { dict: o.dict, words: o.words, zone: true });
@@ -401,8 +426,14 @@
   ["m-dbtn", "m-dfab"].forEach(function (id) { var b = document.getElementById(id); if (b) b.addEventListener("click", function () { openDict(""); }); });
 
   /* ---------- старт ---------- */
-  setTimeout(loadDict, 1200);
-  openDictFromHash();
+  /* словарь и индекс поиска готовим в простое браузера, чтобы первый поиск был мгновенным */
+  var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1500); };
+  idle(function () { loadDict(); }, { timeout: 4000 });
+  idle(function () { buildIdx(); }, { timeout: 6000 });
+  if (!openDictFromHash() && location.hash.length > 1) { /* открыли страницу сразу на якоре — довести до места точно */
+    var h0 = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (h0 && !(history.state && typeof history.state.mb === "number")) { openTo(h0); settle(function () { var r = h0.getBoundingClientRect(); if (Math.abs(r.top) > 4) h0.scrollIntoView({ behavior: "instant" }); }); }
+  }
   showBack();
   window.__mnav = { go: go, search: search, openSearch: openSearch, dict: function () { return DX; }, openDict: openDict };
 })();

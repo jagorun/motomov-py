@@ -1231,7 +1231,7 @@ function loadAiItem(id) {
   const BI = new Set("print len range int str float bool list dict set tuple open isinstance enumerate zip sorted min max sum any all type super self Exception ValueError KeyError TypeError".split(" "));
   const esc = (t) => t.replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;");
   const re = /(#[^\n]*)|([rbfu]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(\b\d[\d_]*(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)(\s*\()?/g;
-  const run = (root) => (root || document).querySelectorAll("pre > code").forEach((el) => {
+  const one = (el) => {
     if (el.dataset.hl || el.children.length) return;
     const src = el.textContent, cls = el.className || "";
     if (/lang-(?!py|python)\w/.test(cls)) return;
@@ -1248,7 +1248,19 @@ function loadAiItem(id) {
       }
     }
     el.innerHTML = out + esc(src.slice(last)); el.dataset.hl = "1";
-  });
+  };
+  /* 2026-12-07: на длинных страницах (методичка — 1400+ блоков кода) подсвечиваем только то,
+     что подъезжает к экрану, — иначе десятки тысяч <span> строятся при загрузке и тормозят телефон */
+  const run = (root) => {
+    const els = (root || document).querySelectorAll("pre > code");
+    if (root || els.length < 40 || !("IntersectionObserver" in window)) { els.forEach(one); return; }
+    const io = new IntersectionObserver((es) => es.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const el = en.target; if (el.children.length && !el.dataset.hl) return; /* в блоке подсвечен найденный текст — не трогаем */
+      io.unobserve(el); one(el);
+    }), { rootMargin: "800px 0px" });
+    els.forEach((el) => { if (!el.dataset.hl) io.observe(el); });
+  };
   window.motoHighlight = run; run();
 })();
 (function () {
@@ -1720,4 +1732,69 @@ async function vzFeedHero(items, opts) {
   a.href = "rag.html"; a.textContent = "RAG";
   const m = nav.querySelector('a[href="metodichka.html"]');
   m ? m.after(a) : nav.append(a);
+})();
+
+/* ===== 2026-12-07: словарь терминов Python — под рукой на любой странице =====
+   Кнопка 📖 внизу слева и клавиша D (она же «В» в русской раскладке). Модуль словаря,
+   его стили и data/dictionary.json грузятся только когда словарь открывают (или в простое браузера). */
+(function () {
+  if (window.__dxGlobal) return;
+  const onM = !!document.querySelector(".m-chapter");
+  const me = document.querySelector('script[src*="js/app.js"]');
+  const ver = ((/[?&]v=([^&]+)/.exec((me && me.getAttribute("src")) || "") || [])[1]) || "1";
+  let DX = null, LOAD = null;
+  function addCss() {
+    if (document.querySelector('link[href*="dict-ui.css"]')) return;
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/dict-ui.css?v=" + ver; document.head.appendChild(l);
+  }
+  function addJs() {
+    if (window.DictUI) return Promise.resolve();
+    return new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/js/dict-ui.js?v=" + ver; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  }
+  function load() {
+    if (LOAD) return LOAD;
+    addCss();
+    LOAD = Promise.all([addJs(), fetch("/data/dictionary.json?v=" + (window.__DV || ver)).then((r) => r.json())]).then((x) => {
+      DX = window.DictUI.init({
+        data: x[1], page: location.pathname.indexOf("slovar-terminov") >= 0 ? "" : "/slovar-terminov",
+        /* «Где в методичке» с любой страницы — открываем методичку прямо на этом месте */
+        go: (id) => { location.href = "/metodichka#" + encodeURIComponent(id); }
+      });
+      window.dispatchEvent(new CustomEvent("dx-ready", { detail: DX }));
+      return DX;
+    }).catch((e) => { LOAD = null; throw e; });
+    return LOAD;
+  }
+  function open(what) {
+    if (onM && window.__mnav && window.__mnav.openDict) { window.__mnav.openDict(what || ""); return; }
+    load().then((d) => d.open(what || "")).catch(() => {});
+  }
+  window.__dxGlobal = { open: open, load: load, get: () => DX };
+  const fab = document.createElement("button");
+  fab.type = "button"; fab.className = "dx-gfab"; fab.id = "dx-gfab";
+  fab.setAttribute("aria-label", "Словарь терминов Python (клавиша D)"); fab.title = "Словарь терминов Python — клавиша D";
+  fab.innerHTML = '📖<span class="dx-gl">Словарь</span><kbd>D</kbd>';
+  fab.addEventListener("click", () => open(""));
+  fab.addEventListener("pointerenter", () => { if (!onM) load().catch(() => {}); }, { once: true });
+  document.body.appendChild(fab);
+  /* ссылка на страницу словаря в меню «Ещё» */
+  const more = document.querySelector(".site-header .nav-more-list");
+  if (more && !more.querySelector('a[href="slovar-terminov.html"]')) {
+    const a = document.createElement("a"); a.href = "slovar-terminov.html"; a.textContent = "Словарь терминов методички";
+    const sp = more.querySelector('a[href="spravochnik.html"]');
+    if (sp) sp.after(a); else more.prepend(a);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.code !== "KeyD" && !/^[dDвВ]$/.test(e.key || "")) return;
+    const a = document.activeElement || {};
+    if (/INPUT|TEXTAREA|SELECT/.test(a.tagName || "") || a.isContentEditable) return;
+    if (document.documentElement.classList.contains("dx-on") || document.documentElement.classList.contains("m-search-on")) return;
+    e.preventDefault(); open("");
+  });
+  if (!onM) {
+    const fromHash = () => { const m = /^#dict(?:=(.*))?$/.exec(location.hash || ""); if (m) open(m[1] ? decodeURIComponent(m[1]) : ""); };
+    if (document.readyState === "complete") fromHash(); else document.addEventListener("DOMContentLoaded", fromHash);
+    window.addEventListener("hashchange", fromHash);
+  }
 })();

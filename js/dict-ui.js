@@ -101,8 +101,9 @@
     function home() {
       cur = null;
       var full = cards.filter(function (c) { return c.full; }).length;
-      var html = '<p class="dx-muted">' + cards.length + " терминов: " + full + " подробных карточек (определение, пример, где применяется, типичная ошибка) и " +
-        (cards.length - full) + " кратких из указателя методички. Начни набирать — регистр, скобки и раскладка клавиатуры неважны.</p>";
+      var html = '<p class="dx-muted">' + cards.length + " терминов: " + full + " подробных карточек (определение, как пишется, картинка из жизни, пример с выводом, где применяется, типичная ошибка, задание с ответом) и " +
+        (cards.length - full) + " кратких из указателя методички. Начни набирать — регистр, скобки и раскладка клавиатуры неважны.</p>" +
+        (opts.page ? '<p class="dx-muted"><a class="dx-page" href="' + esc(opts.page) + '">Весь словарь на одной странице: А–Я и по разделам →</a></p>' : "");
       cats().forEach(function (kv) {
         html += '<details class="dx-cat"' + (kv[0] === "Встроенные функции" ? " open" : "") + '><summary>' + esc(kv[0]) + ' <span class="dx-muted">' + kv[1].length + "</span></summary><div class=\"dx-chips\">" +
           kv[1].slice().sort(function (a, b) { return a.n.localeCompare(b.n, "ru"); }).map(function (c) { return '<a href="#dict=' + encodeURIComponent(c.id) + '" data-card="' + esc(c.id) + '">' + esc(c.n) + "</a>"; }).join("") + "</div></details>";
@@ -122,12 +123,20 @@
         "<h2>" + esc(c.n) + "</h2>" +
         (c.a && c.a.length ? '<div class="dx-aka">Ещё ищут: ' + c.a.slice(0, 8).map(esc).join(", ") + "</div>" : "") +
         '<h3>Что это</h3><div class="dx-def">' + (c.full ? inlineMd(c.d) : c.d) + "</div>";
+      if (c.sy) html += '<h3>Как пишется</h3><pre class="dx-code dx-syn"><code>' + hl(c.sy.replace(/\n$/, "")) + "</code></pre>";
+      if (c.pi) html += '<h3>Картинка из жизни</h3><p class="dx-pic">' + inlineMd(c.pi) + "</p>";
       if (c.x) {
         html += '<h3>Пример</h3><pre class="dx-code"><button type="button" class="dx-cp">копировать</button><code>' + hl(c.x.replace(/\n$/, "")) + "</code></pre>";
         if (c.o) html += '<div class="dx-out-l">Вывод (пример запущен на Python 3.13):</div><pre class="dx-out">' + esc(c.o) + "</pre>";
       }
       if (c.u) html += "<h3>Где и когда применяется</h3><p>" + inlineMd(c.u) + "</p>";
       if (c.e) html += '<h3>Типичная ошибка</h3><p class="dx-err">' + inlineMd(c.e) + "</p>";
+      if (c.t) {
+        html += '<h3>Сделай сам</h3><div class="dx-task"><p>' + inlineMd(c.t) + "</p>" +
+          '<details class="dx-ans"><summary>Показать ответ</summary>' + (c.ta ? "<p>" + inlineMd(c.ta) + "</p>" : "") +
+          (c.tx ? '<pre class="dx-code"><button type="button" class="dx-cp">копировать</button><code>' + hl(c.tx.replace(/\n$/, "")) + "</code></pre>" : "") +
+          (c.to ? '<div class="dx-out-l">Вывод:</div><pre class="dx-out">' + esc(c.to) + "</pre>" : "") + "</details></div>";
+      }
       html += "<h3>Где в методичке</h3>" + placesHtml(c);
       var rel = (c.g || []).map(function (g) { return byId["g-" + g]; }).filter(Boolean);
       if (rel.length) html += '<h3>Связанные термины</h3><div class="dx-chips">' + rel.map(function (r) { return '<a href="#dict=' + encodeURIComponent(r.id) + '" data-card="' + esc(r.id) + '">' + esc(r.n) + "</a>"; }).join("") + "</div>";

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>словарь терминов методички · py.motomov.ru</title>
+  <meta name="description" content="Словарь терминов методички «Python для оркестратора»: определение, как пишется, пример с выводом, типичная ошибка и задание с ответом.">
+  <meta name="theme-color" content="#f3efe6">
+  <link rel="icon" href="https://www.motomov.ru/favicon.png" type="image/png">
+  <link rel="canonical" href="https://py.motomov.ru/slovar-terminov">
+  <link rel="stylesheet" href="styles.css?v=ui20261124vz">
+  <link rel="stylesheet" href="dict-ui.css?v=st1207">
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.sys="1";var t=s.getItem("moto-theme");if(t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))d.dataset.theme="dark";var f=s.getItem("moto-fs");if(f&&f!=="1")d.dataset.fs=f;if(s.getItem("moto-comfy")==="1")d.dataset.comfy="1"}catch(e){}</script>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="brand" href="novosti.html" aria-label="На главную: новости">
+        <img class="brand-logo" src="https://www.motomov.ru/logo.jpg" width="32" height="32" alt="">
+        <span class="brand-name">Moto<span class="brand-dot">·</span><span class="brand-py">py</span></span>
+      </a>
+      <nav class="nav" aria-label="Разделы сайта">
+        <a href="novosti.html">Новости</a><a href="metodichka.html">Методичка</a><a href="put.html">Дорожка</a><a href="slovar.html">Словарь</a><a href="kb.html">База</a><a href="archive.html">Архив</a>
+      </nav>
+      <details class="nav-more has-active">
+        <summary aria-label="Ещё разделы">Ещё <span aria-hidden="true">▾</span></summary>
+        <div class="nav-more-list"><a href="spravochnik.html">Справочник Python</a><a class="active" aria-current="page" href="slovar-terminov.html">Словарь терминов методички</a><a href="slovar-python.html">Словарь Python</a><a href="index.html">Старт</a><a href="https://www.motomov.ru/">Визитка motomov.ru</a></div>
+      </details>
+    </header>
+    <header class="hero">
+      <span class="badge">методичка «python для оркестратора» · словарь</span>
+      <h1>словарь терминов методички</h1>
+      <p class="bio">Все термины методички на одной странице: по алфавиту или по разделам. Нажми на термин — откроется карточка: что это, как пишется, картинка из жизни, пример с настоящим выводом, где применяется, типичная ошибка и задание «сделай сам» с ответом. На любой странице сайта словарь открывается кнопкой 📖 внизу слева или клавишей <kbd>D</kbd>.</p>
+    </header>
+    <section class="st">
+      <input class="search-box" id="st-q" type="search" placeholder="Найти: range, append, f-строка, словарь, токен… (раскладка неважна)" autocomplete="off" spellcheck="false" aria-label="Поиск термина">
+      <div class="sort-row" id="st-view" role="group" aria-label="Как показать">
+        <span class="sort-label">Показать:</span>
+        <button type="button" class="ghost-btn active" data-v="az" aria-pressed="true">А–Я</button>
+        <button type="button" class="ghost-btn" data-v="cat" aria-pressed="false">по разделам</button>
+        <label class="st-full"><input type="checkbox" id="st-full"> только подробные карточки</label>
+      </div>
+      <div class="st-letters" id="st-letters"></div>
+      <p class="st-count" id="st-count">Загрузка словаря…</p>
+      <div id="st-list"></div>
+    </section>
+    <footer class="site"><a href="https://www.motomov.ru/">motomov.ru</a> · <a href="https://github.com/jagorun/motomov-py">репозиторий</a></footer>
+  </div>
+  <script src="js/app.js?v=ui20261124vz" defer></script>
+  <script src="js/dict-ui.js?v=st1207" defer></script>
+  <script src="js/slovar-terminov.js?v=st1207" defer></script>
+</body>
+</html>

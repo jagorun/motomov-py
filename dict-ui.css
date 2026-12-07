@@ -43,3 +43,10 @@ html.dx-on{overflow:hidden}
 html[data-theme=dark] .dx-k{color:#d19ad1}html[data-theme=dark] .dx-s{color:#98c379}html[data-theme=dark] .dx-n{color:#e5a55e}html[data-theme=dark] .dx-b{color:#56b6c2}html[data-theme=dark] .dx-f{color:#82aaff}
 @media (max-width:700px){.dx-box{width:100%;box-shadow:none}.dx-title{display:none}.dx-body{padding:.3rem .8rem 3rem}.dx-sug{top:3.4rem;left:.5rem;right:.5rem}}
 mark.hit-cur,mark.m-hit-cur{outline:2px solid #e8590c;outline-offset:1px}
+
+/* 2026-12-07: новые поля карточки */
+.dx-pic{background:rgba(120,140,90,.10);border-left:3px solid #8a9a5b;padding:.5rem .7rem;border-radius:.4rem}
+.dx-task{border:1px dashed rgba(120,110,90,.55);border-radius:.6rem;padding:.4rem .8rem .6rem}
+.dx-task>p{margin:.4rem 0}
+.dx-ans summary{cursor:pointer;font-weight:600;color:#6a5a2a;padding:.3rem 0}
+html[data-theme="dark"] .dx-ans summary{color:#e2c87a}

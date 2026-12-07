@@ -983,3 +983,34 @@ html[data-theme="dark"] body.vz .news-day-title{background:color-mix(in srgb,#0c
 /* Путь новичка (07.12.2026) */
 .m-tools .m-pbtn{flex:0 1 auto;text-decoration:none;color:var(--text,inherit);font-weight:600;display:inline-flex;align-items:center}
 .m-fab .m-pfab{font:inherit;font-size:.95rem;min-height:44px;padding:.55rem 1rem;border-radius:999px;border:1px solid var(--line);background:#fffcf6;color:var(--text);box-shadow:0 6px 18px rgba(30,40,30,.18);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+
+/* ===== 2026-12-07: словарь терминов Python — кнопка на каждой странице ===== */
+/* кнопка словаря на всех страницах сайта */
+.dx-gfab{position:fixed;left:max(.8rem,env(safe-area-inset-left));bottom:calc(.9rem + env(safe-area-inset-bottom));z-index:58;min-width:44px;height:44px;padding:0 .9rem;border-radius:999px;border:1px solid rgba(120,110,90,.35);background:#fffcf6;color:#2c3a2a;font:inherit;font-size:.95rem;box-shadow:0 6px 18px rgba(30,40,30,.18);cursor:pointer;display:flex;align-items:center;gap:.35rem}
+.dx-gfab:hover{transform:translateY(-1px)}
+.dx-gfab kbd{font:inherit;font-size:.75rem;opacity:.6;border:1px solid currentColor;border-radius:.3rem;padding:0 .3rem}
+html[data-theme="dark"] .dx-gfab{background:#23261f;color:#ece6d6;border-color:#4a4a3a}
+html.dx-on .dx-gfab{display:none}
+@media (max-width:699px){.dx-gfab .dx-gl,.dx-gfab kbd{display:none}}
+@media (hover:none){.dx-gfab kbd{display:none}}
+@media print{.dx-gfab{display:none!important}}
+body:has(.m-fab:not([hidden])) .dx-gfab{display:none}
+/* страница «Словарь терминов методички» */
+.st-letters{display:flex;flex-wrap:wrap;gap:.3rem;margin:.6rem 0;position:sticky;top:0;z-index:5;background:var(--bg,#f3efe6);padding:.4rem 0}
+.st-letters a{min-width:2rem;text-align:center;padding:.25rem .45rem;border:1px solid var(--line);border-radius:.4rem;text-decoration:none;color:var(--text);font-size:.9rem}
+.st-full{margin-left:.6rem;font-size:.9rem;display:inline-flex;gap:.35rem;align-items:center}
+.st-count{color:var(--muted,#6b6b5e);font-size:.92rem}
+.st-grp h2{font-size:1.2rem;margin:1.2rem 0 .4rem;border-bottom:1px solid var(--line);padding-bottom:.2rem}
+.st-grp{content-visibility:auto;contain-intrinsic-size:auto 600px}
+.st-n{font-size:.8rem;color:var(--muted,#6b6b5e);font-weight:400}
+.st-row{display:block;padding:.5rem .6rem;border-radius:.5rem;text-decoration:none;color:var(--text);border:1px solid transparent}
+.st-row:hover,.st-row:focus{border-color:var(--line);background:var(--card,#fffcf6)}
+.st-row b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.98rem}
+.st-c{margin-left:.5rem;font-size:.78rem;color:var(--muted,#6b6b5e)}
+.st-d{display:block;font-size:.9rem;color:var(--muted,#6b6b5e);margin-top:.1rem}
+.st-full-b{font-size:.72rem;background:var(--accent,#3f5a3a);color:#f7f4ea;border-radius:.3rem;padding:0 .35rem;margin-left:.3rem;vertical-align:middle}
+html[data-theme="dark"] .st-letters{background:var(--bg,#171914)}
+/* 2026-12-07: скорость методички — браузер не раскладывает и не рисует блоки далеко за экраном
+   (DOM-текст на месте: поиск, якоря и «Назад» работают как раньше) */
+.m-chapter .m-body > :is(p,ul,ol,pre,blockquote,details,.md-table,.m-navbox){content-visibility:auto;contain-intrinsic-size:auto 120px}
+@media print{.m-chapter .m-body > *{content-visibility:visible}}

@@ -192,8 +192,14 @@ def header():
         h = h.replace('<a href="novosti.html">Новости</a>', '<a href="novosti.html">Новости</a><a href="metodichka.html">Методичка</a>')
     return h.replace('<a href="metodichka.html">', '<a class="active" aria-current="page" href="metodichka.html">')
 
+CHAPTER_RX = re.compile(r"^0[0-6]-(?!rag-)[\w.-]*\.md$")
+
 def main():
-    files = sorted(p for p in SRC.glob("*.md") if re.match(r"^\d\d-", p.name))
+    # Главы методички — только 00–06. Файл 07-rag-spravochnik.md лежит в той же папке Drive, но это
+    # отдельный справочник RAG (страница /rag, scripts/build_rag.py) — в методичку его не берём.
+    files = sorted(p for p in SRC.glob("*.md") if CHAPTER_RX.match(p.name))
+    skipped = sorted(p.name for p in SRC.glob("*.md") if re.match(r"^\d\d-", p.name) and not CHAPTER_RX.match(p.name))
+    if skipped: print("  пропущены (не главы методички):", ", ".join(skipped))
     if not files: sys.exit(f"нет файлов NN-*.md в {SRC}")
     used, chapters = set(), []
     terms = parse_terms(files)
@@ -216,7 +222,7 @@ def main():
         cid = "ch-" + p.name[:2]
         title, body, toc = md_to_html(lines, cid, used)
         chapters.append((cid, title or p.stem, body, toc))
-    ver = css_ver() + "-nav6"
+    ver = css_ver() + "-nav7"
     terms_json = json.dumps({k: {x: t[x] for x in ("n", "s", "d", "m", "l")} for k, t in terms.items()}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     stamp = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
     toc_html = "".join(

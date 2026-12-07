@@ -19,13 +19,15 @@ Google Doc «01 Основы Python — Ступень 1 (для чтения)»
 
 ## Рутина (07:50 и 20:50 МСК)
 
-1. Перечислить папку (`list_folder` по id выше): появились новые `NN-*.md` — тоже скачать.
-2. Скачать все `NN-*.md` в `/workspace/metodichka-src/` (DownloadFile, connection `user-Google-drive`).
+1. Перечислить папку (`list_folder` по id выше). Главы методички — только `00-*.md` … `06-*.md`.
+   `07-rag-spravochnik.md` (id 1hSKNYCYfoNZ9F1FZc6d1j45Io-ijuRw2) — отдельный справочник RAG для страницы /rag (scripts/build_rag.py), в методичку не скачивать; сборщик его всё равно пропускает.
+2. Скачать `00-*.md` … `06-*.md` в `/workspace/metodichka-src/` (DownloadFile, connection `user-Google-drive`).
 3. `python3 scripts/build_metodichka.py /workspace/metodichka-src` → перезаписывает `metodichka.html`.
 4. Если `git diff --quiet metodichka.html` — изменений нет, не коммитить.
 5. Коммит только `metodichka.html`: `metodichka: обновление ДД.ММ утро|вечер`, push в main.
 
 Не трогать: data/novosti.json, kb.json, briefs.json, youtube.json, put-*.html.
+Скорость (07.12.2026): блоки вне экрана не раскладываются (`content-visibility` в styles.css), код подсвечивается при подъезде к экрану (js/app.js), индекс поиска строится в простое браузера. Словарь терминов: `data/dictionary.json` (копия /workspace/handbook/dictionary.built.json), страница `slovar-terminov.html`, кнопка 📖 и клавиша D на всех страницах (js/app.js).
 Шапка берётся из novosti.html; на put-*.html пункт «Методичка» добавляет js/app.js.
 
 ## Навигация на странице (с 22.10.2026)
