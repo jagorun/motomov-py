@@ -1711,3 +1711,13 @@ async function vzFeedHero(items, opts) {
   if (btn) btn.addEventListener("click", () => { pos = (pos + 1) % ai.length; show(true); });
   await show(false);
 }
+
+/* 07.12.2026: пункт «RAG» (справочник RAG с нуля, rag.html) в главном меню на всех страницах — сразу после «Методички» */
+(function () {
+  const nav = document.querySelector(".site-header .nav");
+  if (!nav || nav.querySelector('a[href="rag.html"]')) return;
+  const a = document.createElement("a");
+  a.href = "rag.html"; a.textContent = "RAG";
+  const m = nav.querySelector('a[href="metodichka.html"]');
+  m ? m.after(a) : nav.append(a);
+})();
