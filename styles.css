@@ -979,3 +979,7 @@ html[data-theme="dark"] .carousel{box-shadow:0 14px 36px rgba(0,0,0,.28),0 0 40p
   body.vz .feed-card:hover{transform:none}
 }
 html[data-theme="dark"] body.vz .news-day-title{background:color-mix(in srgb,#0c0f12 94%,transparent)}
+
+/* Путь новичка (07.12.2026) */
+.m-tools .m-pbtn{flex:0 1 auto;text-decoration:none;color:var(--text,inherit);font-weight:600;display:inline-flex;align-items:center}
+.m-fab .m-pfab{font:inherit;font-size:.95rem;min-height:44px;padding:.55rem 1rem;border-radius:999px;border:1px solid var(--line);background:#fffcf6;color:var(--text);box-shadow:0 6px 18px rgba(30,40,30,.18);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

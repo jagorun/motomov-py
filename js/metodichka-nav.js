@@ -182,7 +182,7 @@
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest('a[href^="#"]');
-    if (!a || !a.closest(".m-chapter, .m-toc, .m-panel, .m-card")) return;
+    if (!a || !a.closest(".m-chapter, .m-toc, .m-panel, .m-card, .m-tools, .m-fab")) return;
     var id = decodeURIComponent(a.getAttribute("href").slice(1)); if (!id) return;
     var el = document.getElementById(id); if (!el) return;
     if (a.classList.contains("m-term") && coarse && !a.closest(".m-card")) { e.preventDefault(); showCard(a, true); return; }

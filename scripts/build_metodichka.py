@@ -216,7 +216,7 @@ def main():
         cid = "ch-" + p.name[:2]
         title, body, toc = md_to_html(lines, cid, used)
         chapters.append((cid, title or p.stem, body, toc))
-    ver = css_ver() + "-nav5"
+    ver = css_ver() + "-nav6"
     terms_json = json.dumps({k: {x: t[x] for x in ("n", "s", "d", "m", "l")} for k, t in terms.items()}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     stamp = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
     toc_html = "".join(
@@ -270,9 +270,9 @@ def main():
       <p class="bio">{len(chapters)} глав: от основ Python до каркаса агента и чек-листов. Обновляется утром и вечером. Последняя сборка: {stamp} (МСК).</p>
     </section>
     <details class="m-toc" id="m-toc" open><summary>Оглавление</summary><ol>{toc_html}</ol></details>
-    <div class="m-tools"><button type="button" class="m-sbtn" id="m-sbtn" aria-haspopup="dialog">🔍 Поиск по методичке</button><button type="button" class="m-sbtn" id="m-dbtn" aria-haspopup="dialog">📖 Словарь терминов</button><button type="button" id="m-open">Развернуть все главы</button><button type="button" id="m-close">Свернуть все</button></div>
+    <div class="m-tools"><a class="m-sbtn m-pbtn" id="m-pbtn" href="#f00-uchebnyy-put">🧭 Путь новичка</a><button type="button" class="m-sbtn" id="m-sbtn" aria-haspopup="dialog">🔍 Поиск по методичке</button><button type="button" class="m-sbtn" id="m-dbtn" aria-haspopup="dialog">📖 Словарь терминов</button><button type="button" id="m-open">Развернуть все главы</button><button type="button" id="m-close">Свернуть все</button></div>
     {chs}
-    <div class="m-fab" id="m-fab" hidden><button type="button" id="m-top" aria-label="Наверх, к содержанию">↑ Содержание</button><button type="button" id="m-sfab" aria-label="Поиск по методичке">🔍</button><button type="button" id="m-dfab" aria-label="Словарь терминов">📖</button><button type="button" id="m-sec" aria-expanded="false" aria-controls="m-panel">☰ Разделы</button></div>
+    <div class="m-fab" id="m-fab" hidden><button type="button" id="m-top" aria-label="Наверх, к содержанию">↑ Содержание</button><button type="button" id="m-sfab" aria-label="Поиск по методичке">🔍</button><button type="button" id="m-dfab" aria-label="Словарь терминов">📖</button><a id="m-pfab" class="m-pfab" href="#f00-uchebnyy-put" aria-label="Путь новичка">🧭</a><button type="button" id="m-sec" aria-expanded="false" aria-controls="m-panel">☰ Разделы</button></div>
     <div class="m-panel" id="m-panel" hidden role="dialog" aria-label="Разделы методички"><div class="m-panel-head"><b>Разделы</b><button type="button" id="m-pclose" aria-label="Закрыть">✕</button></div><ol>{toc_html}</ol></div>
     <footer class="site"><a href="https://www.motomov.ru/">motomov.ru</a> · <a href="https://github.com/jagorun/motomov-py">репозиторий</a></footer>
   </div>
