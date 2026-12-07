@@ -1,0 +1,45 @@
+/* Словарь терминов (общий для читалки и сайта) */
+.dx{--dx-bg:#fffdf8;--dx-fg:#1d1b17;--dx-mu:#6b665c;--dx-ln:#e4ddcf;--dx-ac:#b4541e;--dx-cb:#f5f1e8;--dx-er:#9b2c1f;
+  position:fixed;inset:0;z-index:1000;background:rgba(20,18,14,.45);display:flex;justify-content:flex-end}
+html[data-theme=dark] .dx{--dx-bg:#1c1b19;--dx-fg:#ece7dc;--dx-mu:#a59f92;--dx-ln:#37342e;--dx-ac:#f0a060;--dx-cb:#26241f;--dx-er:#ff8a7a}
+.dx[hidden]{display:none}
+html.dx-on{overflow:hidden}
+.dx-box{background:var(--dx-bg);color:var(--dx-fg);width:min(720px,100%);height:100%;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.25);position:relative;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.dx-head{display:flex;gap:.5rem;align-items:center;padding:.7rem .8rem;border-bottom:1px solid var(--dx-ln)}
+.dx-title{white-space:nowrap}
+.dx-q{flex:1;min-width:0;font:inherit;padding:.5rem .7rem;border:1px solid var(--dx-ln);border-radius:.6rem;background:var(--dx-cb);color:var(--dx-fg)}
+.dx-q:focus{outline:2px solid var(--dx-ac);outline-offset:0}
+.dx-x{font:inherit;border:0;background:none;color:var(--dx-fg);font-size:1.2rem;cursor:pointer;padding:.3rem .5rem}
+.dx-sug{position:absolute;left:.8rem;right:.8rem;top:3.6rem;z-index:2;background:var(--dx-bg);border:1px solid var(--dx-ln);border-radius:.6rem;max-height:60vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.dx-sug[hidden]{display:none}
+.dx-opt{padding:.45rem .7rem;cursor:pointer;border-bottom:1px solid var(--dx-ln)}
+.dx-opt.sel,.dx-opt:hover{background:var(--dx-cb)}
+.dx-od{font-size:.85rem;color:var(--dx-mu)}
+.dx-none{padding:.6rem .8rem;color:var(--dx-mu)}
+.dx-body{flex:1;overflow:auto;padding:.4rem 1rem 2rem;-webkit-overflow-scrolling:touch}
+.dx-muted{color:var(--dx-mu);font-size:.9rem}
+.dx-cat{border-bottom:1px solid var(--dx-ln);padding:.35rem 0}
+.dx-cat summary{cursor:pointer;font-weight:600}
+.dx-chips{display:flex;flex-wrap:wrap;gap:.35rem;padding:.4rem 0}
+.dx-chips a{font-size:.88rem;padding:.15rem .55rem;border:1px solid var(--dx-ln);border-radius:1rem;text-decoration:none;color:var(--dx-fg);background:var(--dx-cb)}
+.dx-chips a:hover{border-color:var(--dx-ac)}
+.dx-card h2{margin:.3rem 0 .2rem;font-size:1.45rem}
+.dx-card h3{margin:1.1rem 0 .3rem;font-size:1rem;color:var(--dx-ac)}
+.dx-cat-l{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--dx-mu);margin-top:.6rem}
+.dx-aka{font-size:.85rem;color:var(--dx-mu)}
+.dx-card code{font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--dx-cb);padding:.05em .3em;border-radius:.3em}
+.dx-code,.dx-out{position:relative;background:var(--dx-cb);border:1px solid var(--dx-ln);border-radius:.6rem;padding:.7rem .8rem;overflow:auto;font:.86rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:.3rem 0}
+.dx-code code{background:none;padding:0}
+.dx-out{border-style:dashed;white-space:pre-wrap}
+.dx-out-l{font-size:.8rem;color:var(--dx-mu);margin-top:.4rem}
+.dx-cp{position:absolute;top:.35rem;right:.35rem;font:.75rem system-ui;border:1px solid var(--dx-ln);background:var(--dx-bg);color:var(--dx-mu);border-radius:.4rem;padding:.1rem .45rem;cursor:pointer}
+.dx-err{border-left:3px solid var(--dx-er);padding-left:.6rem}
+.dx-places{padding-left:1.1rem;margin:.2rem 0}
+.dx-places li{margin:.15rem 0}
+.dx-places a,.dx-def a{color:var(--dx-ac)}
+.dx-nav{margin-top:1.4rem;display:flex;gap:.5rem;flex-wrap:wrap}
+.dx-nav button{font:inherit;font-size:.9rem;border:1px solid var(--dx-ln);background:var(--dx-cb);color:var(--dx-fg);border-radius:.5rem;padding:.3rem .7rem;cursor:pointer}
+.dx-k{color:#a626a4}.dx-s{color:#50a14f}.dx-c{color:#8a8a8a;font-style:italic}.dx-n{color:#b76b01}.dx-b{color:#0184bc}.dx-f{color:#4078f2}.dx-d{color:#c18401}
+html[data-theme=dark] .dx-k{color:#d19ad1}html[data-theme=dark] .dx-s{color:#98c379}html[data-theme=dark] .dx-n{color:#e5a55e}html[data-theme=dark] .dx-b{color:#56b6c2}html[data-theme=dark] .dx-f{color:#82aaff}
+@media (max-width:700px){.dx-box{width:100%;box-shadow:none}.dx-title{display:none}.dx-body{padding:.3rem .8rem 3rem}.dx-sug{top:3.4rem;left:.5rem;right:.5rem}}
+mark.hit-cur,mark.m-hit-cur{outline:2px solid #e8590c;outline-offset:1px}

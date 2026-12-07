@@ -11,6 +11,28 @@
   var BLOCK = "p,li,td,th,pre,h3,h4,h5,h6,summary,blockquote,.m-anchor";
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function norm(s) { return String(s).toLowerCase().replace(/ё/g, "е"); }
+  var ENDS = ["иями","ями","ами","иях","ого","его","ому","ему","ыми","ими","ией","ость","ости","ться","ешь","ете","ает","яет","ует","ают","яют","уют","ах","ях","ов","ев","ей","ий","ый","ой","ая","яя","ое","ее","ые","ие","ую","юю","ом","ем","ам","ям","ия","ию","ии","ть","ет","ит","ут","ют","ат","ят","а","я","о","е","ы","и","у","ю","ь","й"];
+  function stem(w) {
+    if (!/[а-я]/.test(w) || w.length <= 3) return w;
+    if (w.length >= 6 && /(ок|ек|ец)$/.test(w)) return w.slice(0, -2);
+    for (var i = 0; i < ENDS.length; i++) if (w.endsWith(ENDS[i]) && w.length - ENDS[i].length >= 3) return w.slice(0, -ENDS[i].length);
+    return w;
+  }
+  /* латиница и цифры — только целое слово (api не находит heapify, len не находит maxlen);
+     русские слова — по началу слова без окончания */
+  function wordRx(w) {
+    var e = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
+    if (/[а-я]/.test(w)) return new RegExp("(^|[^а-яa-z0-9_])" + e(stem(w)), "g");
+    return new RegExp("(^|[^a-z0-9_])" + e(w) + "(?![a-z0-9_])", "g");
+  }
+  function rxHits(low, rx, out) {
+    rx.lastIndex = 0; var m;
+    while ((m = rx.exec(low))) {
+      var st = m.index + m[1].length, en = st + m[0].length - m[1].length;
+      if (/[а-я]/.test(low.slice(st, en))) while (en < low.length && /[а-яa-z0-9_]/.test(low[en])) en++;
+      out.push([st, en]); if (rx.lastIndex === m.index) rx.lastIndex++;
+    }
+  }
   function mk(h) { var d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstChild; }
 
   /* ---------- раскрыть главу и «Решение», где лежит элемент ---------- */
@@ -55,6 +77,7 @@
   }
   function jump(y) { try { scrollTo({ top: y, behavior: "instant" }); } catch (e) { scrollTo(0, y); } }
   function restorePlace(st) {
+    clearMarks();
     var b = st.mb >= 0 ? blocks()[st.mb] : null;
     if (b) { openTo(b); jump(b.getBoundingClientRect().top + scrollY - st.mt); flash(b); }
     else if (typeof st.my === "number") jump(st.my);
@@ -65,24 +88,72 @@
     opts = opts || {};
     var el = typeof target === "string" ? document.getElementById(target) : target;
     if (!el) return false;
-    hideCard();
+    hideCard(); clearMarks();
     savePlace(opts.from);
+    if (opts.dict) { var s0 = Object.assign({}, history.state || {}); s0.dict = opts.dict; history.replaceState(s0, "", location.href); }
     var depth = ((history.state && history.state.md) || 0) + 1;
     var hid = el.id || "";
     history.pushState({ md: depth }, "", hid ? "#" + encodeURIComponent(hid) : location.href);
     openTo(el);
-    if (opts.words) markWords(el.classList.contains("m-anchor") ? el.parentElement : el, opts.words);
-    requestAnimationFrame(function () {
-      el.scrollIntoView({ block: opts.center ? "center" : "start", behavior: "instant" });
-      flash(el); showBack();
-    });
+    var hit = null;
+    if (opts.words) {
+      if (opts.zone && el.classList.contains("m-anchor")) markRange(el, opts.words);
+      else markWords(el.classList.contains("m-anchor") ? el.parentElement : el, opts.words);
+      hit = marked[0] || null;
+    }
+    scrollToHit(el, hit, opts.center);
+    flash(hit ? (blockOf(hit) || hit) : el); showBack();
+    if (hit) hit.classList.add("hit-cur");
     return true;
+  }
+  /* Прокрутка точно к найденному слову (а не к блоку или якорю раздела): после раскрытия <details>,
+     подсветки и смены вёрстки проверяем ещё раз; если человек уже прокручивает сам — не мешаем. */
+  function scrollToHit(el, hit, center) {
+    var tgt = hit || el;
+    function place() {
+      if (hit) { var r = hit.getBoundingClientRect(); jump(Math.max(0, r.top + scrollY - innerHeight * 0.38)); }
+      else tgt.scrollIntoView({ block: center ? "center" : "start", behavior: "instant" });
+      return scrollY;
+    }
+    var y = place();
+    function again() {
+      if (Math.abs(scrollY - y) > 4) return;
+      var r = tgt.getBoundingClientRect(), hdr = $(".site-header"), top = hdr ? hdr.getBoundingClientRect().bottom + 10 : 60;
+      var ok = hit ? (r.top >= top && r.bottom <= innerHeight - 20) : (center || Math.abs(r.top - 110) < 60);
+      if (!ok) y = place();
+    }
+    requestAnimationFrame(again); setTimeout(again, 350);
+  }
+  var ANCH = null;
+  function markRange(el, ws) { /* слова между этим якорем и следующим */
+    clearMarks();
+    var as = ANCH || (ANCH = $$(".m-anchor")), k = as.indexOf(el), end = k >= 0 ? as[k + 1] : null;
+    var bl = blocks(), i = 0, acc = [], last = null, rx = wordRx(ws[0]);
+    for (; i < bl.length; i++) if (el.compareDocumentPosition(bl[i]) & Node.DOCUMENT_POSITION_FOLLOWING) break;
+    for (; i < bl.length && acc.length < 40; i++) {
+      var b = bl[i];
+      if (end && (end.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING || b === end)) break;
+      if (last && (last.contains(b) || b.contains(last))) continue;
+      rx.lastIndex = 0; if (!rx.test(norm(b.textContent))) continue;
+      last = b; openTo(b);
+      var keep = marked; marked = []; markWords(b, ws, true); acc = acc.concat(marked); marked = keep;
+    }
+    if (!acc.length) { /* в самом подпункте слова нет (место найдено по соседним подпунктам) — берём ближайшее дальше в этой главе */
+      var ch = el.closest(".m-chapter");
+      for (; i < bl.length; i++) {
+        var b2 = bl[i]; if (ch && !ch.contains(b2)) break;
+        rx.lastIndex = 0; if (!rx.test(norm(b2.textContent)) || (b2.tagName !== "PRE" && b2.closest(".m-navbox,.m-index"))) continue;
+        openTo(b2); var kp = marked; marked = []; markWords(b2, ws, true); acc = marked; marked = kp; break;
+      }
+    }
+    marked = marked.concat(acc);
   }
   addEventListener("popstate", function (e) {
     var st = e.state || {};
     hideCard();
-    if (typeof st.mb === "number" || typeof st.my === "number") { restorePlace(st); requestAnimationFrame(function () { restorePlace(st); }); }
-    else { var h = decodeURIComponent(location.hash.slice(1)), el = h && document.getElementById(h); if (el) { openTo(el); el.scrollIntoView({ behavior: "instant" }); } }
+    if (DX && !st.dict && DX.isOpen()) DX.close(true);
+    if (typeof st.mb === "number" || typeof st.my === "number") { restorePlace(st); requestAnimationFrame(function () { restorePlace(st); }); if (st.dict && DX) DX.open(st.dict); }
+    else { if (openDictFromHash()) return; var h = decodeURIComponent(location.hash.slice(1)), el = h && document.getElementById(h); if (el) { openTo(el); el.scrollIntoView({ behavior: "instant" }); } }
     showBack();
   });
 
@@ -101,7 +172,7 @@
   var _push = go;
   go = function (target, opts) {
     var b = (opts && opts.from && blockOf(opts.from)) || visibleBlock();
-    var label = b ? short(sectionOf(b), 48) : "";
+    var label = opts && opts.dict ? "словарю" : (b ? short(sectionOf(b), 48) : "");
     var ok = _push(target, opts);
     if (ok) { var st = Object.assign({}, history.state || {}); st.mfrom = label; history.replaceState(st, "", location.href); showBack(); }
     return ok;
@@ -131,7 +202,7 @@
       '<div class="m-card-h"><code>' + esc(t.n) + '</code></div>' +
       (t.s ? '<div class="m-card-st">' + esc(t.s) + (t.l ? " · " + esc(t.l) : "") + "</div>" : "") +
       '<div class="m-card-d">' + t.d + "</div>" +
-      '<div class="m-card-b"><button type="button" class="m-card-go" data-a="open">Открыть объяснение →</button></div>';
+      '<div class="m-card-b"><button type="button" class="m-card-go" data-a="open">Открыть объяснение →</button> <button type="button" class="m-card-go" data-a="dict">📖 В словаре</button></div>';
     card.hidden = false;
     if (sheet || innerWidth < 700) { card.classList.add("sheet"); card.style.left = card.style.top = ""; }
     else {
@@ -148,6 +219,7 @@
     if (b.classList.contains("m-card-x")) { hideCard(); return; }
     var a = cardFor, t = a && TERMS[a.dataset.t];
     if (b.dataset.a === "open" && t && t.m) go(t.m, { from: a });
+    if (b.dataset.a === "dict" && t) { hideCard(); openDict(t.n); }
   });
   if (!coarse) {
     document.addEventListener("mouseover", function (e) {
@@ -197,17 +269,18 @@
     if (KB) return; KB = [];
     fetch("data/kb.json").then(function (r) { return r.json(); }).then(function (d) { KB = (d || []).map(function (x) { return { n: x.title || "", d: x.what || "", t: norm((x.title || "") + " " + (x.what || "")) }; }); if (!ov.hidden && q.value.trim()) search(q.value); }).catch(function () {});
   }
-  function words(s) { return norm(s).split(/[\s,;]+/).filter(function (w) { return w.length > 1 || /\d/.test(w); }).slice(0, 6); }
+  function words(s) { return norm(s).split(/[\s,;()]+/).map(function (w) { return w.replace(/^[.]+|[.]+$/g, ""); }).filter(function (w) { return w.length > 1 || /\d/.test(w); }).slice(0, 6); }
   function hlStr(s, ws) {
     var low = norm(s), marks = [];
-    ws.forEach(function (w) { var i = 0; while ((i = low.indexOf(w, i)) >= 0) { marks.push([i, i + w.length]); i += w.length; } });
+    ws.forEach(function (w) { rxHits(low, wordRx(w), marks); });
     marks.sort(function (a, b) { return a[0] - b[0]; });
     var out = "", pos = 0;
     marks.forEach(function (m) { if (m[0] < pos) return; out += esc(s.slice(pos, m[0])) + "<mark>" + esc(s.slice(m[0], m[1])) + "</mark>"; pos = m[1]; });
     return out + esc(s.slice(pos));
   }
   function snip(raw, t, ws) {
-    var first = Infinity; ws.forEach(function (w) { var i = t.indexOf(w); if (i >= 0 && i < first) first = i; });
+    var first = Infinity; ws.forEach(function (w) { var h = []; rxHits(t, wordRx(w), h); if (h.length && h[0][0] < first) first = h[0][0]; });
+    if (first === Infinity) first = 0;
     var a = Math.max(0, first - 60), b = Math.min(raw.length, first + 140);
     return hlStr((a > 0 ? "…" : "") + raw.slice(a, b) + (b < raw.length ? "…" : ""), ws);
   }
@@ -215,25 +288,29 @@
     var ws = words(s); items = []; sel = -1;
     if (!ws.length) { res.innerHTML = ""; return; }
     buildIdx();
-    var all = function (t) { for (var i = 0; i < ws.length; i++) if (t.indexOf(ws[i]) < 0) return false; return true; };
+    var rxs = ws.map(wordRx), ident = ws.filter(function (w) { return /^[a-z_][a-z0-9_.]*$/.test(w); });
+    var all = function (t) { for (var i = 0; i < rxs.length; i++) { rxs[i].lastIndex = 0; if (!rxs[i].test(t)) return false; } return true; };
     var html = "";
     var add = function (target, inner, wantWords, href) {
       items.push({ target: target, words: wantWords, href: href });
       html += '<a class="m-r" href="' + (href || "#") + '"' + (href ? ' target="_blank" rel="noopener"' : "") + ' data-i="' + (items.length - 1) + '">' + inner + "</a>";
     };
-    var th = [];
-    for (var k in TERMS) { var t = TERMS[k]; if (all(norm(t.n))) th.push(t); }
-    if (th.length < 3) for (var k2 in TERMS) { var t2 = TERMS[k2]; if (th.indexOf(t2) < 0 && all(norm(t2.n + " " + t2.d.replace(/<[^>]+>/g, "")))) th.push(t2); }
-    if (th.length) {
-      html += '<div class="m-grp">Термины</div>';
-      th.slice(0, 8).forEach(function (t) { add(t.m, '<b>' + hlStr(t.n, ws) + "</b> — " + esc(t.d.replace(/<[^>]+>/g, "")) + (t.l ? '<span class="m-w">' + esc(t.l) + "</span>" : ""), null); });
+    var dh = DX ? DX.find(s, 6) : [];
+    if (dh.length) {
+      html += '<div class="m-grp">Словарь — откроется карточка</div>';
+      dh.forEach(function (c) { add({ dict: c.id }, "<b>📖 " + hlStr(c.n, ws) + "</b> — " + esc(String(c.d).replace(/<[^>]+>/g, "").replace(/`/g, "").slice(0, 150)) + '<span class="m-w">' + esc(c.c) + "</span>", null); });
     }
     var hh = [], ph = [];
     IDX.forEach(function (it) {
       if (!all(it.t)) return;
       if (it.h) { hh.push(it); return; }
-      var sc = 0; ws.forEach(function (w) { var i = -1, c = 0; while ((i = it.t.indexOf(w, i + 1)) >= 0 && c < 5) c++; sc += c; });
-      if (it.el.tagName === "PRE") sc -= 2; if (it.raw.length > 1500) sc -= 1;
+      var sc = 0; rxs.forEach(function (r) { var h = []; rxHits(it.t, r, h); sc += Math.min(h.length, 5); });
+      if (it.raw.length > 1500) sc -= 1;
+      if (ident.length) { /* метод или функция: выше места, где слово стоит в коде */
+        if (it.code === undefined) it.code = it.el.tagName === "PRE" ? it.t : norm($$("code", it.el).map(function (c) { return c.textContent; }).join(" "));
+        var inCode = ident.every(function (w) { return wordRx(w).test(it.code); });
+        if (inCode) sc += it.el.tagName === "PRE" ? 1 : 4;
+      } else if (it.el.tagName === "PRE") sc -= 2;
       ph.push([sc, it]);
     });
     if (hh.length) { html += '<div class="m-grp">Разделы</div>'; hh.slice(0, 10).forEach(function (it) { add(it.el, hlStr(it.raw, ws), ws); }); }
@@ -250,7 +327,7 @@
   function openSearch() {
     opener = document.activeElement; hideCard();
     ov.hidden = false; document.documentElement.classList.add("m-search-on");
-    loadKb(); setTimeout(function () { q.focus(); q.select(); }, 30);
+    loadKb(); loadDict(); setTimeout(function () { q.focus(); q.select(); }, 30);
     if (q.value.trim()) search(q.value);
   }
   function closeSearch() { if (ov.hidden) return; ov.hidden = true; document.documentElement.classList.remove("m-search-on"); if (opener && opener.focus) opener.focus(); }
@@ -265,6 +342,7 @@
     var r = e.target.closest(".m-r"); if (!r) return;
     var it = items[+r.dataset.i]; if (!it || it.href) return;
     e.preventDefault(); closeSearch();
+    if (it.target && it.target.dict) { if (DX) DX.open(it.target.dict); return; }
     go(it.target, { words: it.words, center: typeof it.target !== "string" });
   });
   $(".m-search-x", ov).addEventListener("click", closeSearch);
@@ -279,13 +357,14 @@
   /* ---------- подсветка найденных слов в тексте ---------- */
   var marked = [];
   function clearMarks() { marked.forEach(function (m) { var p = m.parentNode; if (p) { p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); } }); marked = []; }
-  function markWords(el, ws) {
-    clearMarks(); if (!el || !ws || !ws.length) return;
+  function markWords(el, ws, keep) {
+    if (!keep) clearMarks(); if (!el || !ws || !ws.length) return;
+    var rxs = ws.map(wordRx);
     var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), nodes = [];
     while (tw.nextNode()) if (!tw.currentNode.parentNode.closest(".ux-copy,button")) nodes.push(tw.currentNode);
     nodes.forEach(function (n) {
       var s = n.textContent, low = norm(s), ms = [];
-      ws.forEach(function (w) { var i = 0; while ((i = low.indexOf(w, i)) >= 0) { ms.push([i, i + w.length]); i += w.length; } });
+      rxs.forEach(function (r) { rxHits(low, r, ms); });
       if (!ms.length) return; ms.sort(function (a, b) { return a[0] - b[0]; });
       var f = document.createDocumentFragment(), pos = 0;
       ms.forEach(function (m) { if (m[0] < pos) return; f.appendChild(document.createTextNode(s.slice(pos, m[0]))); var k = document.createElement("mark"); k.className = "m-hit"; k.textContent = s.slice(m[0], m[1]); f.appendChild(k); marked.push(k); pos = m[1]; });
@@ -293,7 +372,37 @@
     });
   }
 
+  /* ---------- словарь терминов ---------- */
+  var DX = null, DXLOAD = null, DXWANT = null;
+  function loadDict() {
+    if (DXLOAD) return DXLOAD;
+    DXLOAD = fetch("data/dictionary.json?v=" + (window.__DV || "1")).then(function (r) { return r.json(); }).then(function (d) {
+      DX = DictUI.init({
+        data: d,
+        go: function (id, o) {
+          var el = document.getElementById(id); if (!el) return;
+          go(el, { dict: o.dict, words: o.words, zone: true });
+        },
+        search: function (w) { openSearch(); q.value = w; search(w); }
+      });
+      var byGl = {}; DX.cards.forEach(function (c) { (c.g || []).forEach(function (g) { if (!byGl[g] || c.full) byGl[g] = c.id; }); });
+      DX.cardFor = function (g) { return byGl[g] || ("g-" + g); };
+      if (!ov.hidden && q.value.trim()) search(q.value);
+      if (DXWANT !== null) { var w = DXWANT; DXWANT = null; DX.open(w); }
+      return DX;
+    }).catch(function () { DXLOAD = null; });
+    return DXLOAD;
+  }
+  function openDict(what) { if (DX) DX.open(what || ""); else { DXWANT = what || ""; loadDict(); } }
+  function openDictFromHash() {
+    var m = /^#dict(?:=(.*))?$/.exec(location.hash || ""); if (!m) return false;
+    openDict(m[1] ? decodeURIComponent(m[1]) : ""); return true;
+  }
+  ["m-dbtn", "m-dfab"].forEach(function (id) { var b = document.getElementById(id); if (b) b.addEventListener("click", function () { openDict(""); }); });
+
   /* ---------- старт ---------- */
+  setTimeout(loadDict, 1200);
+  openDictFromHash();
   showBack();
-  window.__mnav = { go: go, search: search, openSearch: openSearch };
+  window.__mnav = { go: go, search: search, openSearch: openSearch, dict: function () { return DX; }, openDict: openDict };
 })();
