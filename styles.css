@@ -1014,3 +1014,20 @@ html[data-theme="dark"] .st-letters{background:var(--bg,#171914)}
    (DOM-текст на месте: поиск, якоря и «Назад» работают как раньше) */
 .m-chapter .m-body > :is(p,ul,ol,pre,blockquote,details,.md-table,.m-navbox){content-visibility:auto;contain-intrinsic-size:auto 120px}
 @media print{.m-chapter .m-body > *{content-visibility:visible}}
+
+/* ===== 2026-12-08: на телефоне кнопка словаря 📖 — в липкой шапке, слева от «Ещё»; плавающая 📖 скрыта ===== */
+.dx-hbtn{display:none}
+@media (max-width:768px){
+  .dx-gfab{display:none!important}
+  .dx-hbtn{grid-area:dict;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(120,110,90,.35);background:#fffcf6;color:#2c3a2a;font:inherit;font-size:1.15rem;line-height:1;cursor:pointer}
+  .site-header{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"brand nav dict more"}
+  .site-header > .brand{grid-area:brand}
+  .site-header > .nav{grid-area:nav}
+  .site-header > .nav-more{grid-area:more}
+  html[data-theme="dark"] .dx-hbtn{background:#23261f;color:#ece6d6;border-color:#4a4a3a}
+  html.dx-on .dx-hbtn{visibility:hidden}
+}
+@media (max-width:700px){
+  .site-header{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand dict more" "nav nav nav"}
+}
+@media print{.dx-hbtn{display:none!important}}

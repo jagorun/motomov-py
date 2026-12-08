@@ -1777,6 +1777,17 @@ async function vzFeedHero(items, opts) {
   fab.addEventListener("click", () => open(""));
   fab.addEventListener("pointerenter", () => { if (!onM) load().catch(() => {}); }, { once: true });
   document.body.appendChild(fab);
+  /* 2026-12-08: на телефоне (≤768px) плавающая 📖 скрыта, вместо неё — такая же кнопка 📖 в липкой шапке, слева от «Ещё» */
+  const hdr = document.querySelector(".site-header");
+  const moreBox = hdr && hdr.querySelector(".nav-more");
+  if (hdr && !hdr.querySelector(".dx-hbtn")) {
+    const hb = document.createElement("button");
+    hb.type = "button"; hb.className = "dx-hbtn";
+    hb.setAttribute("aria-label", "Словарь"); hb.title = "Словарь";
+    hb.innerHTML = '<span aria-hidden="true">📖</span>';
+    hb.addEventListener("click", () => open(""));
+    if (moreBox) moreBox.before(hb); else hdr.appendChild(hb);
+  }
   /* ссылка на страницу словаря в меню «Ещё» */
   const more = document.querySelector(".site-header .nav-more-list");
   if (more && !more.querySelector('a[href="slovar-terminov.html"]')) {
