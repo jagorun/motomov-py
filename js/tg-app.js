@@ -97,6 +97,13 @@
     return e;
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function lmKind(l) {
+    if (/^(Что это)/.test(l)) return "what";
+    if (/^(Не путать)/.test(l)) return "nc";
+    if (/^(Помни|Важно)/.test(l)) return "tip";
+    return "why";
+  }
+  function ib(kind, label, bodyHtml) { return '<div class="ib ' + kind + '"><span class="il">' + esc(label) + '</span><div class="it">' + bodyHtml + "</div></div>"; }
   function norm(s) { return String(s || "").toLowerCase().replace(/ё/g, "е"); }
   function debounce(fn, ms) { var t; return function () { var a = arguments; clearTimeout(t); t = setTimeout(function () { fn.apply(null, a); }, ms); }; }
   function hl(text, q) {
@@ -119,11 +126,11 @@
   }
   var cache = {};
   function getJSON(url) {
-    if (!cache[url]) cache[url] = fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status + " " + url); return r.json(); });
+    if (!cache[url]) cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status + " " + url); return r.json(); });
     return cache[url];
   }
   function getText(url) {
-    if (!cache[url]) cache[url] = fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status + " " + url); return r.text(); });
+    if (!cache[url]) cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status + " " + url); return r.text(); });
     return cache[url];
   }
   function openLink(url) {
@@ -369,7 +376,7 @@
         if (urls.length) { out.push(urls.map(function (u) { return '<a class="src" href="' + esc(u) + '" data-ext="1">🔗 <span>' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</span></a>"; }).join(" ")); return; }
       }
       var lm = /^(Что это|Зачем в сегодняшней сводке|Зачем важно|Зачем|Не путать с|Кто и что|Почему важно|Контекст):\s*(.*)$/.exec(line);
-      if (lm) { out.push('<p><span class="lbl">' + esc(lm[1]) + ":</span> " + inline(lm[2]) + "</p>"); return; }
+      if (lm) { out.push(ib(lmKind(lm[1]), lm[1], inline(lm[2]))); return; }
       if (/^[-•]\s+/.test(line)) { out.push("<p>• " + inline(line.replace(/^[-•]\s+/, "")) + "</p>"); return; }
       out.push("<p>" + inline(line) + "</p>");
     });
@@ -428,9 +435,9 @@
     d.innerHTML = '<summary><span class="t">' + hl(x.title, q) + '<span class="s">' + esc(x.tag) + (x.updated ? " · " + esc(x.updated.split("-").reverse().join(".")) : "") + "</span></span></summary>";
     var body = el("div", { "class": "acc-body" });
     var h = "";
-    if (x.what) h += '<p><span class="lbl">Что это:</span> ' + hl(x.what, q) + "</p>";
-    if (x.why) h += '<p><span class="lbl">Зачем упомянуто:</span> ' + hl(x.why, q) + "</p>";
-    if (x.nc) h += '<p><span class="lbl">Не путать:</span> ' + hl(x.nc, q) + "</p>";
+    if (x.what) h += ib("what", "Что это", hl(x.what, q));
+    if (x.why) h += ib("why", "Зачем упомянуто", hl(x.why, q));
+    if (x.nc) h += ib("nc", "Не путать с", hl(x.nc, q));
     if (!x.what && x.text) h += '<p class="note-text">' + hl(x.text, q) + "</p>";
     body.innerHTML = h;
     var btns = el("div", { "class": "btns" });
@@ -480,7 +487,7 @@
     Promise.all([
       getJSON("/data/spravochnik.json").catch(function () { return null; }),
       getJSON("/data/python-glossary.json").catch(function () { return []; }),
-      getText("/put.html").then(parsePut).catch(function () { return []; })
+      getText("/put").then(parsePut).catch(function () { return []; })
     ]).then(function (r) { py.sprav = r[0]; py.gloss = r[1] || []; py.put = r[2] || []; py.loaded = true; renderPy(); });
     $("#pQ").addEventListener("input", debounce(renderPy, 140));
     $("#pSrc").addEventListener("change", function () { haptic("tab"); renderPy(); });
@@ -492,7 +499,26 @@
       return { href: "/" + a.getAttribute("href").replace(/^\//, "").replace(/\.html$/, ""), label: l ? l.textContent.trim() : "", title: s ? s.textContent.trim() : a.textContent.trim(), sub: sp.length > 1 ? sp[sp.length - 1].textContent.trim() : "" };
     });
   }
-  function codeBlock(code, out) { return "<pre><code>" + esc(code) + "</code></pre>" + (out ? '<pre class="out">' + esc(out) + "</pre>" : ""); }
+  function codeBlock(code, out) {
+    var isErr = /^\s*(Traceback|\w*Error\b|Ошибка)/.test(String(out || ""));
+    return '<div class="codebox"><div class="codebox-h"><span class="cl">Код</span><button type="button" class="copybtn" data-copy="1" aria-label="Скопировать код">⧉ Копировать</button></div><pre><code>' + esc(code) + "</code></pre></div>" +
+      (out ? '<div class="outbox"><span class="ol">' + (isErr ? "Вывод (ошибка):" : "Вывод:") + "</span><pre>" + esc(out) + "</pre></div>" : "");
+  }
+  function sigBlock(sig) { return sig ? '<div class="sig"><span class="il">Как записывается</span><code>' + esc(sig) + "</code></div>" : ""; }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); return ok;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-copy]"); if (!b) return;
+    e.stopPropagation();
+    var code = b.closest(".codebox").querySelector("pre").textContent;
+    copyText(code).then(function () { b.textContent = "✓ Скопировано"; b.classList.add("done"); toast("Код скопирован"); haptic("ok"); setTimeout(function () { b.textContent = "⧉ Копировать"; b.classList.remove("done"); }, 1600); });
+  });
   function acc(title, sub, bodyHtml, q, open) {
     var d = el("details", { "class": "acc" });
     if (open) d.open = true;
@@ -517,7 +543,7 @@
     // basics
     if (!src || src === "basics") {
       section("Основы — шпаргалка", BASICS.filter(function (b) { return match(q, [b.t, b.d, b.code]); }).map(function (b) {
-        return acc(b.t, b.d, codeBlock(b.code, b.out) + (b.tip ? '<p><span class="lbl">Помни:</span> ' + esc(b.tip) + "</p>" : ""), q);
+        return acc(b.t, b.d, codeBlock(b.code, b.out) + (b.tip ? ib("tip", "Помни", esc(b.tip)) : ""), q);
       }));
     }
     // spravochnik
@@ -528,16 +554,16 @@
         if (!ents.length) return;
         if (!q && src !== "sprav") { // compact: one accordion per group
           total += ents.length;
-          var body = ents.map(function (e) { return '<p><code>' + esc(e.sig || e.name) + "</code><br>" + esc(e.text) + "</p>"; }).join("") + '<div class="btns"><button type="button" class="btn ghost" data-open-group="' + esc(g.id) + '">Подробно с примерами ›</button></div>';
+          var body = ents.map(function (e) { return '<p><code>' + esc(e.sig || e.name) + "</code><br>" + esc(e.text) + "</p>"; }).join("") + '<div class="btns"><button type="button" class="btn ghost" data-open-group="' + esc(g.title) + '">Подробно с примерами ›</button></div>';
           v.appendChild(acc("📗 " + g.title, (g.hint || "") + " · " + ents.length, body, q));
           return;
         }
         section("📗 " + g.title, ents.map(function (e) {
-          return acc(e.name, e.text, "<p><code>" + esc(e.sig) + "</code></p>" + (e.code ? codeBlock(e.code, e.out) : "") + (e.note ? '<p><span class="lbl">Важно:</span> ' + esc(e.note) + "</p>" : "") +
+          return acc(e.name, e.text, ib("what", "Что делает", esc(e.text)) + sigBlock(e.sig) + (e.code ? codeBlock(e.code, e.out) : "") + (e.note ? ib("tip", "Важно", esc(e.note)) : "") +
             (e.url ? '<p><a data-ext="1" href="' + esc(e.url) + '">📄 Документация Python</a></p>' : ""), q);
         }));
       });
-      v.querySelectorAll("[data-open-group]").forEach(function (b) { b.addEventListener("click", function () { $("#pSrc").value = "sprav"; $("#pQ").value = ""; renderPy(); var t = Array.prototype.find.call(v.querySelectorAll(".sec-title"), function (s) { return s.textContent.indexOf(b.closest("details").querySelector(".t").textContent.replace("📗 ", "").split(/\s{2,}/)[0]) >= 0; }); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 130, behavior: "smooth" }); }); });
+      v.querySelectorAll("[data-open-group]").forEach(function (b) { b.addEventListener("click", function () { $("#pSrc").value = "sprav"; $("#pQ").value = ""; renderPy(); var t = Array.prototype.find.call(v.querySelectorAll(".sec-title"), function (s) { return s.textContent.indexOf(b.dataset.openGroup) >= 0; }); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 130, behavior: "smooth" }); }); });
     }
     // metodichka
     if (!src || src === "metod") {
@@ -556,7 +582,7 @@
       var gl = py.gloss.filter(function (x) { return match(q, [x.title, x.what, x.aliases, x.module]); });
       if (!q && !src) gl = gl.slice(0, 8);
       section("Словарь Python" + (!q && !src ? " (первые 8)" : ""), gl.map(function (x) {
-        return acc(x.title, [x.tag, x.module].filter(Boolean).join(" · "), '<p><span class="lbl">Что это:</span> ' + hl(x.what, q) + "</p>" + (x.why ? '<p><span class="lbl">Зачем:</span> ' + esc(x.why) + "</p>" : "") + (x.notConfuse ? '<p><span class="lbl">Не путать:</span> ' + esc(x.notConfuse) + "</p>" : ""), q);
+        return acc(x.title, [x.tag, x.module].filter(Boolean).join(" · "), ib("what", "Что это", hl(x.what, q)) + (x.why ? ib("why", "Зачем", esc(x.why)) : "") + (x.notConfuse ? ib("nc", "Не путать с", esc(x.notConfuse)) : ""), q);
       }));
       if (!q && !src && py.gloss.length > 8) { var mb = el("button", { type: "button", "class": "more" }, "Весь словарь Python (" + py.gloss.length + ")"); mb.addEventListener("click", function () { $("#pSrc").value = "gloss"; renderPy(); window.scrollTo(0, 0); }); v.appendChild(mb); }
     }
@@ -636,8 +662,8 @@
       if (!x) { toast("Термин не найден"); return; }
       openReaderShell("📖 Термин"); rCur = { type: "term", id: x.id, title: x.title, sub: x.what || x.text }; setStar();
       rBody.innerHTML = "<h1>" + esc(x.title) + '</h1><p class="lead">' + esc(x.tag || "") + "</p>" +
-        (x.what ? '<p><span class="lbl">Что это:</span> ' + inline(x.what) + "</p>" : "") + (x.why ? '<p><span class="lbl">Зачем упомянуто:</span> ' + inline(x.why) + "</p>" : "") +
-        (x.notConfuse ? '<p><span class="lbl">Не путать:</span> ' + inline(x.notConfuse) + "</p>" : "") + (!x.what && x.text ? '<p class="note-text">' + inline(x.text) + "</p>" : "") +
+        (x.what ? ib("what", "Что это", inline(x.what)) : "") + (x.why ? ib("why", "Зачем упомянуто", inline(x.why)) : "") +
+        (x.notConfuse ? ib("nc", "Не путать с", inline(x.notConfuse)) : "") + (!x.what && x.text ? '<p class="note-text">' + inline(x.text) + "</p>" : "") +
         (/^\d{4}-\d{2}-\d{2}-(utro|vecher)$/.test(x.source || "") ? '<div class="btns"><button type="button" class="btn ghost" id="tSrc">📰 Выпуск ' + issueLabel(x.source) + "</button></div>" : "");
       var s = $("#tSrc"); if (s) s.addEventListener("click", function () { if (!inited.news) { inited.news = true; initNews(); } openIssue(x.source); });
     });
@@ -660,6 +686,15 @@
   }
 
   /* ------------------------------------------------------------ boot */
+  // Warm up the glossary (1.7 MB JSON) in the background after the news list is painted,
+  // only on a decent connection, so opening «Словарь» is instant.
+  function idlePrefetch() {
+    var c = navigator.connection || {};
+    if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) return;
+    var go = function () { if (!cache["/data/kb.json"]) getJSON("/data/kb.json").catch(function () { delete cache["/data/kb.json"]; }); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1800);
+  }
+  getJSON("/data/novosti.json").then(function () { setTimeout(idlePrefetch, 600); }, function () {});
   var start = (location.hash || "").replace("#", "");
   var sp = inTG && TG.initDataUnsafe && TG.initDataUnsafe.start_param;
   if (sp && /^(news|dict|py|notes)$/.test(sp)) start = sp;

@@ -7,8 +7,40 @@
 <meta name="description" content="Новости ИИ, словарь терминов, база по Python и личные заметки — мини-приложение канала Atmosphere 🧊.">
 <meta name="theme-color" content="#0b1220">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/css/tg-app.css?v=1">
+<link rel="preload" href="/data/novosti.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="/css/tg-app.css?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* Theme: luminance of Telegram bg → Telegram colorScheme → prefers-color-scheme. Runs before CSS to avoid a flash. */
+(function () {
+  var root = document.documentElement;
+  function lum(c) {
+    if (!c) return null; c = String(c).trim();
+    var m = /^#([0-9a-f]{3})$/i.exec(c); if (m) c = "#" + m[1].split("").map(function (x) { return x + x; }).join("");
+    m = /^#([0-9a-f]{6})/i.exec(c); var r, g, b;
+    if (m) { r = parseInt(m[1].slice(0, 2), 16); g = parseInt(m[1].slice(2, 4), 16); b = parseInt(m[1].slice(4, 6), 16); }
+    else { m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(c); if (!m) return null; r = +m[1]; g = +m[2]; b = +m[3]; }
+    var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function apply() {
+    var TG = window.Telegram && window.Telegram.WebApp, t = null;
+    var inTg = !!(TG && (TG.initData || (TG.platform && TG.platform !== "unknown")));
+    var bg = TG && TG.themeParams && TG.themeParams.bg_color;
+    var l = lum(bg);
+    if (l == null) { try { l = lum(getComputedStyle(root).getPropertyValue("--tg-theme-bg-color")); } catch (e) {} }
+    if (l != null && inTg) t = l > 0.45 ? "light" : "dark";
+    if (!t && inTg && TG.colorScheme && (TG.colorScheme === "light" || TG.colorScheme === "dark")) t = TG.colorScheme;
+    if (!t && l != null) t = l > 0.45 ? "light" : "dark";
+    if (!t) { try { t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; } catch (e) { t = "dark"; } }
+    root.setAttribute("data-theme", t);
+    var mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute("content", t === "light" ? "#ffffff" : "#0b1220");
+  }
+  window.__applyTheme = apply; apply();
+  try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.onEvent) Telegram.WebApp.onEvent("themeChanged", apply); } catch (e) {}
+  try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", apply); } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <div class="app">
@@ -42,6 +74,6 @@
   <button type="button" data-tab="notes"><i>🗂</i>Заметки</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="/js/tg-app.js?v=1"></script>
+<script src="/js/tg-app.js?v=2"></script>
 </body>
 </html>
