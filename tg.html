@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Atmosphere 🧊 · мини-приложение · py.motomov.ru</title>
+<meta name="description" content="Новости ИИ, словарь терминов, база по Python и личные заметки — мини-приложение канала Atmosphere 🧊.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/tg-app.css?v=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🧊</div>
+      <div><h1 id="hTitle">Atmosphere</h1><p id="hSub">новости ИИ, словарь, Python и заметки</p></div>
+    </div>
+    <div id="tools"></div>
+  </header>
+
+  <section class="view" id="v-news" data-tab="news"></section>
+  <section class="view" id="v-dict" data-tab="dict"></section>
+  <section class="view" id="v-py" data-tab="py"></section>
+  <section class="view" id="v-notes" data-tab="notes"></section>
+</div>
+
+<div class="reader" id="reader" aria-hidden="true">
+  <div class="reader-top">
+    <button class="iconbtn" id="rBack" type="button" aria-label="Назад">‹ Назад</button>
+    <div class="ttl" id="rTitle"></div>
+    <button class="iconbtn" id="rStar" type="button" aria-label="В закладки">☆</button>
+  </div>
+  <article class="article" id="rBody"></article>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button type="button" data-tab="news"><i>📰</i>Новости</button>
+  <button type="button" data-tab="dict"><i>📖</i>Словарь</button>
+  <button type="button" data-tab="py"><i>🐍</i>Python</button>
+  <button type="button" data-tab="notes"><i>🗂</i>Заметки</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script src="/js/tg-app.js?v=1"></script>
+</body>
+</html>
