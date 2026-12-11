@@ -21,6 +21,7 @@
     } catch (e) {}
   }
 
+  var EX_COUNT = 189;
   var METODICHKA = [{"id": "ch-00", "t": "00. Введение и шесть умений оркестратора", "s": [{"id": "ch-00-учебный-путь-по-адонину-порядок-для-новичка", "t": "Учебный путь по Адонину — порядок для новичка"}, {"id": "ch-00-что-оркестратор-делает-руками-в-коде", "t": "Что оркестратор делает руками в коде"}, {"id": "ch-00-правила-работы-с-этой-методичкой", "t": "Правила работы с этой методичкой"}, {"id": "ch-00-структура-методички-файлы", "t": "Структура методички (файлы)"}]}, {"id": "ch-01", "t": "01. Основы Python — Ступень 1. Порядок мысли", "s": [{"id": "ch-01-1-1-переменные-и-типы-данных", "t": "1.1. Переменные и типы данных"}, {"id": "ch-01-1-2-управление-потоком-выполнения", "t": "1.2. Управление потоком выполнения"}, {"id": "ch-01-1-3-функции", "t": "1.3. Функции"}, {"id": "ch-01-1-4-коллекции-узлы-системы", "t": "1.4. Коллекции — узлы системы"}, {"id": "ch-01-1-5-строки", "t": "1.5. Строки"}, {"id": "ch-01-1-6-файлы-и-json", "t": "1.6. Файлы и JSON"}, {"id": "ch-01-1-7-исключения-маленький-тормоз", "t": "1.7. Исключения — маленький тормоз"}, {"id": "ch-01-1-8-основы-объектно-ориентированного-программирования-", "t": "1.8. Основы объектно-ориентированного программирования (ООП)"}, {"id": "ch-01-1-9-модули-импорты-виртуальное-окружение-и-pip", "t": "1.9. Модули, импорты, виртуальное окружение и pip"}, {"id": "ch-01-1-10-чтение-traceback-и-отладка", "t": "1.10. Чтение traceback и отладка"}, {"id": "ch-01-контрольная-точка-ступени-1", "t": "Контрольная точка Ступени 1"}]}, {"id": "ch-02", "t": "02. Средний уровень — язык проверки (Ступень 3)", "s": [{"id": "ch-02-2-1-аннотации-типов-type-hints", "t": "2.1. Аннотации типов (type hints)"}, {"id": "ch-02-2-2-pydantic-валидация-контракта", "t": "2.2. Pydantic — валидация контракта"}, {"id": "ch-02-2-3-генераторы-и-итераторы", "t": "2.3. Генераторы и итераторы"}, {"id": "ch-02-2-4-декораторы-на-уровне-чтения-и-простого-использован", "t": "2.4. Декораторы (на уровне чтения и простого использования)"}, {"id": "ch-02-2-5-логирование-след-системы", "t": "2.5. Логирование — след системы"}, {"id": "ch-02-2-6-pytest-автоматическая-проверка-трёх-случаев", "t": "2.6. Pytest — автоматическая проверка трёх случаев"}, {"id": "ch-02-2-7-работа-с-датами-и-регулярными-выражениями-кратко", "t": "2.7. Работа с датами и регулярными выражениями (кратко)"}, {"id": "ch-02-2-8-контекстные-менеджеры-with-__enter__-__exit__-и-co", "t": "2.8. Контекстные менеджеры: with, __enter__/__exit__ и contextlib"}, {"id": "ch-02-2-9-async-await-на-уровне-понимания", "t": "2.9. async/await на уровне понимания"}, {"id": "ch-02-контрольная-точка-ступени-3", "t": "Контрольная точка Ступени 3"}]}, {"id": "ch-03", "t": "03. Вызов модели и отказ (Ступень 4)", "s": [{"id": "ch-03-3-1-переменные-окружения-и-ключ-вне-кода", "t": "3.1. Переменные окружения и ключ вне кода"}, {"id": "ch-03-3-2-http-запрос-к-api-модели", "t": "3.2. HTTP-запрос к API модели"}, {"id": "ch-03-3-3-простой-поиск-по-своим-файлам-зародыш-rag", "t": "3.3. Простой поиск по своим файлам (зародыш RAG)"}, {"id": "ch-03-3-4-полный-отказ-если-источника-нет", "t": "3.4. Полный отказ, если источника нет"}, {"id": "ch-03-3-5-повтор-при-временных-ошибках", "t": "3.5. Повтор при временных ошибках"}, {"id": "ch-03-контрольная-точка-ступени-4", "t": "Контрольная точка Ступени 4"}]}, {"id": "ch-04", "t": "04. Схема, а не чат (Ступень 6)", "s": [{"id": "ch-04-4-1-состояние-агента", "t": "4.1. Состояние агента"}, {"id": "ch-04-4-2-ручной-цикл-с-потолком-чистый-python", "t": "4.2. Ручной цикл с потолком (чистый Python)"}, {"id": "ch-04-4-3-langgraph-граф-состояний", "t": "4.3. LangGraph — граф состояний"}, {"id": "ch-04-4-4-журнал-шага", "t": "4.4. Журнал шага"}, {"id": "ch-04-4-5-mcp-кратко", "t": "4.5. MCP (кратко)"}, {"id": "ch-04-контрольная-точка-ступени-6", "t": "Контрольная точка Ступени 6"}]}, {"id": "ch-05", "t": "05. Надёжность, потолок и стоимость (Ступень 7)", "s": [{"id": "ch-05-5-1-класс-бюджета-потолок", "t": "5.1. Класс бюджета (потолок)"}, {"id": "ch-05-5-2-подсчёт-токенов-и-стоимости", "t": "5.2. Подсчёт токенов и стоимости"}, {"id": "ch-05-5-3-кэш-повторного-вопроса", "t": "5.3. Кэш повторного вопроса"}, {"id": "ch-05-5-4-circuit-breaker-предохранитель", "t": "5.4. Circuit breaker (предохранитель)"}, {"id": "ch-05-5-5-запасной-путь", "t": "5.5. Запасной путь"}, {"id": "ch-05-5-6-fastapi-и-docker-один-контейнер", "t": "5.6. FastAPI и Docker (один контейнер)"}, {"id": "ch-05-контрольная-точка-ступени-7", "t": "Контрольная точка Ступени 7"}]}, {"id": "ch-06", "t": "06. Практический скелет контура и чеклисты", "s": [{"id": "ch-06-скелет-который-растёт-по-ступеням", "t": "Скелет, который растёт по ступеням"}, {"id": "ch-06-минимальный-рабочий-пример-собирается-постепенно", "t": "Минимальный рабочий пример (собирается постепенно)"}, {"id": "ch-06-чеклисты-готовности", "t": "Чеклисты готовности"}, {"id": "ch-06-чего-сознательно-нет-в-цепочке", "t": "Чего сознательно нет в цепочке"}, {"id": "ch-06-следующий-конкретный-шаг", "t": "Следующий конкретный шаг"}]}];
   var BASICS = [
  {
@@ -125,12 +126,20 @@
     return s;
   }
   var cache = {};
+  var OFF_CACHE = "atm-tg-offline";
+  function fromCache(url) {
+    if (!window.caches) return Promise.reject(new Error("offline"));
+    return caches.match(url, { ignoreSearch: true }).then(function (r) { if (!r) throw new Error("нет сети и нет сохранённой копии: " + url); return r; });
+  }
+  function fetchOrCache(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status + " " + url); return r; }, function () { return fromCache(url); });
+  }
   function getJSON(url) {
-    if (!cache[url]) cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status + " " + url); return r.json(); });
+    if (!cache[url]) cache[url] = fetchOrCache(url).then(function (r) { return r.json(); });
     return cache[url];
   }
   function getText(url) {
-    if (!cache[url]) cache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status + " " + url); return r.text(); });
+    if (!cache[url]) cache[url] = fetchOrCache(url).then(function (r) { return r.text(); });
     return cache[url];
   }
   function openLink(url) {
@@ -157,32 +166,35 @@
     var cloud = inTG && ver("6.9") && TG.CloudStorage;
     var LS = "atm_tg_";
     function p(fn) { return new Promise(function (res, rej) { var done = false; var t = setTimeout(function () { if (!done) rej(new Error("timeout")); }, 4000); fn(function (err, v) { done = true; clearTimeout(t); err ? rej(err) : res(v); }); }); }
+    var MIRROR = "atm_mir_";
+    function readLocal(prefix) { var out = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(prefix) === 0 && /^(n|b|p)_/.test(k.slice(prefix.length))) { try { out[k.slice(prefix.length)] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } } catch (e) {} return out; }
     function lsKeys() { var out = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(LS) === 0) out.push(k.slice(LS.length)); } return out; }
     var api = {
       kind: cloud ? "Telegram CloudStorage — синхронизируется между вашими устройствами" : "localStorage этого браузера",
       all: function () {
         if (cloud) {
           return p(function (cb) { TG.CloudStorage.getKeys(cb); }).then(function (keys) {
-            keys = (keys || []).filter(function (k) { return /^(n|b)_/.test(k); });
+            keys = (keys || []).filter(function (k) { return /^(n|b|p)_/.test(k); });
             if (!keys.length) return {};
             var chunks = [], out = {};
             for (var i = 0; i < keys.length; i += 50) chunks.push(keys.slice(i, i + 50));
             return Promise.all(chunks.map(function (ch) { return p(function (cb) { TG.CloudStorage.getItems(ch, cb); }); })).then(function (rs) {
-              rs.forEach(function (r) { for (var k in r) { try { if (r[k]) out[k] = JSON.parse(r[k]); } catch (e) {} } }); return out;
+              rs.forEach(function (r) { for (var k in r) { try { if (r[k]) out[k] = JSON.parse(r[k]); } catch (e) {} } });
+              try { for (var k2 in out) localStorage.setItem(MIRROR + k2, JSON.stringify(out[k2])); } catch (e) {}
+              return out;
             });
-          });
+          }).catch(function () { return readLocal(MIRROR); });   // offline / Telegram unreachable: last known copy
         }
-        var out = {}; try { lsKeys().forEach(function (k) { if (/^(n|b)_/.test(k)) { try { out[k] = JSON.parse(localStorage.getItem(LS + k)); } catch (e) {} } }); } catch (e) {}
-        return Promise.resolve(out);
+        return Promise.resolve(readLocal(LS));
       },
       set: function (k, v) {
         var s = JSON.stringify(v);
-        if (cloud) return p(function (cb) { TG.CloudStorage.setItem(k, s, cb); });
+        if (cloud) { try { localStorage.setItem(MIRROR + k, s); } catch (e) {} return p(function (cb) { TG.CloudStorage.setItem(k, s, cb); }); }
         try { localStorage.setItem(LS + k, s); } catch (e) { return Promise.reject(e); }
         return Promise.resolve(true);
       },
       del: function (k) {
-        if (cloud) return p(function (cb) { TG.CloudStorage.removeItem(k, cb); });
+        if (cloud) { try { localStorage.removeItem(MIRROR + k); } catch (e) {} return p(function (cb) { TG.CloudStorage.removeItem(k, cb); }); }
         try { localStorage.removeItem(LS + k); } catch (e) {}
         return Promise.resolve(true);
       }
@@ -478,7 +490,7 @@
   }
 
   /* ------------------------------------------------------------ PYTHON */
-  var PY_SRC = [["", "Всё"], ["basics", "Основы (шпаргалка)"], ["sprav", "Справочник Python"], ["metod", "Методичка"], ["gloss", "Словарь Python"], ["put", "Утренние дорожки"]];
+  var PY_SRC = [["", "Всё"], ["basics", "Основы (шпаргалка)"], ["sprav", "Справочник Python"], ["metod", "Методичка"], ["gloss", "Словарь Python"], ["put", "Утренние дорожки"], ["ex", "Упражнения «Сделай сам» (" + EX_COUNT + ")"]];
   var py = { sprav: null, gloss: null, put: null, loaded: false };
   function initPy() {
     toolbar("py", '<div class="search"><input id="pQ" type="search" placeholder="print, словарь, исключения…" enterkeyhint="search"></div>' +
@@ -499,11 +511,24 @@
       return { href: "/" + a.getAttribute("href").replace(/^\//, "").replace(/\.html$/, ""), label: l ? l.textContent.trim() : "", title: s ? s.textContent.trim() : a.textContent.trim(), sub: sp.length > 1 ? sp[sp.length - 1].textContent.trim() : "" };
     });
   }
+  function unesc(t) { return String(t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"); }
+  function codeBox(code) {
+    return '<div class="codebox"><div class="codebox-h"><span class="cl">Код</span><span class="chbtns"><button type="button" class="copybtn wrapbtn" data-wrap="1" aria-label="Перенос строк" aria-pressed="true">↵ Перенос</button><button type="button" class="copybtn" data-copy="1" aria-label="Скопировать код">📋 Копировать</button></span></div><pre><code>' + esc(code) + "</code></pre></div>";
+  }
   function codeBlock(code, out) {
     var isErr = /^\s*(Traceback|\w*Error\b|Ошибка)/.test(String(out || ""));
-    return '<div class="codebox"><div class="codebox-h"><span class="cl">Код</span><button type="button" class="copybtn" data-copy="1" aria-label="Скопировать код">⧉ Копировать</button></div><pre><code>' + esc(code) + "</code></pre></div>" +
-      (out ? '<div class="outbox"><span class="ol">' + (isErr ? "Вывод (ошибка):" : "Вывод:") + "</span><pre>" + esc(out) + "</pre></div>" : "");
+    return codeBox(code) + (out ? '<div class="outbox"><span class="ol">' + (isErr ? "Вывод (ошибка):" : "Вывод:") + "</span><pre>" + esc(out) + "</pre></div>" : "");
   }
+  // wrap preference (global, remembered)
+  var wrapOn = true; try { wrapOn = localStorage.getItem("atm_wrap") !== "0"; } catch (e) {}
+  function applyWrap() { document.documentElement.setAttribute("data-wrap", wrapOn ? "on" : "off"); document.querySelectorAll("[data-wrap]").forEach(function (b) { if (b.tagName === "BUTTON") b.setAttribute("aria-pressed", wrapOn ? "true" : "false"); }); }
+  applyWrap();
+  new MutationObserver(function (m) { for (var i = 0; i < m.length; i++) if (m[i].addedNodes.length) { applyWrap(); return; } }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("click", function (e) {
+    var w = e.target.closest("button[data-wrap]"); if (!w) return;
+    e.stopPropagation(); wrapOn = !wrapOn; try { localStorage.setItem("atm_wrap", wrapOn ? "1" : "0"); } catch (x) {}
+    applyWrap(); haptic("tab"); toast(wrapOn ? "Перенос строк включён" : "Перенос выключен — прокрутка вбок");
+  });
   function sigBlock(sig) { return sig ? '<div class="sig"><span class="il">Как записывается</span><code>' + esc(sig) + "</code></div>" : ""; }
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
@@ -517,7 +542,7 @@
     var b = e.target.closest("[data-copy]"); if (!b) return;
     e.stopPropagation();
     var code = b.closest(".codebox").querySelector("pre").textContent;
-    copyText(code).then(function () { b.textContent = "✓ Скопировано"; b.classList.add("done"); toast("Код скопирован"); haptic("ok"); setTimeout(function () { b.textContent = "⧉ Копировать"; b.classList.remove("done"); }, 1600); });
+    copyText(code).then(function () { b.textContent = "✓ Скопировано"; b.classList.add("done"); toast("Код скопирован"); haptic("ok"); setTimeout(function () { b.textContent = "📋 Копировать"; b.classList.remove("done"); }, 1600); });
   });
   function acc(title, sub, bodyHtml, q, open) {
     var d = el("details", { "class": "acc" });
@@ -537,7 +562,9 @@
         '<a class="tile" data-site="1" href="/metodichka"><b>📘 Методичка</b><span>7 глав, от основ до агентов</span></a>' +
         '<a class="tile" data-site="1" href="/spravochnik"><b>📗 Справочник</b><span>' + (py.sprav ? py.sprav.entries.length : 160) + " функций и методов</span></a>" +
         '<a class="tile" data-site="1" href="/slovar-python"><b>📙 Словарь Python</b><span>' + py.gloss.length + " терминов курса</span></a>" +
-        '<a class="tile" data-site="1" href="/put"><b>🛤 Дорожки</b><span>' + py.put.length + " разборов с кодом</span></a>"));
+        '<a class="tile" data-site="1" href="/put"><b>🛤 Дорожки</b><span>' + py.put.length + " разборов с кодом</span></a>" +
+        '<button type="button" class="tile tilebtn" data-goto-ex="1" style="grid-column:1/-1"><b>✍️ Упражнения «Сделай сам» · ' + EX_COUNT + '</b><span>задания из Методички с подсказками и решениями · выполнено: ' + exDoneCount() + " из " + EX_COUNT + "</span></button>"));
+      var gx = v.querySelector("[data-goto-ex]"); if (gx) gx.addEventListener("click", function () { $("#pSrc").value = "ex"; haptic("tab"); renderPy(); window.scrollTo(0, 0); });
     }
     function section(title, items) { if (!items.length) return; total += items.length; v.appendChild(el("div", { "class": "sec-title" }, esc(title) + " · " + items.length)); items.forEach(function (n) { v.appendChild(n); }); }
     // basics
@@ -597,7 +624,148 @@
       }));
       if (!q && !src && py.put.length > 5) { var mp = el("button", { type: "button", "class": "more" }, "Все дорожки (" + py.put.length + ")"); mp.addEventListener("click", function () { $("#pSrc").value = "put"; renderPy(); window.scrollTo(0, 0); }); v.appendChild(mp); }
     }
+    if (src === "ex") { renderExercises(v, q); return; }
     if (!total) v.appendChild(el("div", { "class": "empty" }, "Ничего не нашлось. Попробуйте «print», «dict», «файл» или «исключение»."));
+  }
+
+  /* ------------------------------------------------------------ EXERCISES («Сделай сам») */
+  var ex = { list: null, loading: null, filter: "all", shown: 25 };
+  function loadEx() {
+    if (ex.list) return Promise.resolve(ex.list);
+    if (!ex.loading) ex.loading = getText("/js/tg-exercises.js?v=3").then(function (t) { var w = {}; (new Function("window", t))(w); ex.list = w.__TG_EX || []; return ex.list; });
+    return ex.loading;
+  }
+  function exDone() { var o = DB.p_ex; return (o && o.ids) || []; }
+  function exDoneCount() { return exDone().length; }
+  function exIsDone(id) { return exDone().indexOf(id) >= 0; }
+  function exSetDone(id, on) {
+    var ids = exDone().filter(function (x) { return x !== id; }); if (on) ids.push(id);
+    DB.p_ex = { ids: ids, ts: Date.now() };
+    Store.set("p_ex", DB.p_ex).catch(function () { toast("Не удалось сохранить прогресс"); });
+    haptic(on ? "ok" : "tap");
+  }
+  function exBody(html) {   // sanitized HTML from the build: turn <pre> into code boxes
+    return html.replace(/<pre>([\s\S]*?)<\/pre>/g, function (m, c) { return codeBox(unesc(c)); });
+  }
+  function exTitle(x) { return /^Упражнение «сделай сам»|^Сделай сам/i.test(x.title) ? "Сделай сам · " + x.sec.replace(/^\d+\.\d+\.\s*/, "") : x.title.replace(/^Упражнение\s*/i, "№ "); }
+  function renderExercises(v, q) {
+    v.innerHTML = skel(4);
+    Promise.all([loadEx(), dbReady]).then(function (r) {
+      var list = r[0];
+      if ($("#pSrc").value !== "ex") return;
+      v.innerHTML = "";
+      var done = exDone().filter(function (id) { return list.some(function (x) { return x.id === id; }); }).length;
+      var pct = Math.round(100 * done / (list.length || 1));
+      var head = el("div", { "class": "card exhead" });
+      head.innerHTML = '<div class="meta"><b style="color:var(--text)">Мой прогресс</b><span id="exProg">' + done + " из " + list.length + " · " + pct + '%</span></div><div class="bar"><i id="exBar" style="width:' + pct + '%"></i></div>' +
+        '<div class="seg" style="margin-top:10px"><button type="button" data-exf="all" class="' + (ex.filter === "all" ? "on" : "") + '">Все</button><button type="button" data-exf="todo" class="' + (ex.filter === "todo" ? "on" : "") + '">Не сделаны</button><button type="button" data-exf="done" class="' + (ex.filter === "done" ? "on" : "") + '">Выполнены</button></div>';
+      head.addEventListener("click", function (e) { var b = e.target.closest("[data-exf]"); if (!b) return; ex.filter = b.dataset.exf; ex.shown = 25; haptic("tab"); renderExercises(v, q); });
+      v.appendChild(head);
+      var rows = list.filter(function (x) {
+        var d = exIsDone(x.id);
+        if (ex.filter === "todo" && d) return false; if (ex.filter === "done" && !d) return false;
+        return match(q, [x.title, x.sec, x.ch, x.task.replace(/<[^>]+>/g, " ")]);
+      });
+      v.appendChild(el("div", { "class": "count" }, "Упражнений: " + rows.length + (rows.length !== list.length ? " из " + list.length : "") + " · по порядку Методички"));
+      if (!rows.length) { v.appendChild(el("div", { "class": "empty" }, ex.filter === "done" ? "Пока ничего не отмечено выполненным." : "Ничего не нашлось.")); return; }
+      var lastSec = null;
+      rows.slice(0, ex.shown).forEach(function (x) {
+        if (x.sec !== lastSec) { lastSec = x.sec; v.appendChild(el("div", { "class": "sec-title" }, esc(x.chn + " · " + x.sec))); }
+        var d = el("details", { "class": "acc exitem" + (exIsDone(x.id) ? " done" : "") });
+        var task = '<div class="ib what"><span class="il">Задание</span><div class="it">' + exBody(x.task) + "</div></div>";
+        var hint = x.hint ? '<details class="acc inner"><summary><span class="t">💡 Подсказка</span></summary><div class="acc-body">' + exBody(x.hint) + "</div></details>" : "";
+        var sol = x.sol ? '<details class="acc inner"><summary><span class="t">✅ Решение</span><span class="s">сначала попробуйте сами</span></summary><div class="acc-body">' + exBody(x.sol) + "</div></details>" : "";
+        d.innerHTML = '<summary><span class="t"><span class="exmark">' + (exIsDone(x.id) ? "✓" : "○") + "</span> " + hl(exTitle(x), q) + '<span class="s">' + esc(x.chn + " · " + x.sec) + "</span></span></summary>" +
+          '<div class="acc-body">' + task + hint + sol +
+          '<label class="chk"><input type="checkbox"' + (exIsDone(x.id) ? " checked" : "") + '><span>Выполнено ✓</span></label>' +
+          '<div class="btns"><a class="btn ghost" data-site="1" href="/metodichka#' + encodeURIComponent(x.secid) + '">📘 Раздел в Методичке</a></div></div>';
+        d.querySelector(".chk input").addEventListener("change", function (e) {
+          exSetDone(x.id, e.target.checked); d.classList.toggle("done", e.target.checked); d.querySelector(".exmark").textContent = e.target.checked ? "✓" : "○";
+          var n = exDone().filter(function (id) { return list.some(function (y) { return y.id === id; }); }).length, p2 = Math.round(100 * n / list.length);
+          var pe = $("#exProg"), pb = $("#exBar"); if (pe) pe.textContent = n + " из " + list.length + " · " + p2 + "%"; if (pb) pb.style.width = p2 + "%";
+          toast(e.target.checked ? "Отмечено: выполнено ✓" : "Снята отметка");
+        });
+        d.addEventListener("toggle", function () { if (d.open) haptic("tap"); });
+        v.appendChild(d);
+      });
+      if (rows.length > ex.shown) {
+        var m = el("button", { type: "button", "class": "more" }, "Показать ещё 25 (осталось " + (rows.length - ex.shown) + ")");
+        m.addEventListener("click", function () { ex.shown += 25; renderExercises(v, q); }); v.appendChild(m);
+      }
+    }).catch(function (e) { v.innerHTML = errBox(e); });
+  }
+
+  /* ------------------------------------------------------------ OFFLINE */
+  var OFF = { urls: null, busy: false };
+  function offTs() { try { return +localStorage.getItem("atm_off_ts") || 0; } catch (e) { return 0; } }
+  function fmtTs(ts) { var d = new Date(ts), z = function (n) { return (n < 10 ? "0" : "") + n; }; return z(d.getDate()) + "." + z(d.getMonth() + 1) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
+  function offList() {
+    return getJSON("/data/novosti.json").then(function (all) {
+      var ids = (all || []).slice(0, 10).map(function (x) { return x.id; });
+      var shell = ["/tg", "/js/tg-app.js", "/css/tg-app.css", "/js/tg-exercises.js", "/data/novosti.json", "/data/novosti/digest/meta.json"];
+      var data = ids.map(function (id) { return "/data/novosti/items/" + id + ".json"; }).concat(["/data/spravochnik.json", "/data/python-glossary.json", "/put", "/data/kb.json"]);
+      return shell.concat(data).map(function (u) { return { url: u, mode: "cors" }; }).concat([{ url: "https://telegram.org/js/telegram-web-app.js", mode: "no-cors" }]);
+    });
+  }
+  function offStatus() {
+    var el_ = $("#offStatus"), pill = $("#offBtn"); if (!pill) return;
+    var offline = navigator.onLine === false, ts = offTs();
+    pill.classList.toggle("is-off", offline); pill.classList.toggle("is-ok", !offline && !!ts);
+    pill.textContent = offline ? "⚡ Офлайн-режим" : (ts ? "📥 Офлайн ✓" : "📥 Офлайн");
+    if (el_) el_.innerHTML = offline ? '<b>Нет сети.</b> Работаем из сохранённой копии.' + (ts ? " Копия от " + fmtTs(ts) + "." : " Но копия не сохранялась — данные могут быть недоступны.") : (ts ? "✓ Готово к офлайну · " + fmtTs(ts) : "Копия ещё не сохранена.");
+  }
+  function registerSW() {
+    if (!("serviceWorker" in navigator)) return Promise.resolve(false);
+    return navigator.serviceWorker.register("/tg-sw.js", { scope: "/tg" }).then(function () { return true; }, function () { return false; });
+  }
+  function saveOffline() {
+    if (OFF.busy) return; OFF.busy = true;
+    var btn = $("#offSave"), prog = $("#offProg"), bar = $("#offBar"), msg = $("#offMsg");
+    btn.disabled = true; prog.style.display = ""; msg.textContent = "Готовим список…";
+    if (!window.caches) { msg.textContent = "Этот браузер не поддерживает офлайн-хранилище."; btn.disabled = false; OFF.busy = false; return; }
+    offList().then(function (items) {
+      return caches.open(OFF_CACHE).then(function (c) {
+        var done = 0, fail = 0, bytes = 0, i = 0, conc = 3;
+        function step() {
+          if (i >= items.length) return Promise.resolve();
+          var it = items[i++];
+          msg.textContent = "Сохраняем " + (done + fail + 1) + " из " + items.length + "…";
+          return fetch(it.url, { cache: "reload", mode: it.mode }).then(function (r) {
+            if (!(r.ok || r.type === "opaque")) throw new Error(r.status);
+            return r.clone().blob().then(function (b) { bytes += b.size; return c.put(it.url, r); });
+          }).then(function () { done++; }, function () { fail++; }).then(function () { bar.style.width = Math.round(100 * (done + fail) / items.length) + "%"; return step(); });
+        }
+        var ws = []; for (var k = 0; k < conc; k++) ws.push(step());
+        return Promise.all(ws).then(function () { return { done: done, fail: fail, bytes: bytes, total: items.length }; });
+      });
+    }).then(function (r) {
+      return registerSW().then(function (sw) {
+        if (r.done >= r.total - 1) { try { localStorage.setItem("atm_off_ts", String(Date.now())); } catch (e) {} haptic("ok"); }
+        msg.innerHTML = r.fail ? "Сохранено " + r.done + " из " + r.total + ". Не удалось: " + r.fail + " — повторите при хорошем интернете." :
+          "Сохранено файлов: " + r.done + " (~" + Math.max(1, Math.round(r.bytes / 1048576 * 10) / 10) + " МБ)." + (sw ? "" : " Запуск без сети в этой версии приложения может не работать — но данные внутри открытого мини-приложения будут доступны.");
+        offStatus();
+      });
+    }).catch(function (e) { msg.textContent = "Ошибка сохранения: " + (e && e.message || e); }).then(function () { btn.disabled = false; btn.textContent = "Обновить копию"; OFF.busy = false; setTimeout(function () { prog.style.display = "none"; bar.style.width = "0"; }, 1200); });
+  }
+  function clearOffline() {
+    var go = function (ok) { if (!ok) return; (window.caches ? caches.delete(OFF_CACHE) : Promise.resolve()).then(function () {
+      try { localStorage.removeItem("atm_off_ts"); } catch (e) {}
+      if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { if (/\/tg-sw\.js$/.test((r.active && r.active.scriptURL) || "")) r.unregister(); }); });
+      $("#offMsg").textContent = "Сохранённая копия удалена."; $("#offSave").textContent = "Сохранить для офлайна"; offStatus(); }); };
+    if (inTG && ver("6.2") && TG.showConfirm) TG.showConfirm("Удалить сохранённую офлайн-копию?", go); else go(window.confirm("Удалить сохранённую офлайн-копию?"));
+  }
+  function initOffline() {
+    var pill = $("#offBtn"), sheet = $("#offSheet"); if (!pill || !sheet) return;
+    pill.addEventListener("click", function () { sheet.classList.add("on"); offStatus(); haptic("tap"); });
+    $("#offClose").addEventListener("click", function () { sheet.classList.remove("on"); });
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.classList.remove("on"); });
+    $("#offSave").addEventListener("click", saveOffline);
+    $("#offClear").addEventListener("click", clearOffline);
+    window.addEventListener("online", function () { offStatus(); toast("Сеть вернулась"); });
+    window.addEventListener("offline", function () { offStatus(); toast("Нет сети — работаем офлайн"); });
+    if (offTs()) { $("#offSave").textContent = "Обновить копию"; registerSW(); }
+    else if (window.caches) caches.has(OFF_CACHE).then(function (h) { if (h) { $("#offSave").textContent = "Обновить копию"; } });
+    offStatus();
   }
 
   /* ------------------------------------------------------------ NOTES */
@@ -686,6 +854,7 @@
   }
 
   /* ------------------------------------------------------------ boot */
+  initOffline();
   // Warm up the glossary (1.7 MB JSON) in the background after the news list is painted,
   // only on a decent connection, so opening «Словарь» is instant.
   function idlePrefetch() {

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b1220">
 <link rel="icon" href="data:,">
 <link rel="preload" href="/data/novosti.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="/css/tg-app.css?v=2">
+<link rel="stylesheet" href="/css/tg-app.css?v=3">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 /* Theme: luminance of Telegram bg → Telegram colorScheme → prefers-color-scheme. Runs before CSS to avoid a flash. */
@@ -47,7 +47,8 @@
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true">🧊</div>
-      <div><h1 id="hTitle">Atmosphere</h1><p id="hSub">новости ИИ, словарь, Python и заметки</p></div>
+      <div class="grow"><h1 id="hTitle">Atmosphere</h1><p id="hSub">новости ИИ, словарь, Python и заметки</p></div>
+      <button type="button" class="offpill" id="offBtn" aria-haspopup="dialog">📥 Офлайн</button>
     </div>
     <div id="tools"></div>
   </header>
@@ -73,7 +74,18 @@
   <button type="button" data-tab="py"><i>🐍</i>Python</button>
   <button type="button" data-tab="notes"><i>🗂</i>Заметки</button>
 </nav>
+<div class="sheet" id="offSheet" role="dialog" aria-modal="true" aria-label="Офлайн-режим">
+  <div class="sheet-card">
+    <div class="sheet-h"><b>📥 Офлайн-режим</b><button type="button" class="iconbtn" id="offClose" aria-label="Закрыть">✕</button></div>
+    <p class="offstat" id="offStatus">Копия ещё не сохранена.</p>
+    <p class="offinfo">Сохраняется на этом устройстве: само приложение, список выпусков и 10 последних выпусков целиком, словарь (1300+ терминов), Справочник и словарь Python, упражнения «Сделай сам», список дорожек. Заметки и закладки доступны и без сети.</p>
+    <div class="bar" id="offProg" style="display:none"><i id="offBar" style="width:0"></i></div>
+    <p class="offmsg" id="offMsg" aria-live="polite"></p>
+    <div class="btns"><button type="button" class="btn" id="offSave">Сохранить для офлайна</button><button type="button" class="btn danger" id="offClear">Удалить копию</button></div>
+    <p class="offinfo small">Онлайн всегда открывается свежая версия; сохранённая копия используется, только если сети нет или она очень медленная.</p>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
-<script src="/js/tg-app.js?v=2"></script>
+<script src="/js/tg-app.js?v=3"></script>
 </body>
 </html>
