@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-19-vecher",
+    "kind": "ai",
+    "date": "2026-12-19",
+    "dateLabel": "19.12.2026, суббота",
+    "topic": "роботы, локальные агенты и чипы",
+    "title": "Новости ИИ · 19.12.2026 · NVIDIA SuperSONIC и Cascade-3, Skydive на Windows и $8 млрд на Terafab",
+    "summary": "NVIDIA показала единую модель управления SuperSONIC для гуманоида Unitree G1 и открыла 30-миллиардный код-агент Cascade-3 для одной видеокарты. OpenAI вывела быстрый компьютерный интерфейс Skydive на Windows, Техас выделил Tesla грант $40 млн на чиповый R&D-комплекс Terafab стоимостью $8 млрд, Grok Bot заработал в Apple CarPlay, ARC Prize показала замеры DeepSeek V4.1 Flash, а Нил Нанда ушёл из Google DeepMind."
+  },
+  {
     "id": "2026-12-19-utro",
     "kind": "ai",
     "date": "2026-12-19",
