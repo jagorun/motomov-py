@@ -1,0 +1,1500 @@
+<div class="m-navbox">
+<span class="m-anchor" id="f04-oglavlenie"></span>
+<p><strong>Оглавление файла</strong></p>
+<ul>
+<li><a class="m-xref" href="#s4-1">4.1. Состояние агента</a></li>
+<li><a class="m-xref" href="#s4-2">4.2. Ручной цикл с потолком (чистый Python)</a></li>
+<li><a class="m-xref" href="#s4-3">4.3. LangGraph — граф состояний</a></li>
+<li><a class="m-xref" href="#s4-4">4.4. Журнал шага</a></li>
+<li><a class="m-xref" href="#s4-5">4.5. MCP (кратко)</a></li>
+<li><a class="m-xref" href="#f04-kontrolnaya-tochka">Контрольная точка Ступени 6</a></li>
+<li><a class="m-xref" href="#f04-ukazatel">Указатель терминов</a></li>
+</ul>
+<p>Другие файлы: <a class="m-xref" href="#ch-00">00</a> · <a class="m-xref" href="#ch-01">01</a> · <a class="m-xref" href="#ch-02">02</a> · <a class="m-xref" href="#ch-03">03</a> · <a class="m-xref" href="#ch-05">05</a> · <a class="m-xref" href="#ch-06">06</a><br>Вернуться туда, откуда перешёл по ссылке: кнопка «Назад» браузера или редактора (Alt+← в Windows/Linux, Cmd+[ на Mac). В читалке <code>metodichka-python.html</code> есть кнопка «↩ Вернуться» и поиск по ключевым словам (клавиша <code>/</code>).</p>
+</div>
+<p><strong>Курс:</strong> Stepik «LangChain/LangGraph — Создание AI Агентов на Python + RAG + MCP».<br><strong>Главная мысль:</strong> чат не управляется. Управляется схема: откуда ход, куда имеет право перейти, где остановиться. Это чертёж армии агентов.</p>
+<p>На этой ступени появляется граф состояний. Но сначала полезно сделать тот же контур ручным циклом — чтобы понять, что именно делает граф.</p>
+<hr>
+<span class="m-anchor" id="s4-1"></span>
+<h3 id="ch-04-4-1-состояние-агента">4.1. Состояние агента</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f04-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s4-1-chto-takoe-sostoyanie">Что такое состояние</a></li>
+<li><a class="m-xref" href="#s4-1-dorabotka-chto-klast">Доработка: что класть в состояние, а что нет, и как сохранить его между запусками</a>
+<ul>
+<li><a class="m-xref" href="#s4-1-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s4-1-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#s4-1-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s4-1-novoe-znanie-sohranenie">Новое знание: сохранение состояния, которое переживает сбой и смену версии кода</a>
+<ul>
+<li><a class="m-xref" href="#s4-1-novoe-znanie-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s4-1-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s4-1-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s4-1-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<span class="m-anchor" id="s4-1-chto-takoe-sostoyanie"></span>
+<h4 id="ch-04-что-такое-состояние">Что такое состояние</h4>
+<p>Состояние — вся информация, которая нужна, чтобы продолжить работу с того места, где остановились.<br><strong>Аналогия:</strong> паспорт + журнал + текущая задача. Без состояния каждый шаг начинается с нуля.</p>
+<pre><code class="lang-python">from dataclasses import dataclass, field
+
+@dataclass
+class AgentState:
+    query: str
+    step: int = 0
+    max_steps: int = 5
+    sources: list[str] = field(default_factory=list)
+    log: list[dict] = field(default_factory=list)
+    answer: str | None = None
+    done: bool = False
+    tokens_used: int = 0</code></pre>
+<p><strong>Термины:</strong></p>
+<ul>
+<li><a class="m-term" href="#s1-8-glubzhe-dataclass-property" data-t="@dataclass"><code>@dataclass</code></a> — удобный способ создать класс для хранения данных.</li>
+<li><code>field(default_factory=list)</code> — правильный способ задать пустой список по умолчанию (иначе все объекты будут делить один список).</li>
+</ul>
+<p>В LangGraph состояние обычно описывается через <code>TypedDict</code>.</p>
+<span class="m-anchor" id="s4-1-dorabotka-chto-klast"></span>
+<h4 id="ch-04-доработка-что-класть-в-состояние-а-что-нет-и-как-сохра">Доработка: что класть в состояние, а что нет, и как сохранить его между запусками</h4>
+<p>Определение выше — «всё, что нужно, чтобы продолжить с того места». Из него следуют три практических правила.</p>
+<p><strong>1. В состоянии — данные, а не объекты с «живыми» ресурсами.</strong> Открытый файл, HTTP-сессия, клиент модели в состояние не кладутся: их нельзя сохранить на диск и восстановить. Состояние должно легко превращаться в JSON — тогда его можно положить в журнал, сохранить при сбое и продолжить.</p>
+<p><strong>2. Состояние хранит факты, а не выводы, которые можно пересчитать.</strong> <code>step</code> и <code>max_steps</code> — факты. <code>can_continue</code> — вывод: его лучше считать функцией, чем хранить флагом, который можно забыть обновить.</p>
+<p><strong>3. В состоянии есть причина остановки.</strong> Поле <code>done: bool</code> говорит, что агент закончил, но не говорит <strong>почему</strong>. Для следа нужно отличать «ответил», «не нашёл», «упёрся в потолок» и «сломался».</p>
+<pre><code class="lang-python">import json
+from dataclasses import asdict, dataclass, field
+from typing import Literal
+
+StopReason = Literal[&quot;&quot;, &quot;answered&quot;, &quot;not_found&quot;, &quot;ceiling&quot;, &quot;error&quot;]
+
+@dataclass
+class AgentState:
+    query: str
+    step: int = 0
+    max_steps: int = 5
+    sources: list[str] = field(default_factory=list)
+    log: list[dict] = field(default_factory=list)
+    answer: str | None = None
+    stop_reason: StopReason = &quot;&quot;
+    tokens_used: int = 0
+
+    @property
+    def done(self) -&gt; bool:                    # вывод, а не отдельный флаг
+        return self.stop_reason != &quot;&quot;
+
+    def can_continue(self) -&gt; bool:
+        return not self.done and self.step &lt; self.max_steps
+
+    def to_json(self) -&gt; str:
+        return json.dumps(asdict(self), ensure_ascii=False)
+
+    @classmethod
+    def from_json(cls, text: str) -&gt; &quot;AgentState&quot;:
+        return cls(**json.loads(text))
+
+s = AgentState(query=&quot;сколько держит аккумулятор&quot;, max_steps=3)
+s.step = 2
+s.sources.append(&quot;re_kamera.md&quot;)
+saved = s.to_json()                           # например, записали в файл перед вызовом модели
+restored = AgentState.from_json(saved)        # программа упала и перезапустилась
+print(restored.step, restored.sources, restored.can_continue())
+restored.stop_reason = &quot;answered&quot;
+print(restored.done, restored.can_continue())
+# ожидаем: 2 [&#x27;re_kamera.md&#x27;] True
+# ожидаем: True False</code></pre>
+<span class="m-anchor" id="s4-1-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки:</strong></p>
+<ul>
+<li><strong><code>sources: list[str] = []</code> в <a class="m-term" href="#s1-8-glubzhe-dataclass-property" data-t="@dataclass"><code>@dataclass</code></a>.</strong> Python здесь сам защищает: <code>dataclass</code> бросит <code>ValueError: mutable default &lt;class &#x27;list&#x27;&gt; for field sources is not allowed: use default_factory</code>. Это та же ловушка, что изменяемое значение по умолчанию в функциях (файл 01, раздел 1.3), — но тут её ловят на этапе определения класса.</li>
+<li><strong>Части состояния в глобальных переменных.</strong> «Счётчик токенов я держу в глобальной <code>TOTAL</code>» — и при двух вопросах подряд второй начнёт с чужого счёта. Всё, что относится к одному прогону, живёт в одном объекте состояния.</li>
+<li><strong>Огромное состояние.</strong> Класть в <code>sources</code> полные тексты документов — значит раздувать и журнал, и сохранения. Храни имена файлов и короткие фрагменты, а полный текст при нужде читай снова.</li>
+</ul>
+<span class="m-anchor" id="s4-1-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Состояние — это съёмочный план с отметками: какие сцены сняты, сколько дублей, что осталось, почему сцену перенесли. Если завтра на площадку приходит другой оператор, по плану он продолжит с того же места. Камера и штатив в план не входят — их просто берут со склада заново.</p>
+<span class="m-anchor" id="s4-1-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в <code>AgentState</code> метод <code>snapshot()</code>, который возвращает словарь только с полями <code>step</code>, <code>stop_reason</code>, <code>sources</code> и <strong>количеством</strong> записей журнала (не самим журналом) — для краткой строки в лог.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from dataclasses import dataclass, field
+
+@dataclass
+class AgentState:
+    query: str
+    step: int = 0
+    sources: list[str] = field(default_factory=list)
+    log: list[dict] = field(default_factory=list)
+    stop_reason: str = &quot;&quot;
+
+    def snapshot(self) -&gt; dict:
+        return {&quot;step&quot;: self.step, &quot;stop_reason&quot;: self.stop_reason,
+                &quot;sources&quot;: list(self.sources), &quot;log_len&quot;: len(self.log)}
+
+s = AgentState(&quot;q&quot;, step=1, sources=[&quot;a.md&quot;], log=[{&quot;node&quot;: &quot;search&quot;}])
+print(s.snapshot())
+# ожидаем: {&#x27;step&#x27;: 1, &#x27;stop_reason&#x27;: &#x27;&#x27;, &#x27;sources&#x27;: [&#x27;a.md&#x27;], &#x27;log_len&#x27;: 1}</code></pre>
+<p><code>list(self.sources)</code> — копия: если кто-то изменит снимок, состояние не пострадает (вспомни ссылки и копии из доработки 1.4 файла 01).</p>
+</details>
+<span class="m-anchor" id="s4-1-novoe-znanie-sohranenie"></span>
+<h4 id="ch-04-новое-знание-сохранение-состояния-которое-переживает-с">Новое знание: сохранение состояния, которое переживает сбой и смену версии кода</h4>
+<p>Доработка выше научила превращать состояние в JSON и обратно. В настоящей работе у этого есть две дыры, которые проявляются не сразу, а через неделю.</p>
+<p><strong>Дыра 1: файл сохранения, оборванный посередине.</strong> <code>Path(&quot;state.json&quot;).write_text(s.to_json())</code> сначала <strong>обнуляет</strong> файл, а потом пишет. Если программа упадёт (или закончится место на диске, или придёт Ctrl+C) между этими моментами — на диске пустой или наполовину записанный файл, и <code>from_json</code> упадёт на следующем запуске. Старое состояние потеряно, нового нет. Механизм защиты из стандартной библиотеки — <strong>атомарная замена</strong>: пишем во временный файл в той же папке, а потом <code>os.replace(tmp, target)</code>. Переименование внутри одной файловой системы выполняется операционной системой целиком или не выполняется вовсе: на диске всегда либо старая версия, либо новая.</p>
+<p><strong>Дыра 2: код поменялся, а сохранения — старые.</strong> Ты добавил в <code>AgentState</code> поле <code>stop_reason</code>, а на диске лежат сохранения, где вместо него <code>done: true</code>. <code>cls(**json.loads(text))</code> упадёт с <code>TypeError: ... unexpected keyword argument &#x27;done&#x27;</code>. Решение, которое используют и базы данных, и форматы файлов: <strong>номер версии схемы</strong> в самом сохранении и цепочка маленьких функций-<strong>миграций</strong> «из версии N в N+1».</p>
+<pre><code class="lang-python">import json
+import os
+import tempfile
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+SCHEMA_VERSION = 2
+
+@dataclass
+class AgentState:
+    query: str
+    step: int = 0
+    sources: list[str] = field(default_factory=list)
+    stop_reason: str = &quot;&quot;
+
+def _v1_to_v2(d: dict) -&gt; dict:
+    &quot;&quot;&quot;v1 хранила done: bool; v2 хранит причину остановки.&quot;&quot;&quot;
+    d = dict(d)
+    done = d.pop(&quot;done&quot;, False)
+    d[&quot;stop_reason&quot;] = &quot;answered&quot; if done and d.get(&quot;sources&quot;) else (&quot;not_found&quot; if done else &quot;&quot;)
+    return d
+
+MIGRATIONS = {1: _v1_to_v2}                       # из версии N в N+1
+
+def save(state: AgentState, path: Path) -&gt; None:
+    data = json.dumps({&quot;version&quot;: SCHEMA_VERSION, &quot;state&quot;: asdict(state)}, ensure_ascii=False)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=&quot;.tmp&quot;)
+    try:
+        with os.fdopen(fd, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())                  # данные действительно на диске, а не в кэше ОС
+        os.replace(tmp, path)                     # атомарно: старое или новое, без середины
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+def load(path: Path) -&gt; AgentState:
+    raw = json.loads(path.read_text(encoding=&quot;utf-8&quot;))
+    version, d = raw.get(&quot;version&quot;, 1), raw.get(&quot;state&quot;, raw)
+    if version &gt; SCHEMA_VERSION:
+        raise ValueError(f&quot;сохранение из будущей версии {version}: обнови код, а не файл&quot;)
+    while version &lt; SCHEMA_VERSION:
+        d, version = MIGRATIONS[version](d), version + 1
+    known = {f.name for f in fields(AgentState)}
+    if unknown := set(d) - known:
+        raise ValueError(f&quot;неизвестные поля: {sorted(unknown)}&quot;)
+    return AgentState(**d)
+
+folder = Path(tempfile.mkdtemp())
+p = folder / &quot;state.json&quot;
+save(AgentState(&quot;сколько держит аккумулятор&quot;, step=2, sources=[&quot;re_kamera.md&quot;]), p)
+print(load(p))
+
+p.write_text(&#x27;{&quot;query&quot;: &quot;гарантия&quot;, &quot;step&quot;: 1, &quot;sources&quot;: [], &quot;done&quot;: true}&#x27;, encoding=&quot;utf-8&quot;)  # старый формат
+print(load(p).stop_reason)
+
+p.write_text(&#x27;{&quot;version&quot;: 3, &quot;state&quot;: {}}&#x27;, encoding=&quot;utf-8&quot;)
+try:
+    load(p)
+except ValueError as e:
+    print(e)
+print(sorted(x.name for x in folder.iterdir()))      # временных файлов не осталось
+# ожидаем: AgentState(query=&#x27;сколько держит аккумулятор&#x27;, step=2, sources=[&#x27;re_kamera.md&#x27;], stop_reason=&#x27;&#x27;)
+# ожидаем: not_found
+# ожидаем: сохранение из будущей версии 3: обнови код, а не файл
+# ожидаем: [&#x27;state.json&#x27;]</code></pre>
+<p><strong>Разбор механики.</strong></p>
+<ul>
+<li><strong>Временный файл — в той же папке</strong>, а не в <code>/tmp</code>. <code>os.replace</code> атомарен только внутри одной файловой системы; между разными дисками это уже копирование, и гарантия пропадает.</li>
+<li><strong><code>os.fsync</code></strong> заставляет ОС сбросить данные из своего кэша на диск. Без него при отключении питания можно получить «заменённый» файл нулевой длины. Для учебного контура это перестраховка, для сервиса — норма.</li>
+<li><strong><code>except BaseException</code></strong> (а не <code>Exception</code>) — чтобы временный файл убрался и при Ctrl+C (<code>KeyboardInterrupt</code> не наследует <code>Exception</code>, см. 1.7 в файле 01).</li>
+<li><strong>Файл без поля <code>version</code> считается версией 1.</strong> Так старые сохранения, сделанные ещё до введения версий, тоже читаются.</li>
+<li><strong>Сохранение «из будущего» — отказ, а не попытка угадать.</strong> Старый код не знает, что значат новые поля, и молча потерял бы их при следующем сохранении.</li>
+<li><strong>Неизвестные поля — ошибка, а не тихий пропуск.</strong> Опечатка в миграции (<code>stop_reasn</code>) иначе превратилась бы в «состояние без причины остановки».</li>
+</ul>
+<p><strong>Диагностика.</strong> Если <code>load</code> падает, первым делом посмотри <code>version</code> в файле и список миграций: дыра почти всегда в цепочке (миграция есть для 1→2, а файл версии 2 читается кодом версии 4 без 2→3). Хорошая привычка — тест «каждая старая версия поднимается до текущей»: хранить в <code>tests/fixtures/</code> по одному сохранению каждой версии (тот же приём, что «золотые» файлы в 2.6 файла 02).</p>
+<span class="m-anchor" id="s4-1-novoe-znanie-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Менять смысл поля без повышения версии («<code>step</code> теперь считает с нуля, а не с единицы») — миграция нужна и тогда, когда имена полей не менялись.</li>
+<li>Миграция, которая меняет переданный словарь на месте. В примере <code>d = dict(d)</code> — копия; иначе при ошибке в середине цепочки исходные данные тоже испорчены.</li>
+<li>Писать сохранение в тот же файл, который сейчас читает другая копия программы. Атомарная замена защищает от «половины файла», но не от гонки двух писателей: для этого нужен один писатель или блокировка.</li>
+</ol>
+<span class="m-anchor" id="s4-1-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Версия схемы и миграции — это <strong>контракт</strong> между прошлой и нынешней версией твоего кода: что именно лежит на диске. Отказ на сохранении «из будущего» — <strong>цель, которую можно провалить</strong>: правило проверяется, а не подразумевается. Сохранение, которое переживает сбой, — основа для продолжения прогона (чекпоинтер LangGraph в 4.3 решает ту же задачу за тебя, но идея та же).</p>
+<span class="m-anchor" id="s4-1-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Атомарная замена — как переключение на резервный канал через коммутатор: эфир идёт либо со старого источника, либо с нового, но не с «половины проводов». Номер версии схемы — шильдик с ревизией платы: прежде чем ставить старую плату в новую стойку, смотрят ревизию и берут переходник (миграцию), а не надеются, что разъёмы совпадут.</p>
+<span class="m-anchor" id="s4-1-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Появилась версия 3: поле <code>sources</code> становится списком словарей <code>{&quot;file&quot;: имя, &quot;score&quot;: None}</code> (оценки раньше не сохранялись). Напиши <code>_v2_to_v3</code>, добавь её в <code>MIGRATIONS</code> и покажи, что файл версии 1 поднимается сразу до 3.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">SCHEMA_VERSION = 3
+
+def _v1_to_v2(d: dict) -&gt; dict:
+    d = dict(d)
+    done = d.pop(&quot;done&quot;, False)
+    d[&quot;stop_reason&quot;] = &quot;answered&quot; if done and d.get(&quot;sources&quot;) else (&quot;not_found&quot; if done else &quot;&quot;)
+    return d
+
+def _v2_to_v3(d: dict) -&gt; dict:
+    d = dict(d)
+    d[&quot;sources&quot;] = [{&quot;file&quot;: s, &quot;score&quot;: None} for s in d.get(&quot;sources&quot;, [])]
+    return d
+
+MIGRATIONS = {1: _v1_to_v2, 2: _v2_to_v3}
+
+def upgrade(d: dict, version: int) -&gt; dict:
+    while version &lt; SCHEMA_VERSION:
+        d, version = MIGRATIONS[version](d), version + 1
+    return d
+
+old = {&quot;query&quot;: &quot;q&quot;, &quot;step&quot;: 3, &quot;sources&quot;: [&quot;re_kamera.md&quot;], &quot;done&quot;: True}
+print(upgrade(old, 1))
+print(old[&quot;sources&quot;])                       # исходный словарь не тронут
+# ожидаем: {&#x27;query&#x27;: &#x27;q&#x27;, &#x27;step&#x27;: 3, &#x27;sources&#x27;: [{&#x27;file&#x27;: &#x27;re_kamera.md&#x27;, &#x27;score&#x27;: None}], &#x27;stop_reason&#x27;: &#x27;answered&#x27;}
+# ожидаем: [&#x27;re_kamera.md&#x27;]</code></pre>
+<p>Каждая миграция знает только про соседние версии — поэтому цепочку легко проверять и не нужно писать отдельную функцию «из 1 сразу в 3». <code>score: None</code> — честное «не измеряли», а не выдуманный ноль.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s4-2"></span>
+<h3 id="ch-04-4-2-ручной-цикл-с-потолком-чистый-python">4.2. Ручной цикл с потолком (чистый Python)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f04-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s4-2-dorabotka-kazhdyy-shag">Доработка: каждый шаг должен что-то менять — иначе потолок просто считает одинаковые круги</a>
+<ul>
+<li><a class="m-xref" href="#s4-2-tipichnaya-oshibka">Типичная ошибка: <code>continue</code> после <code>done = True</code></a></li>
+<li><a class="m-xref" href="#s4-2-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#s4-2-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s4-2-novoe-znanie-shema">Новое знание: схема как таблица переходов — проверь её программой до первого запуска</a>
+<ul>
+<li><a class="m-xref" href="#s4-2-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s4-2-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s4-2-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s4-2-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>Прежде чем переходить к LangGraph, собери тот же смысл обычным циклом. Это помогает увидеть схему.</p>
+<pre><code class="lang-python">def run_manual_agent(query: str, folder: Path) -&gt; AgentState:
+    state = AgentState(query=query)
+    
+    while state.step &lt; state.max_steps and not state.done:
+        state.step += 1
+        
+        # Узел 1: поиск
+        chunks = load_chunks(folder)
+        found = simple_retrieve(query, chunks)
+        state.log.append({
+            &quot;step&quot;: state.step,
+            &quot;node&quot;: &quot;search&quot;,
+            &quot;found&quot;: len(found)
+        })
+        
+        if not found:
+            state.answer = &quot;не знаю&quot;
+            state.done = True
+            continue
+        
+        state.sources = found
+        
+        # Узел 2: генерация (с проверкой бюджета)
+        # ... вызов модели ...
+        # если успех и уверенность — state.done = True
+        # если ошибка — можно решить, повторять или останавливаться
+        
+    if not state.done:
+        state.answer = &quot;потолок шагов достигнут&quot;
+        state.log.append({&quot;step&quot;: state.step, &quot;node&quot;: &quot;ceiling&quot;})
+    
+    return state</code></pre>
+<p><strong>Что здесь уже есть:</strong></p>
+<ul>
+<li>Узлы (поиск, генерация).</li>
+<li>Условные переходы (<code>if not found</code>).</li>
+<li>Потолок (<code>max_steps</code>).</li>
+<li>Журнал шага.</li>
+<li>Явный отказ.</li>
+</ul>
+<p>Это и есть схема. LangGraph просто делает то же самое более явно и удобно для сложных графов.</p>
+<span class="m-anchor" id="s4-2-dorabotka-kazhdyy-shag"></span>
+<h4 id="ch-04-доработка-каждый-шаг-должен-что-то-менять-иначе-потоло">Доработка: каждый шаг должен что-то менять — иначе потолок просто считает одинаковые круги</h4>
+<p>Посмотри внимательно на цикл выше: на каждой итерации делается <strong>тот же самый поиск по тому же запросу</strong>. Если первый поиск ничего не нашёл — цикл честно останавливается. Но если нашёл, а генерация пока не написана, следующие четыре шага повторят идентичный поиск и упрутся в потолок. Потолок сработал, но шаги были пустые: <strong>повторение без изменения — это не попытка, а ожидание чуда</strong>.</p>
+<p>Правило для любого цикла агента: <strong>на каждом шаге что-то должно измениться</strong> — запрос, набор источников, инструмент, — иначе шаг бессмыслен. Ниже рабочий ручной цикл с двумя узлами и <strong>переформулировкой запроса</strong> после неудачи. Модель — заглушка.</p>
+<pre><code class="lang-python">from dataclasses import dataclass, field
+
+DOCS = {&quot;re_kamera.md&quot;: &quot;аккумулятор камеры держит 90 минут при плюс 20&quot;,
+        &quot;tu_shtativ.md&quot;: &quot;штатив выдерживает до 5 кг&quot;}
+
+@dataclass
+class State:
+    query: str
+    step: int = 0
+    max_steps: int = 4
+    tried: list[str] = field(default_factory=list)
+    sources: list[str] = field(default_factory=list)
+    answer: str | None = None
+    stop_reason: str = &quot;&quot;
+    log: list[dict] = field(default_factory=list)
+
+def search(q: str) -&gt; list[str]:
+    words = set(q.lower().split())
+    return [n for n, t in DOCS.items() if words &amp; set(t.split())]
+
+def rewrite(q: str, tried: list[str]) -&gt; str | None:
+    &quot;&quot;&quot;Заглушка «переформулировки»: подставляет синонимы. None — идей больше нет.&quot;&quot;&quot;
+    variants = [q.replace(&quot;батарея&quot;, &quot;аккумулятор&quot;), q.replace(&quot;работает&quot;, &quot;держит&quot;)]
+    for v in variants:
+        if v not in tried:
+            return v
+    return None
+
+def fake_generate(q: str, sources: list[str]) -&gt; str:
+    return f&quot;90 минут (по {sources[0]})&quot;
+
+def run(query: str) -&gt; State:
+    st = State(query=query)
+    q = query
+    while st.step &lt; st.max_steps:
+        st.step += 1
+        st.tried.append(q)
+        found = search(q)
+        st.log.append({&quot;step&quot;: st.step, &quot;node&quot;: &quot;search&quot;, &quot;query&quot;: q, &quot;found&quot;: found})
+        if found:
+            st.sources = found
+            st.answer = fake_generate(q, found)
+            st.log.append({&quot;step&quot;: st.step, &quot;node&quot;: &quot;generate&quot;})
+            st.stop_reason = &quot;answered&quot;
+            return st
+        q = rewrite(q, st.tried)                 # шаг меняет запрос
+        if q is None:
+            st.answer, st.stop_reason = &quot;не знаю&quot;, &quot;not_found&quot;
+            return st
+    st.answer, st.stop_reason = &quot;не знаю&quot;, &quot;ceiling&quot;
+    return st
+
+r1 = run(&quot;сколько работает батарея&quot;)
+print(r1.answer, &quot;|&quot;, r1.stop_reason, &quot;|&quot;, r1.tried)
+r2 = run(&quot;гарантия объектива&quot;)
+print(r2.answer, &quot;|&quot;, r2.stop_reason, &quot;|&quot;, r2.step, &quot;шаг(а)&quot;)
+# ожидаем: 90 минут (по re_kamera.md) | answered | [&#x27;сколько работает батарея&#x27;, &#x27;сколько работает аккумулятор&#x27;]
+# ожидаем: не знаю | not_found | 1 шаг(а)</code></pre>
+<p>Что видно в этом цикле:</p>
+<ul>
+<li><strong>Три разных выхода</strong> (<code>answered</code>, <code>not_found</code>, <code>ceiling</code>) — и каждый записан. Сравни с исходным циклом, где «не нашли» и «потолок» в журнале различаются только отсутствием записи <code>ceiling</code>.</li>
+<li><strong><code>tried</code> — защита от круга.</strong> Переформулировка может вернуть уже испробованный запрос; без списка <code>tried</code> цикл гонял бы два варианта по кругу до потолка (та же идея, что <a class="m-term" href="#s1-3-6-tsikly-v" data-t="visited — защита от колец"><code>visited</code></a> в доработке 1.4 файла 01).</li>
+<li><strong>Вопрос про гарантию остановился на первом шаге</strong>, а не потратил все четыре: идей переформулировки нет — значит, честно «не знаю». Потолок — страховка, а не нормальный способ закончить.</li>
+</ul>
+<span class="m-anchor" id="s4-2-tipichnaya-oshibka"></span>
+<p><strong>Типичная ошибка: <a class="m-term" href="#s1-2-break" data-t="break и continue"><code>continue</code></a> после <code>done = True</code>.</strong> В исходном цикле <code>continue</code> возвращает к проверке условия <code>while</code>, и цикл выходит — это работает. Но если когда-нибудь в условие перестанут включать <code>not state.done</code>, <code>continue</code> начнёт новую итерацию поверх уже готового ответа. <a class="m-term" href="#s1-3-glubzhe-return-protiv" data-t="return"><code>return</code></a> (или <code>break</code>) сразу после решения надёжнее: намерение «здесь конец» видно в самой строке.</p>
+<span class="m-anchor" id="s4-2-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Если дубль не удался из-за шума, следующий дубль снимают, что-то изменив: закрыв окно, переставив микрофон. Снять тот же дубль в тех же условиях пять раз — значит получить пять одинаково шумных дублей и исчерпанный лимит.</p>
+<span class="m-anchor" id="s4-2-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в цикл проверку «повторный запрос»: если <code>rewrite</code> вернула запрос, который уже есть в <code>tried</code>, остановиться с причиной <code>&quot;loop&quot;</code>. Проверь на функции <code>rewrite</code>, которая всегда возвращает один и тот же текст.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">def run_guarded(query: str, rewrite, search, max_steps: int = 5) -&gt; tuple[str, list[str]]:
+    tried, q = [], query
+    for _ in range(max_steps):
+        tried.append(q)
+        if search(q):
+            return &quot;answered&quot;, tried
+        q = rewrite(q)
+        if q is None:
+            return &quot;not_found&quot;, tried
+        if q in tried:
+            return &quot;loop&quot;, tried
+    return &quot;ceiling&quot;, tried
+
+print(run_guarded(&quot;x&quot;, rewrite=lambda q: &quot;y&quot;, search=lambda q: []))
+# ожидаем: (&#x27;loop&#x27;, [&#x27;x&#x27;, &#x27;y&#x27;])</code></pre>
+<p>Без проверки <code>q in tried</code> этот агент сделал бы пять шагов: <code>x, y, y, y, y</code>. Причина <code>loop</code> в следе сразу говорит, что чинить надо переформулировку, а не поднимать потолок.</p>
+</details>
+<span class="m-anchor" id="s4-2-novoe-znanie-shema"></span>
+<h4 id="ch-04-новое-знание-схема-как-таблица-переходов-проверь-её-пр">Новое знание: схема как таблица переходов — проверь её программой до первого запуска</h4>
+<p>Ручной цикл выше хранит схему <strong>в коде</strong>: переходы спрятаны в <a class="m-term" href="#s1-2-uslovnyy-operator-if" data-t="if / elif / else"><code>if</code></a> и <a class="m-term" href="#s1-3-glubzhe-return-protiv" data-t="return"><code>return</code></a>. Пока узлов два, это читается глазами. Когда их пять-шесть, появляются дыры, которые не видны при чтении и проявляются только на редком вопросе: узел, из которого нет выхода; узел, в который нельзя попасть; цикл, у которого нет ни одного выхода к концу. Приём, который используют в конечных автоматах (и под капотом LangGraph): <strong>записать переходы как данные</strong> — словарь «узел → возможные следующие узлы» — и проверить свойства схемы обычным обходом графа (тот же обход в ширину с <a class="m-term" href="#s1-3-6-tsikly-v" data-t="visited — защита от колец"><code>visited</code></a>, что в 1.4 файла 01).</p>
+<pre><code class="lang-python">from collections import deque
+
+TERMINAL = {&quot;answered&quot;, &quot;not_found&quot;, &quot;ceiling&quot;, &quot;error&quot;}
+
+SCHEME = {
+    &quot;start&quot;:    [&quot;search&quot;],
+    &quot;search&quot;:   [&quot;generate&quot;, &quot;rewrite&quot;, &quot;ceiling&quot;],
+    &quot;rewrite&quot;:  [&quot;search&quot;, &quot;not_found&quot;],
+    &quot;generate&quot;: [&quot;check&quot;],
+    &quot;check&quot;:    [&quot;answered&quot;, &quot;rewrite&quot;, &quot;error&quot;],
+    &quot;answered&quot;: [], &quot;not_found&quot;: [], &quot;ceiling&quot;: [], &quot;error&quot;: [],
+}
+
+def reachable(scheme: dict, src: str) -&gt; set[str]:
+    seen, queue = {src}, deque([src])
+    while queue:
+        for nxt in scheme.get(queue.popleft(), []):
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return seen
+
+def audit(scheme: dict, start: str = &quot;start&quot;) -&gt; list[str]:
+    problems = []
+    for node, nxt in scheme.items():
+        for n in nxt:
+            if n not in scheme:
+                problems.append(f&quot;{node} -&gt; {n}: узла {n!r} нет в схеме&quot;)
+        if not nxt and node not in TERMINAL:
+            problems.append(f&quot;{node}: тупик (нет выходов, но это не конец)&quot;)
+    from_start = reachable(scheme, start)
+    for node in scheme:
+        if node not in from_start:
+            problems.append(f&quot;{node}: недостижим из {start}&quot;)
+        elif not (reachable(scheme, node) &amp; TERMINAL):
+            problems.append(f&quot;{node}: из него нельзя дойти ни до одного конца&quot;)
+    for t in TERMINAL - from_start:
+        problems.append(f&quot;конец {t!r} недостижим — ветка, которую никогда не проверить&quot;)
+    return problems
+
+print(audit(SCHEME))
+
+broken = dict(SCHEME)
+broken[&quot;check&quot;] = [&quot;rewrite&quot;]               # «забыли» выход к ответу и к ошибке
+broken[&quot;rewrite&quot;] = [&quot;search&quot;, &quot;check&quot;]
+broken[&quot;legacy&quot;] = [&quot;search&quot;]               # старый узел, на который никто не ссылается
+broken[&quot;generate&quot;] = [&quot;check&quot;, &quot;answr&quot;]     # опечатка
+for p in audit(broken):
+    print(p)
+# ожидаем: []
+# ожидаем: generate -&gt; answr: узла &#x27;answr&#x27; нет в схеме
+# ожидаем: legacy: недостижим из start
+# ожидаем: конец &#x27;answered&#x27; недостижим — ветка, которую никогда не проверить</code></pre>
+<p>Обрати внимание, что поломка «из <code>check</code> пропал выход к <code>answered</code>» <strong>не</strong> привела к ошибке «из узла нельзя дойти до конца»: из <code>search</code> ещё есть выход в <code>ceiling</code>, так что граф формально конечен. Но ветка «ответил» исчезла целиком — и именно это поймала последняя проверка. На прогонах такая схема отвечала бы «потолок» на любой вопрос, и это легко принять за «модель плохо ищет».</p>
+<p><strong>Как это связать с работающим циклом.</strong> Таблица — не только документация. Цикл может <strong>сверять каждый фактический переход</strong> с таблицей и останавливаться с причиной <code>error</code>, если узел попытался перейти туда, куда схема не разрешает:</p>
+<pre><code class="lang-python">TERMINAL = {&quot;answered&quot;, &quot;not_found&quot;, &quot;ceiling&quot;, &quot;error&quot;}
+SCHEME = {&quot;start&quot;: [&quot;search&quot;], &quot;search&quot;: [&quot;generate&quot;, &quot;rewrite&quot;, &quot;ceiling&quot;],   # та же схема, что выше
+          &quot;rewrite&quot;: [&quot;search&quot;, &quot;not_found&quot;], &quot;generate&quot;: [&quot;check&quot;],
+          &quot;check&quot;: [&quot;answered&quot;, &quot;rewrite&quot;, &quot;error&quot;],
+          &quot;answered&quot;: [], &quot;not_found&quot;: [], &quot;ceiling&quot;: [], &quot;error&quot;: []}
+
+def step_to(current: str, nxt: str, scheme: dict, log: list[str]) -&gt; str:
+    if nxt not in scheme.get(current, []):
+        log.append(f&quot;запрещённый переход {current} -&gt; {nxt}&quot;)
+        return &quot;error&quot;
+    log.append(f&quot;{current} -&gt; {nxt}&quot;)
+    return nxt
+
+log = []
+node = &quot;start&quot;
+for wanted in [&quot;search&quot;, &quot;generate&quot;, &quot;answered&quot;]:    # generate «решил», что проверка не нужна
+    node = step_to(node, wanted, SCHEME, log)
+    if node in TERMINAL:
+        break
+print(node, log)
+# ожидаем: error [&#x27;start -&gt; search&#x27;, &#x27;search -&gt; generate&#x27;, &#x27;запрещённый переход generate -&gt; answered&#x27;]</code></pre>
+<p><strong>Перебор всех путей до заданной длины.</strong> Для небольшой схемы можно буквально перечислить все пути от <code>start</code> до конца длиной не больше <code>N</code> шагов и посмотреть, нет ли среди них нежелательных (например, <code>generate</code> раньше <code>search</code>). Это проверка <strong>дороги</strong> без единого вызова модели.</p>
+<p><strong>LangGraph делает часть этих проверок сам</strong>: <code>compile()</code> падает, если ребро ведёт к несуществующему узлу, а <code>app.get_graph().draw_mermaid()</code> рисует схему текстом (см. «Новое знание» в 4.3). Но «конец недостижим» и «из узла нельзя дойти до конца» — это свойства <strong>твоей логики</strong>, а не синтаксиса, и проверять их — твоя работа.</p>
+<span class="m-anchor" id="s4-2-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Таблица переходов в README, а код живёт своей жизнью. Если таблица не используется кодом (или тестом), она устаревает за неделю.</li>
+<li>Проверять только «из каждого узла есть выход». Граф без тупиков всё равно может не иметь пути к нужному концу — как в примере выше.</li>
+<li>Считать узел-потолок «концом, который не надо проверять». Ветка <code>ceiling</code> должна быть достижима и иметь тест (см. контрольную точку этой ступени).</li>
+</ol>
+<span class="m-anchor" id="s4-2-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Это <strong>схема, а не чат</strong> в самом буквальном виде: схема записана данными и проверена программой. Каждый недостижимый конец — <strong>цель, которую нельзя провалить</strong> (а значит, нельзя и проверить). Запрещённый переход в журнале — <strong>след</strong>, по которому видно, где узел нарушил контракт.</p>
+<span class="m-anchor" id="s4-2-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Таблица переходов — это схема коммутации, а <code>audit</code> — прозвонка кабелей тестером до того, как включили эфир: нет ли оборванной линии (тупик), лишнего кабеля в никуда (опечатка) и есть ли вообще сигнал до выхода в эфир (достижимость конца).</p>
+<span class="m-anchor" id="s4-2-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Напиши <code>paths(scheme, start, max_len)</code> — список всех путей от <code>start</code> до любого конца длиной не больше <code>max_len</code> узлов (без повторения одного и того же узла дважды подряд не ограничиваем — циклы допустимы). Посчитай пути для <code>SCHEME</code> при <code>max_len=5</code> и проверь, что ни в одном пути <code>generate</code> не встречается раньше первого <code>search</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">TERMINAL = {&quot;answered&quot;, &quot;not_found&quot;, &quot;ceiling&quot;, &quot;error&quot;}
+SCHEME = {
+    &quot;start&quot;: [&quot;search&quot;], &quot;search&quot;: [&quot;generate&quot;, &quot;rewrite&quot;, &quot;ceiling&quot;],
+    &quot;rewrite&quot;: [&quot;search&quot;, &quot;not_found&quot;], &quot;generate&quot;: [&quot;check&quot;],
+    &quot;check&quot;: [&quot;answered&quot;, &quot;rewrite&quot;, &quot;error&quot;],
+    &quot;answered&quot;: [], &quot;not_found&quot;: [], &quot;ceiling&quot;: [], &quot;error&quot;: [],
+}
+
+def paths(scheme: dict, start: str, max_len: int) -&gt; list[list[str]]:
+    out, stack = [], [[start]]
+    while stack:
+        path = stack.pop()
+        if path[-1] in TERMINAL:
+            out.append(path)
+            continue
+        if len(path) == max_len:
+            continue
+        for nxt in scheme[path[-1]]:
+            stack.append(path + [nxt])
+    return out
+
+ps = paths(SCHEME, &quot;start&quot;, 5)
+bad = [p for p in ps if &quot;generate&quot; in p and p.index(&quot;generate&quot;) &lt; p.index(&quot;search&quot;)]
+print(len(ps), bad)
+print(sorted(&quot; &gt; &quot;.join(p) for p in ps)[:2])
+# ожидаем: 5 []
+# ожидаем: [&#x27;start &gt; search &gt; ceiling&#x27;, &#x27;start &gt; search &gt; generate &gt; check &gt; answered&#x27;]</code></pre>
+<p>Путей всего пять, их можно прочитать глазами — и каждый стоит превратить в тест (02, 2.6). Если путей становится сотни, это сигнал, что схема слишком сложна для одной ступени.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s4-3"></span>
+<h3 id="ch-04-4-3-langgraph-граф-состояний">4.3. LangGraph — граф состояний</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f04-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s4-3-osnovnye-ponyatiya">Основные понятия</a></li>
+<li><a class="m-xref" href="#s4-3-dorabotka-zapuskaemyy-graf">Доработка: запускаемый граф с циклом, редьюсером журнала и <code>recursion_limit</code></a>
+<ul>
+<li><a class="m-xref" href="#s4-3-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s4-3-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s4-3-novoe-znanie-chekpointer">Новое знание: чекпоинтер, пауза для человека и что на самом деле значит <code>recursion_limit</code></a>
+<ul>
+<li><a class="m-xref" href="#s4-3-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s4-3-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s4-3-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#s4-3-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<span class="m-anchor" id="s4-3-osnovnye-ponyatiya"></span>
+<h4 id="ch-04-основные-понятия">Основные понятия</h4>
+<ul>
+<li><strong>State</strong> — общий словарь (или TypedDict), который передаётся между узлами.</li>
+<li><strong>Node</strong> (узел) — обычная функция Python, которая принимает состояние и возвращает обновление состояния.</li>
+<li><strong>Edge</strong> (ребро) — переход от узла к узлу.</li>
+<li><strong>Conditional edge</strong> — переход, который зависит от содержимого состояния.</li>
+<li><strong>Потолок</strong> — либо встроенный <a class="m-term" href="#s4-3-dorabotka-zapuskaemyy-graf" data-t="recursion_limit"><code>recursion_limit</code></a>, либо явный счётчик в состоянии + условие выхода.</li>
+</ul>
+<p>Пример структуры (упрощённо):</p>
+<pre><code class="lang-python">from typing import TypedDict
+from langgraph.graph import StateGraph, END
+
+class State(TypedDict):
+    query: str
+    step: int
+    sources: list[str]
+    answer: str
+    log: list[dict]
+
+def search_node(state: State) -&gt; dict:
+    found = simple_retrieve(state[&quot;query&quot;], load_chunks(...))
+    return {
+        &quot;sources&quot;: found,
+        &quot;step&quot;: state[&quot;step&quot;] + 1,
+        &quot;log&quot;: state[&quot;log&quot;] + [{&quot;node&quot;: &quot;search&quot;, &quot;found&quot;: len(found)}]
+    }
+
+def generate_node(state: State) -&gt; dict:
+    if not state[&quot;sources&quot;]:
+        return {&quot;answer&quot;: &quot;не знаю&quot;}
+    # вызов модели
+    return {&quot;answer&quot;: &quot;...&quot;}
+
+def should_continue(state: State) -&gt; str:
+    if state[&quot;step&quot;] &gt;= 5:
+        return &quot;end&quot;
+    if not state[&quot;sources&quot;]:
+        return &quot;end&quot;
+    return &quot;generate&quot;
+
+# Сборка графа
+graph = StateGraph(State)
+graph.add_node(&quot;search&quot;, search_node)
+graph.add_node(&quot;generate&quot;, generate_node)
+graph.set_entry_point(&quot;search&quot;)
+graph.add_conditional_edges(&quot;search&quot;, should_continue, {&quot;generate&quot;: &quot;generate&quot;, &quot;end&quot;: END})
+graph.add_edge(&quot;generate&quot;, END)
+
+app = graph.compile()</code></pre>
+<p><strong>Термины LangGraph:</strong></p>
+<ul>
+<li><code>StateGraph</code> — конструктор графа.</li>
+<li><code>add_node</code> — добавить узел.</li>
+<li><code>add_conditional_edges</code> — условный переход.</li>
+<li><code>END</code> — специальный маркер завершения.</li>
+<li><code>compile()</code> — собрать исполняемый граф.</li>
+<li>Human-in-the-loop — возможность остановить граф и спросить человека перед необратимым действием.</li>
+</ul>
+<p><strong>Правило:</strong> не строить четыре агента, пока один граф не врёт предсказуемо. Мультиагентный модуль курса смотреть после того, как один граф стабилен.</p>
+<span class="m-anchor" id="s4-3-dorabotka-zapuskaemyy-graf"></span>
+<h4 id="ch-04-доработка-запускаемый-граф-с-циклом-редьюсером-журнала">Доработка: запускаемый граф с циклом, редьюсером журнала и <code>recursion_limit</code></h4>
+<p>Пример выше — «упрощённо»: в нём нет цикла (граф идёт <code>search → generate → END</code>), а журнал собирается вручную через <code>state[&quot;log&quot;] + [...]</code>. Ниже — полностью запускаемый граф с теми же тремя выходами, что в ручном цикле из 4.2. Проверено на <code>langgraph</code> 1.2 (API LangGraph меняется между версиями; если у тебя в курсе другая версия и что-то не совпадает — сверяйся с её документацией).</p>
+<pre><code class="lang-python">import operator
+from typing import Annotated, TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.errors import GraphRecursionError
+
+DOCS = {&quot;re_kamera.md&quot;: &quot;аккумулятор камеры держит 90 минут&quot;}
+SYNONYMS = {&quot;батарея&quot;: &quot;аккумулятор&quot;, &quot;работает&quot;: &quot;держит&quot;}
+
+class State(TypedDict):
+    query: str
+    step: int
+    max_steps: int
+    sources: list[str]
+    answer: str
+    log: Annotated[list[str], operator.add]     # редьюсер: обновления ДОПИСЫВАЮТСЯ
+
+def search_node(state: State) -&gt; dict:
+    words = set(state[&quot;query&quot;].split())
+    found = [n for n, t in DOCS.items() if words &amp; set(t.split())]
+    return {&quot;sources&quot;: found, &quot;step&quot;: state[&quot;step&quot;] + 1,
+            &quot;log&quot;: [f&quot;search#{state[&#x27;step&#x27;] + 1}: {state[&#x27;query&#x27;]!r} -&gt; {found}&quot;]}
+
+def rewrite_node(state: State) -&gt; dict:
+    q = state[&quot;query&quot;]
+    for a, b in SYNONYMS.items():
+        if a in q:
+            return {&quot;query&quot;: q.replace(a, b, 1), &quot;log&quot;: [f&quot;rewrite: {a} -&gt; {b}&quot;]}
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;log&quot;: [&quot;rewrite: идей нет&quot;]}
+
+def generate_node(state: State) -&gt; dict:
+    return {&quot;answer&quot;: f&quot;90 минут (по {state[&#x27;sources&#x27;][0]})&quot;, &quot;log&quot;: [&quot;generate&quot;]}   # заглушка модели
+
+def after_search(state: State) -&gt; str:
+    if state[&quot;sources&quot;]:
+        return &quot;generate&quot;
+    if state[&quot;step&quot;] &gt;= state[&quot;max_steps&quot;]:
+        return &quot;ceiling&quot;
+    return &quot;rewrite&quot;
+
+def ceiling_node(state: State) -&gt; dict:
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;log&quot;: [f&quot;ceiling: {state[&#x27;max_steps&#x27;]} шагов&quot;]}
+
+def after_rewrite(state: State) -&gt; str:
+    return &quot;end&quot; if state.get(&quot;answer&quot;) else &quot;search&quot;
+
+g = StateGraph(State)
+g.add_node(&quot;search&quot;, search_node)
+g.add_node(&quot;rewrite&quot;, rewrite_node)
+g.add_node(&quot;generate&quot;, generate_node)
+g.add_node(&quot;ceiling&quot;, ceiling_node)
+g.add_edge(START, &quot;search&quot;)
+g.add_conditional_edges(&quot;search&quot;, after_search, {&quot;generate&quot;: &quot;generate&quot;, &quot;rewrite&quot;: &quot;rewrite&quot;, &quot;ceiling&quot;: &quot;ceiling&quot;})
+g.add_conditional_edges(&quot;rewrite&quot;, after_rewrite, {&quot;search&quot;: &quot;search&quot;, &quot;end&quot;: END})
+g.add_edge(&quot;generate&quot;, END)
+g.add_edge(&quot;ceiling&quot;, END)
+app = g.compile()
+
+def ask(q: str, max_steps: int = 5, **cfg) -&gt; State:
+    return app.invoke({&quot;query&quot;: q, &quot;step&quot;: 0, &quot;max_steps&quot;: max_steps,
+                       &quot;sources&quot;: [], &quot;answer&quot;: &quot;&quot;, &quot;log&quot;: []}, config=cfg or None)
+
+r = ask(&quot;сколько работает батарея&quot;)
+print(r[&quot;answer&quot;]); print(*r[&quot;log&quot;], sep=&quot;\n&quot;)
+print(ask(&quot;гарантия объектива&quot;)[&quot;log&quot;][-1])
+print(ask(&quot;батарея работает&quot;, max_steps=1)[&quot;log&quot;][-1])
+# ожидаем: 90 минут (по re_kamera.md)
+# ожидаем: rewrite: идей нет
+# ожидаем: ceiling: 1 шагов
+
+try:
+    ask(&quot;сколько работает батарея&quot;, recursion_limit=2)
+except GraphRecursionError:
+    print(&quot;recursion_limit сработал&quot;)
+# ожидаем: recursion_limit сработал</code></pre>
+<p>Разберём то, чего не было в упрощённом примере:</p>
+<ul>
+<li><strong><code>Annotated[list[str], operator.add]</code> — редьюсер.</strong> По умолчанию значение, которое вернул узел, <strong>заменяет</strong> поле состояния. С редьюсером <code>operator.add</code> возвращённый список <strong>дописывается</strong> к старому. Поэтому узлы возвращают только свою новую запись (<code>&quot;log&quot;: [&quot;generate&quot;]</code>), а не весь журнал. Типичная ошибка — объявить редьюсер и при этом вернуть <code>state[&quot;log&quot;] + [...]</code>, как в примере выше: тогда каждая старая запись удвоится.</li>
+<li><strong>Узел возвращает только изменения.</strong> <code>rewrite_node</code> возвращает <code>query</code> и <code>log</code> — остальные поля граф оставляет как были.</li>
+<li><strong>Цикл <code>search → rewrite → search</code></strong> — именно ради таких циклов граф и нужен. В нём два потолка: свой (<code>step &gt;= max_steps</code> → узел <code>ceiling</code>, с записью в журнал) и встроенный <code>recursion_limit</code> (сколько переходов разрешено всему прогону, по умолчанию — в документации твоей версии). При превышении встроенного граф бросает <code>GraphRecursionError</code>.</li>
+<li><strong>Свой потолок важнее встроенного.</strong> <code>recursion_limit</code> — аварийный тормоз: он обрывает прогон исключением, без ответа «не знаю» и без записи в журнал. Свой потолок заканчивает работу штатно, с причиной. Ставь свой меньше встроенного, чтобы аварийный не срабатывал в нормальной работе.</li>
+<li><strong>Узел-функция тестируется отдельно.</strong> <code>search_node({&quot;query&quot;: &quot;...&quot;, &quot;step&quot;: 0, ...})</code> — обычный вызов функции, без графа. Это удобно для тестов из файла 02.</li>
+</ul>
+<span class="m-anchor" id="s4-3-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Граф — это коммутационная схема студии: какие выходы можно соединить с какими входами. Редьюсер — правило микшера: сигналы на шине <strong>складываются</strong>, а не заменяют друг друга. <a class="m-term" href="#s4-3-dorabotka-zapuskaemyy-graf" data-t="recursion_limit"><code>recursion_limit</code></a> — автомат в щитке: спасает от пожара, но выключает всё сразу.</p>
+<span class="m-anchor" id="s4-3-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Нарисуй (на бумаге или текстом) схему графа выше: узлы, рёбра, подписи условных переходов. Потом ответь: может ли граф попасть в <code>generate</code>, не пройдя через <code>search</code>? Сколько максимум раз выполнится <code>search</code> при <code>max_steps=3</code>?</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-text">START -&gt; search
+search --sources есть--&gt; generate -&gt; END
+search --step &gt;= max_steps--&gt; ceiling -&gt; END
+search --иначе--&gt; rewrite
+rewrite --answer задан (&quot;идей нет&quot;)--&gt; END
+rewrite --иначе--&gt; search</code></pre>
+<p>В <code>generate</code> можно попасть <strong>только</strong> из <code>search</code> — и только когда <code>sources</code> не пусты. Это и есть контракт «ответ только при найденном источнике», записанный схемой, а не надеждой на промпт. <code>search</code> выполнится максимум 3 раза: после третьего <code>step == 3 &gt;= max_steps</code>, и переход идёт в <code>ceiling</code>.</p>
+</details>
+<span class="m-anchor" id="s4-3-novoe-znanie-chekpointer"></span>
+<h4 id="ch-04-новое-знание-чекпоинтер-пауза-для-человека-и-что-на-са">Новое знание: чекпоинтер, пауза для человека и что на самом деле значит <code>recursion_limit</code></h4>
+<p>В «Основных понятиях» выше human-in-the-loop упомянут одной строкой. Здесь — как он устроен в LangGraph и какие у него неочевидные свойства. Всё ниже проверено на <code>langgraph</code> 1.2.16; API этой части менялся между версиями, поэтому при расхождении сверяйся с документацией своей версии.</p>
+<p><strong>Факт про <a class="m-term" href="#s4-3-dorabotka-zapuskaemyy-graf" data-t="recursion_limit"><code>recursion_limit</code></a> (уточнение к доработке выше).</strong> В доработке сказано «по умолчанию — в документации твоей версии». Проверка на 1.2.16: значение по умолчанию — <strong>10007</strong> шагов (в <code>langgraph</code> 1.0.6 его подняли с прежних 25 до 10000, позже — до 10007); его можно переопределить переменной окружения <code>LANGGRAPH_DEFAULT_RECURSION_LIMIT</code>. Практический вывод: в современных версиях встроенный тормоз срабатывает только после <strong>тысяч</strong> шагов, а до этого бесконечный цикл с вызовом модели успеет потратить деньги. Поэтому <code>recursion_limit</code> стоит <strong>всегда передавать явно</strong> — маленьким, чуть выше твоего собственного потолка (<code>config={&quot;recursion_limit&quot;: 2 * max_steps + 5}</code> или подобная формула для твоей схемы), — и не полагаться на значение по умолчанию.</p>
+<p><strong>Механизм паузы.</strong> Чтобы граф мог остановиться и продолжить позже, ему нужно где-то хранить состояние между вызовами. Это делает <strong>чекпоинтер</strong> (checkpointer): после каждого шага он сохраняет снимок состояния под ключом <code>thread_id</code> — идентификатором одного разговора или одного прогона. Функция <code>interrupt(значение)</code> внутри узла останавливает граф; <code>invoke</code> возвращает состояние с ключом <code>__interrupt__</code>, в котором лежит переданное значение (например, черновик для человека). Продолжение — повторный <code>invoke</code> с <code>Command(resume=ответ_человека)</code> и <strong>тем же</strong> <code>thread_id</code>; внутри узла <code>interrupt(...)</code> вернёт этот ответ.</p>
+<pre><code class="lang-python">import operator
+from typing import Annotated, TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import interrupt, Command
+
+class S(TypedDict):
+    query: str
+    draft: str
+    sent: bool
+    log: Annotated[list[str], operator.add]
+
+def generate(s: S) -&gt; dict:
+    return {&quot;draft&quot;: &quot;Аккумулятор держит 90 минут (re_kamera.md)&quot;, &quot;log&quot;: [&quot;generate&quot;]}
+
+def approve(s: S) -&gt; dict:
+    decision = interrupt({&quot;draft&quot;: s[&quot;draft&quot;], &quot;question&quot;: &quot;отправить клиенту?&quot;})
+    return {&quot;sent&quot;: decision == &quot;да&quot;, &quot;log&quot;: [f&quot;human: {decision}&quot;]}
+
+g = StateGraph(S)
+g.add_node(&quot;generate&quot;, generate)
+g.add_node(&quot;approve&quot;, approve)
+g.add_edge(START, &quot;generate&quot;); g.add_edge(&quot;generate&quot;, &quot;approve&quot;); g.add_edge(&quot;approve&quot;, END)
+app = g.compile(checkpointer=InMemorySaver())
+
+cfg = {&quot;configurable&quot;: {&quot;thread_id&quot;: &quot;q-001&quot;}, &quot;recursion_limit&quot;: 10}
+r = app.invoke({&quot;query&quot;: &quot;аккумулятор&quot;, &quot;draft&quot;: &quot;&quot;, &quot;sent&quot;: False, &quot;log&quot;: []}, cfg)
+print(&quot;пауза:&quot;, r[&quot;__interrupt__&quot;][0].value[&quot;question&quot;])
+print(&quot;ждёт узел:&quot;, app.get_state(cfg).next)
+
+r = app.invoke(Command(resume=&quot;да&quot;), cfg)          # человек ответил — позже, хоть из другого процесса
+print(r[&quot;sent&quot;], r[&quot;log&quot;])
+print(&quot;ждёт узел:&quot;, app.get_state(cfg).next)
+# ожидаем: пауза: отправить клиенту?
+# ожидаем: ждёт узел: (&#x27;approve&#x27;,)
+# ожидаем: True [&#x27;generate&#x27;, &#x27;human: да&#x27;]
+# ожидаем: ждёт узел: ()</code></pre>
+<p><strong>Неочевидное свойство 1: узел с паузой выполняется заново с начала.</strong> При продолжении LangGraph не «размораживает» функцию на строке <code>interrupt</code>, а <strong>вызывает узел ещё раз</strong> с начала; на этот раз <code>interrupt</code> сразу возвращает ответ. Значит, всё, что стоит в узле <strong>до</strong> <code>interrupt</code>, выполнится дважды:</p>
+<pre><code class="lang-python">from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import interrupt, Command
+
+calls = []
+
+class S(TypedDict):
+    n: int
+
+def node(s: S) -&gt; dict:
+    calls.append(&quot;до interrupt&quot;)          # представь здесь вызов модели или запись в базу
+    answer = interrupt(&quot;продолжить?&quot;)
+    calls.append(f&quot;после: {answer}&quot;)
+    return {&quot;n&quot;: 1}
+
+g = StateGraph(S)
+g.add_node(&quot;x&quot;, node); g.add_edge(START, &quot;x&quot;); g.add_edge(&quot;x&quot;, END)
+app = g.compile(checkpointer=InMemorySaver())
+cfg = {&quot;configurable&quot;: {&quot;thread_id&quot;: &quot;t&quot;}}
+app.invoke({&quot;n&quot;: 0}, cfg)
+app.invoke(Command(resume=&quot;да&quot;), cfg)
+print(calls)
+# ожидаем: [&#x27;до interrupt&#x27;, &#x27;до interrupt&#x27;, &#x27;после: да&#x27;]</code></pre>
+<p>Правило: <strong>узел с <code>interrupt</code> не делает ничего дорогого и необратимого до паузы.</strong> Дорогую работу (вызов модели) выноси в предыдущий узел — его результат уже сохранён чекпоинтером и не повторится. Необратимое действие — только <strong>после</strong> ответа человека (и с ключом идемпотентности, см. «Новое знание» в 3.5 файла 03).</p>
+<p><strong>Неочевидное свойство 2: без чекпоинтера пауза «молча» заканчивает прогон.</strong> Если скомпилировать граф без <code>checkpointer</code>, <code>interrupt</code> не бросит понятную ошибку: <code>invoke</code> вернёт состояние с <code>__interrupt__</code>, но продолжить его будет нечем. Признак в следе: прогон закончился, <code>sent</code> не задан, а в результате лежит <code>__interrupt__</code>. Поэтому проверяй результат: <code>if &quot;__interrupt__&quot; in r: ...</code> — это не конец, а ожидание.</p>
+<p><strong>Неочевидное свойство 3: <code>thread_id</code> — это граница памяти.</strong> Тот же <code>thread_id</code> продолжает старый прогон (со всем журналом), новый — начинает с нуля. Ошибка «у всех пользователей один <code>thread_id</code>» превращается в «чужой журнал и чужой черновик в моём ответе». <code>thread_id</code> выдаётся на один вопрос (или один разговор) и пишется в журнал.</p>
+<p><strong>Чекпоинтер в памяти — только для учёбы.</strong> <code>InMemorySaver</code> хранит снимки в словаре процесса: перезапустил программу — паузы пропали. Для сохранения между запусками у LangGraph есть отдельные пакеты чекпоинтеров (например, на SQLite или Postgres); названия и установку смотри в документации своей версии. Идея та же, что в «Новом знании» 4.1: состояние — данные, которые переживают перезапуск.</p>
+<p><strong>Диагностика.</strong></p>
+<ul>
+<li><code>app.get_state(cfg)</code> — текущий снимок: <code>.values</code> (состояние) и <code>.next</code> (какой узел ждёт). Пустой <a class="m-term" href="#s1-3-shag-3-mehanika" data-t="next() и stopiteration"><code>next</code></a> — прогон закончен.</li>
+<li><code>list(app.get_state_history(cfg))</code> — все сохранённые снимки этого <code>thread_id</code>, от новых к старым: по ним видно, на каком шаге что изменилось.</li>
+<li><a class="m-term" href="#s1-1-print" data-t="print()"><code>print(app.get_graph().draw_mermaid())</code></a> — схема графа текстом в формате Mermaid; её можно вставить в README и сверить с таблицей переходов (см. «Новое знание» в 4.2).</li>
+</ul>
+<span class="m-anchor" id="s4-3-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Не передавать <a class="m-term" href="#s4-3-dorabotka-zapuskaemyy-graf" data-t="recursion_limit"><code>recursion_limit</code></a> и считать, что «встроенный тормоз защитит» — при 10007 шагах он защищает от зависания, но не от счёта за модель.</li>
+<li>Вызов модели или отправка письма до <code>interrupt</code> в том же узле — выполнится повторно.</li>
+<li>Генерировать <code>thread_id</code> заново при продолжении — граф начнёт новый прогон, а ответ человека уйдёт «в никуда».</li>
+<li>Считать <code>__interrupt__</code> в результате ошибкой или, наоборот, концом прогона.</li>
+</ol>
+<span class="m-anchor" id="s4-3-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Пауза для человека — <strong>контракт</strong> перед необратимым действием: «граф предлагает, человек решает». <code>thread_id</code> и история снимков — <strong>след</strong>, по которому можно восстановить, кто и когда разрешил отправку. Явный маленький <a class="m-term" href="#s4-3-dorabotka-zapuskaemyy-graf" data-t="recursion_limit"><code>recursion_limit</code></a> — <strong>потолок</strong>, который ставишь ты, а не библиотека.</p>
+<span class="m-anchor" id="s4-3-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Чекпоинтер — монтажный проект, сохранённый после каждой склейки; <code>thread_id</code> — имя проекта. <code>interrupt</code> — момент, когда монтажёр отправляет черновой вариант режиссёру и ждёт «да/нет». Когда ответ пришёл, монтажёр открывает <strong>тот же</strong> проект; а вот кадр, который он начал рендерить перед отправкой, придётся рендерить ещё раз — поэтому тяжёлый рендер делают до отправки отдельным шагом.</p>
+<span class="m-anchor" id="s4-3-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в граф из первого примера ветку: если человек ответил не «да», а исправленный текст (строку длиннее 10 символов), этот текст становится <code>draft</code>, <code>sent=True</code>, а в журнал пишется <code>human: исправил</code>. На ответ «нет» — <code>sent=False</code>. Проверь три ответа на трёх разных <code>thread_id</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import operator
+from typing import Annotated, TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import interrupt, Command
+
+class S(TypedDict):
+    draft: str
+    sent: bool
+    log: Annotated[list[str], operator.add]
+
+def generate(s: S) -&gt; dict:
+    return {&quot;draft&quot;: &quot;Аккумулятор держит 90 минут&quot;, &quot;log&quot;: [&quot;generate&quot;]}
+
+def approve(s: S) -&gt; dict:
+    d = interrupt({&quot;draft&quot;: s[&quot;draft&quot;]})
+    if d == &quot;да&quot;:
+        return {&quot;sent&quot;: True, &quot;log&quot;: [&quot;human: да&quot;]}
+    if isinstance(d, str) and len(d) &gt; 10:
+        return {&quot;draft&quot;: d, &quot;sent&quot;: True, &quot;log&quot;: [&quot;human: исправил&quot;]}
+    return {&quot;sent&quot;: False, &quot;log&quot;: [f&quot;human: {d}&quot;]}
+
+g = StateGraph(S)
+g.add_node(&quot;generate&quot;, generate); g.add_node(&quot;approve&quot;, approve)
+g.add_edge(START, &quot;generate&quot;); g.add_edge(&quot;generate&quot;, &quot;approve&quot;); g.add_edge(&quot;approve&quot;, END)
+app = g.compile(checkpointer=InMemorySaver())
+
+for tid, answer in [(&quot;a&quot;, &quot;да&quot;), (&quot;b&quot;, &quot;Аккумулятор держит 90 минут при +20 °C&quot;), (&quot;c&quot;, &quot;нет&quot;)]:
+    cfg = {&quot;configurable&quot;: {&quot;thread_id&quot;: tid}, &quot;recursion_limit&quot;: 10}
+    app.invoke({&quot;draft&quot;: &quot;&quot;, &quot;sent&quot;: False, &quot;log&quot;: []}, cfg)
+    r = app.invoke(Command(resume=answer), cfg)
+    print(tid, r[&quot;sent&quot;], r[&quot;log&quot;][-1], &quot;|&quot;, r[&quot;draft&quot;])
+# ожидаем: a True human: да | Аккумулятор держит 90 минут
+# ожидаем: b True human: исправил | Аккумулятор держит 90 минут при +20 °C
+# ожидаем: c False human: нет | Аккумулятор держит 90 минут</code></pre>
+<p>Ответ человека — тоже недоверенный ввод: проверка <code>isinstance(d, str)</code> и длины защищает от случайного <code>resume=None</code> или пустой строки. В реальном контуре исправленный текст стоит ещё раз прогнать через проверку источников (03, 3.4).</p>
+</details>
+<hr>
+<span class="m-anchor" id="s4-4"></span>
+<h3 id="ch-04-4-4-журнал-шага">4.4. Журнал шага</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f04-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s4-4-dorabotka-zhurnal-kotoryy">Доработка: журнал, который пишется сам и проверяется программой</a>
+<ul>
+<li><a class="m-xref" href="#s4-4-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#s4-4-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s4-4-novoe-znanie-zhurnal">Новое знание: журнал снаружи узлов, файл JSONL и сравнение «дороги» двух прогонов</a>
+<ul>
+<li><a class="m-xref" href="#s4-4-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s4-4-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s4-4-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s4-4-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>В каждом узле добавляй запись:</p>
+<pre><code class="lang-python">{
+    &quot;step&quot;: 2,
+    &quot;node&quot;: &quot;search&quot;,
+    &quot;query&quot;: &quot;...&quot;,
+    &quot;found_files&quot;: [&quot;a.md&quot;],
+    &quot;tokens&quot;: 0,
+    &quot;timestamp&quot;: &quot;...&quot;
+}</code></pre>
+<p>Журнал — это след. Без него нельзя проверить, «итог сошёлся, а дорога врёт».</p>
+<span class="m-anchor" id="s4-4-dorabotka-zhurnal-kotoryy"></span>
+<h4 id="ch-04-доработка-журнал-который-пишется-сам-и-проверяется-про">Доработка: журнал, который пишется сам и проверяется программой</h4>
+<p>Формат записи выше хорош, но если каждый узел собирает словарь руками, рано или поздно кто-то забудет <code>timestamp</code> или напишет <code>found</code> вместо <code>found_files</code>. Решение — одна функция (или декоратор) для записи и одна функция для <strong>проверки</strong> журнала.</p>
+<pre><code class="lang-python">import functools
+import time
+from datetime import datetime, timezone
+
+def journaled(node_name: str):
+    &quot;&quot;&quot;Декоратор узла: пишет запись журнала до/после, с временем и исходом.&quot;&quot;&quot;
+    def deco(func):
+        @functools.wraps(func)
+        def wrapper(state: dict) -&gt; dict:
+            t0 = time.perf_counter()
+            entry = {&quot;step&quot;: state[&quot;step&quot;] + 1, &quot;node&quot;: node_name,
+                     &quot;ts&quot;: datetime.now(timezone.utc).isoformat(timespec=&quot;seconds&quot;)}
+            try:
+                update = func(state)
+                entry[&quot;outcome&quot;] = &quot;ok&quot;
+                entry.update(update.pop(&quot;_journal&quot;, {}))   # узел может добавить свои поля
+                return {**update, &quot;step&quot;: entry[&quot;step&quot;]}
+            except Exception as e:
+                entry[&quot;outcome&quot;] = f&quot;error: {type(e).__name__}&quot;
+                raise
+            finally:
+                entry[&quot;ms&quot;] = round((time.perf_counter() - t0) * 1000, 1)
+                state[&quot;log&quot;].append(entry)
+        return wrapper
+    return deco
+
+@journaled(&quot;search&quot;)
+def search(state: dict) -&gt; dict:
+    found = [&quot;re_kamera.md&quot;] if &quot;аккумулятор&quot; in state[&quot;query&quot;] else []
+    return {&quot;sources&quot;: found, &quot;_journal&quot;: {&quot;found_files&quot;: found, &quot;tokens&quot;: 0}}
+
+@journaled(&quot;generate&quot;)
+def generate(state: dict) -&gt; dict:
+    if not state[&quot;sources&quot;]:
+        raise ValueError(&quot;generate без источников&quot;)
+    return {&quot;answer&quot;: &quot;90 минут&quot;, &quot;_journal&quot;: {&quot;tokens&quot;: 120}}   # заглушка модели
+
+def check_journal(log: list[dict]) -&gt; list[str]:
+    &quot;&quot;&quot;Проверка следа: возвращает список нарушений (пустой — всё честно).&quot;&quot;&quot;
+    problems = []
+    steps = [e[&quot;step&quot;] for e in log]
+    if steps != sorted(steps):
+        problems.append(&quot;шаги идут не по порядку&quot;)
+    for i, e in enumerate(log):
+        if e[&quot;node&quot;] == &quot;generate&quot;:
+            prev = [p for p in log[:i] if p[&quot;node&quot;] == &quot;search&quot;]
+            if not prev or not prev[-1].get(&quot;found_files&quot;):
+                problems.append(f&quot;шаг {e[&#x27;step&#x27;]}: generate без найденного источника&quot;)
+    return problems
+
+state = {&quot;query&quot;: &quot;сколько держит аккумулятор&quot;, &quot;step&quot;: 0, &quot;log&quot;: []}
+state.update(search(state)); state.update(generate(state))
+print([(e[&quot;node&quot;], e[&quot;outcome&quot;], e.get(&quot;tokens&quot;)) for e in state[&quot;log&quot;]], check_journal(state[&quot;log&quot;]))
+
+bad = {&quot;query&quot;: &quot;гарантия&quot;, &quot;step&quot;: 0, &quot;log&quot;: []}
+bad.update(search(bad))
+try:
+    generate(bad)
+except ValueError:
+    pass
+print(bad[&quot;log&quot;][-1][&quot;outcome&quot;], check_journal(bad[&quot;log&quot;]))
+# ожидаем: [(&#x27;search&#x27;, &#x27;ok&#x27;, 0), (&#x27;generate&#x27;, &#x27;ok&#x27;, 120)] []
+# ожидаем: error: ValueError [&#x27;шаг 2: generate без найденного источника&#x27;]</code></pre>
+<p>Что даёт такая конструкция:</p>
+<ul>
+<li><strong>Запись появляется даже при ошибке</strong> — благодаря <code>finally</code> (тема 1.7 файла 01). Журнал, в котором упавший шаг не оставил следа, врёт как раз в самом интересном месте.</li>
+<li><strong><code>check_journal</code> — проверка дороги, а не итога.</strong> Её можно запускать в тестах (файл 02, 2.6): «после любого прогона журнал без нарушений». Правила (например, «генерация только после успешного поиска») записываются кодом и проверяются на каждом прогоне.</li>
+<li><strong>Время в UTC с поясом</strong> — см. доработку 2.7 в файле 02.</li>
+<li><strong><code>ms</code> — длительность шага.</strong> По ней потом видно, где контур тратит время (обычно — на вызове модели).</li>
+</ul>
+<p><strong>Что не писать в журнал:</strong> ключи API, полные тексты личных документов, весь промпт целиком на каждом шаге (он раздует журнал; хватит его длины или хэша и версии шаблона).</p>
+<span class="m-anchor" id="s4-4-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Монтажный лист заполняет не «кто вспомнит», а ассистент по каждому дублю, по одной форме, даже для брака. А проверка листа — это когда редактор перед монтажом смотрит: нет ли сцены, у которой в листе есть «смонтировано», но нет «снято».</p>
+<span class="m-anchor" id="s4-4-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в <code>check_journal</code> правило: сумма <code>tokens</code> по журналу не должна превышать заданный бюджет <code>max_tokens</code>; при превышении — нарушение <code>&quot;бюджет токенов превышен: N &gt; M&quot;</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">def check_budget(log: list[dict], max_tokens: int) -&gt; list[str]:
+    total = sum(e.get(&quot;tokens&quot;, 0) for e in log)
+    return [f&quot;бюджет токенов превышен: {total} &gt; {max_tokens}&quot;] if total &gt; max_tokens else []
+
+log = [{&quot;node&quot;: &quot;search&quot;, &quot;tokens&quot;: 0}, {&quot;node&quot;: &quot;generate&quot;, &quot;tokens&quot;: 700}, {&quot;node&quot;: &quot;generate&quot;, &quot;tokens&quot;: 600}]
+print(check_budget(log, 1000))
+# ожидаем: [&#x27;бюджет токенов превышен: 1300 &gt; 1000&#x27;]</code></pre>
+<p><code>e.get(&quot;tokens&quot;, 0)</code> — у некоторых узлов (поиск по диску) токенов нет вовсе, и это не должно ронять проверку. Как не допустить такого превышения заранее, а не только заметить его после, — тема файла 05.</p>
+</details>
+<span class="m-anchor" id="s4-4-novoe-znanie-zhurnal"></span>
+<h4 id="ch-04-новое-знание-журнал-снаружи-узлов-файл-jsonl-и-сравнен">Новое знание: журнал снаружи узлов, файл JSONL и сравнение «дороги» двух прогонов</h4>
+<p>Доработка выше пишет журнал <strong>изнутри</strong> узлов (декоратор). У LangGraph есть второй путь, который не требует трогать узлы: <code>app.stream(..., stream_mode=&quot;updates&quot;)</code> отдаёт по одному словарю на каждый выполненный шаг — <code>{имя_узла: обновление_состояния}</code>. Журнал собирает <strong>вызывающий код</strong>, а узлы остаются чистыми функциями. Это удобно, когда узлы пишут разные люди: формат следа задаётся в одном месте.</p>
+<p>Второй вопрос — куда журнал <strong>кладётся</strong>. Самый простой надёжный формат — <strong>JSONL</strong>: одна строка — один JSON-объект. Его можно дописывать (<code>&quot;a&quot;</code>), читать построчно без загрузки целиком, а оборванная последняя строка не портит предыдущие (в отличие от одного большого JSON-массива).</p>
+<p>Третий — <strong>что с журналом делать потом</strong>. Самая полезная проверка после изменения промпта или кода — сравнить <strong>дорогу</strong> (последовательность узлов) на одном и том же вопросе «до» и «после». Итог мог не измениться, а дорога — стать длиннее вдвое: это регрессия, которую не видно по ответу.</p>
+<pre><code class="lang-python">import difflib
+import json
+import tempfile
+from pathlib import Path
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+class S(TypedDict):
+    query: str
+    step: int
+    sources: list[str]
+    answer: str
+
+DOCS = {&quot;re_kamera.md&quot;: &quot;аккумулятор камеры держит 90 минут&quot;}
+
+def build(synonyms: dict):
+    def search(s: S) -&gt; dict:
+        found = [n for n, t in DOCS.items() if set(s[&quot;query&quot;].split()) &amp; set(t.split())]
+        return {&quot;sources&quot;: found, &quot;step&quot;: s[&quot;step&quot;] + 1}
+    def rewrite(s: S) -&gt; dict:
+        for a, b in synonyms.items():
+            if a in s[&quot;query&quot;]:
+                return {&quot;query&quot;: s[&quot;query&quot;].replace(a, b, 1)}
+        return {&quot;answer&quot;: &quot;не знаю&quot;}
+    def generate(s: S) -&gt; dict:
+        return {&quot;answer&quot;: &quot;90 минут&quot;}
+    g = StateGraph(S)
+    for name, fn in [(&quot;search&quot;, search), (&quot;rewrite&quot;, rewrite), (&quot;generate&quot;, generate)]:
+        g.add_node(name, fn)
+    g.add_edge(START, &quot;search&quot;)
+    g.add_conditional_edges(&quot;search&quot;, lambda s: &quot;generate&quot; if s[&quot;sources&quot;] else (&quot;end&quot; if s[&quot;step&quot;] &gt;= 4 else &quot;rewrite&quot;),
+                            {&quot;generate&quot;: &quot;generate&quot;, &quot;rewrite&quot;: &quot;rewrite&quot;, &quot;end&quot;: END})
+    g.add_conditional_edges(&quot;rewrite&quot;, lambda s: &quot;end&quot; if s.get(&quot;answer&quot;) else &quot;search&quot;, {&quot;search&quot;: &quot;search&quot;, &quot;end&quot;: END})
+    g.add_edge(&quot;generate&quot;, END)
+    return g.compile()
+
+def run_logged(app, query: str, path: Path, run_id: str) -&gt; list[str]:
+    road = []
+    with path.open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as f:
+        for i, upd in enumerate(app.stream({&quot;query&quot;: query, &quot;step&quot;: 0, &quot;sources&quot;: [], &quot;answer&quot;: &quot;&quot;},
+                                           {&quot;recursion_limit&quot;: 20}, stream_mode=&quot;updates&quot;), 1):
+            for node, change in upd.items():
+                road.append(node)
+                f.write(json.dumps({&quot;run&quot;: run_id, &quot;i&quot;: i, &quot;node&quot;: node, &quot;keys&quot;: sorted(change or {})},
+                                   ensure_ascii=False) + &quot;\n&quot;)
+    return road
+
+log = Path(tempfile.mkdtemp()) / &quot;trace.jsonl&quot;
+before = run_logged(build({&quot;батарея&quot;: &quot;аккумулятор&quot;}), &quot;сколько работает батарея&quot;, log, &quot;v1&quot;)
+after = run_logged(build({&quot;сколько&quot;: &quot;какое время&quot;, &quot;батарея&quot;: &quot;аккумулятор&quot;}), &quot;сколько работает батарея&quot;, log, &quot;v2&quot;)
+print(&quot; &gt; &quot;.join(before))
+print(&quot; &gt; &quot;.join(after))
+print([d for d in difflib.ndiff(before, after) if d[0] in &quot;+-&quot;])
+
+rows = [json.loads(line) for line in log.read_text(encoding=&quot;utf-8&quot;).splitlines()]
+print(len(rows), {r[&quot;run&quot;] for r in rows if r[&quot;node&quot;] == &quot;generate&quot;} == {&quot;v1&quot;, &quot;v2&quot;})
+# ожидаем: search &gt; rewrite &gt; search &gt; generate
+# ожидаем: search &gt; rewrite &gt; search &gt; rewrite &gt; search &gt; generate
+# ожидаем: [&#x27;+ search&#x27;, &#x27;+ rewrite&#x27;]
+# ожидаем: 10 True</code></pre>
+<p>Итог обоих прогонов одинаковый — «90 минут». Но после «улучшения» словаря синонимов дорога выросла с четырёх шагов до шести: первая переформулировка теперь тратится на бесполезную замену «сколько». Если бы мы смотрели только на ответ, регрессия ушла бы в работу, и каждый вопрос стоил бы на два шага больше. Это и есть «итог сошёлся, а дорога врёт» из файла 00, пойманное программой.</p>
+<p><strong>Разбор механики.</strong></p>
+<ul>
+<li><strong><code>stream_mode=&quot;updates&quot;</code></strong> отдаёт только то, что узел <strong>вернул</strong>, а не всё состояние. Поэтому в журнал удобно писать список изменённых ключей (<a class="m-term" href="#s1-4-shag-5-keys" data-t="dict.items / keys / values"><code>keys</code></a>) — по нему видно, что узел вообще что-то сделал. Узел, который на каждом шаге возвращает пустое обновление, — кандидат в «пустые шаги» из доработки 4.2.</li>
+<li><strong><code>run</code> в каждой строке</strong> позволяет держать много прогонов в одном файле и фильтровать их. В сервисе это тот же идентификатор прогона, что прокидывается через <a class="m-term" href="#s2-5-novoe-znanie-odin" data-t="contextvars"><code>contextvars</code></a> (2.5 файла 02).</li>
+<li><strong><code>difflib.ndiff</code></strong> — из стандартной библиотеки: сравнение последовательностей, тот же инструмент, которым в этой методичке проверяется «только вставки». Знаки <code>+</code>/<code>-</code> показывают, что добавилось и пропало.</li>
+</ul>
+<p><strong>Чтение большого журнала.</strong> JSONL читается построчно — <code>for line in path.open(encoding=&quot;utf-8&quot;)</code> — и не требует памяти на весь файл. Битую последнюю строку (процесс убит при записи) стоит пропускать с предупреждением, а не ронять весь анализ: <code>try: json.loads(line) except json.JSONDecodeError: bad += 1</code>.</p>
+<span class="m-anchor" id="s4-4-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Записывать в журнал полное состояние на каждом шаге — файл растёт квадратично (каждая строка содержит всё предыдущее). Пиши обновления.</li>
+<li>Сравнивать прогоны только по ответу и по времени. Время колеблется от сети, дорога — нет: её сравнение детерминировано на заглушках модели.</li>
+<li>Собирать журнал и снаружи (<code>stream</code>), и внутри (декоратор) без договорённости — записи дублируются, и <code>check_journal</code> начинает видеть «два шага за один».</li>
+</ol>
+<span class="m-anchor" id="s4-4-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Сравнение дорог — <strong>улучшение по дыре</strong> в честном виде: изменение принимается, только если дорога на контрольных вопросах не стала хуже. JSONL с <code>run</code> — <strong>след</strong>, который переживает перезапуск и читается любым инструментом. Длина дороги — ещё один <strong>потолок</strong>, который можно проверять в тестах: «на этот вопрос — не больше четырёх шагов».</p>
+<span class="m-anchor" id="s4-4-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Сравнение дорог — как сравнение трассировки сигнала до и после перекоммутации: звук на выходе тот же, но если теперь он проходит через лишний преобразователь, появится задержка и ещё одна точка отказа. Смотрят не только на выход, но и на путь.</p>
+<span class="m-anchor" id="s4-4-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Напиши <code>road_regressions(log_path, baseline=&quot;v1&quot;, candidate=&quot;v2&quot;, max_extra=0)</code>: читает JSONL, для каждого прогона собирает дорогу и возвращает список строк вида <code>&quot;v2: +2 шага (rewrite, search)&quot;</code>, если кандидат длиннее базовой версии больше чем на <code>max_extra</code> узлов. Проверь на файле из примера (создай его заново строками JSON).</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import json
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+def road_regressions(path: Path, baseline: str, candidate: str, max_extra: int = 0) -&gt; list[str]:
+    roads = defaultdict(list)
+    for line in path.open(encoding=&quot;utf-8&quot;):
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        roads[r[&quot;run&quot;]].append((r[&quot;i&quot;], r[&quot;node&quot;]))
+    base = [n for _, n in sorted(roads[baseline])]
+    cand = [n for _, n in sorted(roads[candidate])]
+    extra = len(cand) - len(base)
+    if extra &gt; max_extra:
+        added = list(cand)
+        for n in base:
+            added.remove(n)
+        return [f&quot;{candidate}: +{extra} шага ({&#x27;, &#x27;.join(added)})&quot;]
+    return []
+
+p = Path(tempfile.mkdtemp()) / &quot;trace.jsonl&quot;
+rows = [(&quot;v1&quot;, [&quot;search&quot;, &quot;rewrite&quot;, &quot;search&quot;, &quot;generate&quot;]),
+        (&quot;v2&quot;, [&quot;search&quot;, &quot;rewrite&quot;, &quot;search&quot;, &quot;rewrite&quot;, &quot;search&quot;, &quot;generate&quot;])]
+p.write_text(&quot;&quot;.join(json.dumps({&quot;run&quot;: run, &quot;i&quot;: i, &quot;node&quot;: n}) + &quot;\n&quot;
+                     for run, road in rows for i, n in enumerate(road, 1)) + &#x27;{&quot;run&quot;: &quot;v2&quot;, &quot;i&quot;&#x27;, encoding=&quot;utf-8&quot;)
+print(road_regressions(p, &quot;v1&quot;, &quot;v2&quot;))
+print(road_regressions(p, &quot;v1&quot;, &quot;v2&quot;, max_extra=2))
+# ожидаем: [&#x27;v2: +2 шага (rewrite, search)&#x27;]
+# ожидаем: []</code></pre>
+<p>Последняя строка файла специально оборвана — функция её пропустила и посчитала всё остальное. <code>max_extra</code> — твоя политика: иногда лишний шаг — честная цена за точность, но решение должно быть записано, а не случайно.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s4-5"></span>
+<h3 id="ch-04-4-5-mcp-кратко">4.5. MCP (кратко)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f04-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s4-5-dorabotka-kontrakt">Доработка: контракт инструмента — что именно видит модель и что проверяет твой код</a>
+<ul>
+<li><a class="m-xref" href="#s4-5-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s4-5-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s4-5-novoe-znanie-proverka">Новое знание: проверка MCP-сервера настоящим клиентом в одном процессе, ошибки инструмента и подсказки о побочных эффектах</a>
+<ul>
+<li><a class="m-xref" href="#s4-5-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s4-5-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s4-5-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s4-5-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>MCP (Model Context Protocol) — способ подключить инструмент (поиск по файлам, вызов API, чтение базы) так, чтобы модель могла его вызывать по контракту.<br>На этой ступени достаточно одного своего простого инструмента. Не обязательно сразу строить полноценный MCP-сервер, если курс показывает другой способ.</p>
+<span class="m-anchor" id="s4-5-dorabotka-kontrakt"></span>
+<h4 id="ch-04-доработка-контракт-инструмента-что-именно-видит-модель">Доработка: контракт инструмента — что именно видит модель и что проверяет твой код</h4>
+<p>Суть MCP для оркестратора: инструмент описывается <strong>именем</strong>, <strong>описанием</strong> и <strong>схемой входных данных</strong> (JSON Schema). Модель видит это описание и решает, вызвать ли инструмент и с какими аргументами. Сервер MCP выполняет вызов и возвращает результат. То есть MCP — это стандартный способ записать <strong>контракт связи</strong> (умение 3 из файла 00) так, чтобы его понимали и модель, и разные программы-клиенты.</p>
+<p>Важное следствие: <strong>модель может прислать аргументы, не соответствующие схеме</strong>, или вызвать инструмент не к месту. Схема — это просьба к модели, а проверка — работа твоего кода. Ниже — контракт инструмента на чистом Python, без SDK, чтобы увидеть механику:</p>
+<pre><code class="lang-python">import json
+
+TOOL = {
+    &quot;name&quot;: &quot;search_docs&quot;,
+    &quot;description&quot;: (&quot;Ищет фрагменты в локальной базе документации по оборудованию. &quot;
+                    &quot;Только чтение. Возвращает до top_k фрагментов с именем файла. &quot;
+                    &quot;Пустой список означает: в базе ответа нет.&quot;),
+    &quot;inputSchema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;query&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;minLength&quot;: 2},
+            &quot;top_k&quot;: {&quot;type&quot;: &quot;integer&quot;, &quot;minimum&quot;: 1, &quot;maximum&quot;: 5, &quot;default&quot;: 3},
+        },
+        &quot;required&quot;: [&quot;query&quot;],
+        &quot;additionalProperties&quot;: False,
+    },
+}
+
+DOCS = {&quot;re_kamera.md&quot;: &quot;Аккумулятор камеры держит 90 минут.&quot;}
+
+def validate_args(args: dict) -&gt; str | None:
+    &quot;&quot;&quot;Ручная проверка по схеме выше. Возвращает текст ошибки или None.&quot;&quot;&quot;
+    props = TOOL[&quot;inputSchema&quot;][&quot;properties&quot;]
+    extra = set(args) - set(props)
+    if extra:
+        return f&quot;лишние аргументы: {sorted(extra)}&quot;
+    q = args.get(&quot;query&quot;)
+    if not isinstance(q, str) or len(q.strip()) &lt; 2:
+        return &quot;query: нужна строка от 2 символов&quot;
+    k = args.get(&quot;top_k&quot;, 3)
+    if not isinstance(k, int) or isinstance(k, bool) or not 1 &lt;= k &lt;= 5:
+        return &quot;top_k: целое от 1 до 5&quot;
+    return None
+
+def call_tool(args_json: str) -&gt; dict:
+    try:
+        args = json.loads(args_json)
+    except json.JSONDecodeError:
+        return {&quot;isError&quot;: True, &quot;content&quot;: &quot;аргументы не JSON&quot;}
+    if not isinstance(args, dict) or (err := validate_args(args)):
+        return {&quot;isError&quot;: True, &quot;content&quot;: err if isinstance(args, dict) else &quot;ожидали объект&quot;}
+    words = set(args[&quot;query&quot;].lower().split())
+    hits = [{&quot;file&quot;: n, &quot;text&quot;: t} for n, t in DOCS.items() if words &amp; set(t.lower().strip(&quot;.&quot;).split())]
+    return {&quot;isError&quot;: False, &quot;content&quot;: hits[: args.get(&quot;top_k&quot;, 3)]}
+
+for raw in [&#x27;{&quot;query&quot;: &quot;аккумулятор камеры&quot;}&#x27;, &#x27;{&quot;query&quot;: &quot;x&quot;}&#x27;,
+            &#x27;{&quot;query&quot;: &quot;камеры&quot;, &quot;top_k&quot;: 50}&#x27;, &#x27;{&quot;query&quot;: &quot;камеры&quot;, &quot;delete&quot;: true}&#x27;,
+            &#x27;{&quot;query&quot;: &quot;гарантия&quot;}&#x27;]:
+    print(raw.ljust(42), call_tool(raw))
+# ожидаем: top_k: целое от 1 до 5
+# ожидаем: лишние аргументы: [&#x27;delete&#x27;]
+# ожидаем: {&#x27;isError&#x27;: False, &#x27;content&#x27;: []}</code></pre>
+<p>Что стоит из этого вынести:</p>
+<ul>
+<li><strong>Описание инструмента — тоже промпт.</strong> Фразы «только чтение» и «пустой список означает: ответа нет» влияют на то, как модель использует результат. Плохое описание («ищет всякое») — частая причина того, что модель зовёт инструмент не к месту.</li>
+<li><strong>Ошибка инструмента — это результат, а не падение.</strong> Ответ <code>isError: True</code> с понятным текстом даёт модели (и журналу) шанс исправить вызов. Упавший сервер не даёт ничего.</li>
+<li><strong>Пустой результат — честный ответ.</strong> <code>content: []</code> для «гарантии» — это то самое «молчание инструмента — тоже ответ» из файла 00.</li>
+<li><strong>Права — в коде, а не в описании.</strong> «Только чтение» в описании не мешает модели попросить <code>delete: true</code>. Мешает <code>additionalProperties: False</code> и проверка в <code>validate_args</code> — и, главное, то, что в коде инструмента просто нет операции удаления.</li>
+</ul>
+<p><strong>Как это выглядит с официальным Python SDK.</strong> SDK строит схему сам из подписи функции и docstring — те же type hints из файла 02. Его API меняется между версиями: например, в пакете <code>mcp</code> версии 2.x класс <code>FastMCP</code> переименован в <code>MCPServer</code> (импорт <code>from mcp.server.mcpserver import MCPServer</code>), а в 1.x был <code>from mcp.server.fastmcp import FastMCP</code>. Код ниже проверен на <code>mcp</code> 2.3.0; если курс использует другую версию — смотри её документацию.</p>
+<pre><code class="lang-python">import asyncio
+from mcp.server.mcpserver import MCPServer
+
+server = MCPServer(&quot;kontur&quot;)
+
+@server.tool()
+def search_docs(query: str, top_k: int = 3) -&gt; list[str]:
+    &quot;&quot;&quot;Ищет фрагменты в локальной базе. Только чтение. Пустой список — ответа нет.&quot;&quot;&quot;
+    return []
+
+tools = asyncio.run(server.list_tools())
+print(tools[0].name, tools[0].input_schema[&quot;required&quot;])
+# ожидаем: search_docs [&#x27;query&#x27;]
+# Запуск настоящего сервера (блокирует процесс): server.run()</code></pre>
+<p>Схема с <code>required: [&#x27;query&#x27;]</code> появилась из подписи: у <code>query</code> нет значения по умолчанию, у <code>top_k</code> — есть. Ещё одна причина писать аннотации типов аккуратно.</p>
+<span class="m-anchor" id="s4-5-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> MCP — как стандартный разъём (XLR, BNC): любое устройство с ним можно подключить к любому пульту. Но разъём не гарантирует, что по нему придёт нормальный сигнал: уровень всё равно проверяют на входе.</p>
+<span class="m-anchor" id="s4-5-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Напиши для инструмента <code>read_file</code> (читает один <code>.md</code> из базы по имени) поле <code>description</code> и <code>inputSchema</code>, а также проверку, которая не даёт выйти за пределы базы через имя вида <code>../secret.txt</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from pathlib import Path
+
+READ_FILE = {
+    &quot;name&quot;: &quot;read_file&quot;,
+    &quot;description&quot;: &quot;Читает один .md файл из базы документации по его имени. Только чтение. &quot;
+                   &quot;Если файла нет — возвращает ошибку &#x27;нет файла&#x27;, а не пустой текст.&quot;,
+    &quot;inputSchema&quot;: {&quot;type&quot;: &quot;object&quot;,
+                    &quot;properties&quot;: {&quot;name&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;pattern&quot;: r&quot;^[\w.-]+\.md$&quot;}},
+                    &quot;required&quot;: [&quot;name&quot;], &quot;additionalProperties&quot;: False},
+}
+
+def safe_path(base: Path, name: str) -&gt; Path | None:
+    p = (base / name).resolve()
+    if p.parent != base.resolve() or p.suffix != &quot;.md&quot;:
+        return None
+    return p
+
+base = Path(&quot;docs&quot;); base.mkdir(exist_ok=True)
+for n in [&quot;re_kamera.md&quot;, &quot;../secret.txt&quot;, &quot;../docs/re_kamera.md&quot;, &quot;sub/x.md&quot;]:
+    print(n.ljust(22), &quot;ok&quot; if safe_path(base, n) else &quot;отказ&quot;)
+# ожидаем: ../secret.txt          отказ</code></pre>
+<p><code>resolve()</code> превращает путь в абсолютный и раскрывает <code>..</code>; сравнение с папкой базы ловит выход наружу. <code>pattern</code> в схеме — первая линия обороны (модель увидит ограничение), <code>safe_path</code> в коде — настоящая. Заметь: <code>../docs/re_kamera.md</code> указывает внутрь базы и честно пропускается, а <code>sub/x.md</code> отклоняется — базу мы считаем плоской.</p>
+</details>
+<span class="m-anchor" id="s4-5-novoe-znanie-proverka"></span>
+<h4 id="ch-04-новое-знание-проверка-mcp-сервера-настоящим-клиентом-в">Новое знание: проверка MCP-сервера настоящим клиентом в одном процессе, ошибки инструмента и подсказки о побочных эффектах</h4>
+<p>Доработка выше показала контракт инструмента вручную и <code>list_tools()</code> у сервера. Но <code>list_tools()</code> на объекте сервера — это вызов <strong>изнутри</strong>: он не проверяет, что увидит <strong>клиент</strong> (программа, которая подключает модель). В пакете <code>mcp</code> 2.x есть высокоуровневый <code>Client</code>, которому в тестах можно передать сам объект <code>MCPServer</code> — тогда клиент и сервер общаются в одном процессе, без сети и без запуска подпроцесса. Это ровно то, что нужно для автотеста инструмента (02, 2.6). Код ниже проверен на <code>mcp</code> 2.3.0; в версии 1.x этого класса в таком виде нет, там тесты обычно строят через сессию клиента и транспорт в памяти — смотри документацию своей версии.</p>
+<pre><code class="lang-python">import asyncio
+from mcp import Client
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+
+server = MCPServer(&quot;kontur&quot;)
+DOCS = {&quot;re_kamera.md&quot;: &quot;Аккумулятор камеры держит 90 минут.&quot;}
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+def search_docs(query: str, top_k: int = 3) -&gt; list[str]:
+    &quot;&quot;&quot;Ищет фрагменты в локальной базе. Только чтение. Пустой список — ответа нет.&quot;&quot;&quot;
+    if len(query.strip()) &lt; 2:
+        raise ToolError(&quot;query: нужна строка от 2 символов&quot;)
+    words = set(query.lower().split())
+    return [n for n, t in DOCS.items() if words &amp; set(t.lower().strip(&quot;.&quot;).split())][:top_k]
+
+async def main():
+    async with Client(server) as client:
+        tool = (await client.list_tools()).tools[0]
+        print(tool.name, tool.annotations.read_only_hint, tool.output_schema[&quot;required&quot;])
+
+        ok = await client.call_tool(&quot;search_docs&quot;, {&quot;query&quot;: &quot;аккумулятор&quot;})
+        print(ok.is_error, ok.structured_content)
+
+        empty = await client.call_tool(&quot;search_docs&quot;, {&quot;query&quot;: &quot;гарантия&quot;})
+        print(empty.is_error, empty.structured_content)
+
+        short = await client.call_tool(&quot;search_docs&quot;, {&quot;query&quot;: &quot;x&quot;})
+        print(short.is_error, short.content[0].text)
+
+        wrong = await client.call_tool(&quot;search_docs&quot;, {&quot;query&quot;: &quot;камеры&quot;, &quot;top_k&quot;: &quot;много&quot;})
+        print(wrong.is_error, &quot;top_k&quot; in wrong.content[0].text)
+
+        missing = await client.call_tool(&quot;delete_docs&quot;, {})
+        print(missing.is_error, missing.content[0].text)
+
+asyncio.run(main())
+# ожидаем: search_docs True [&#x27;result&#x27;]
+# ожидаем: False {&#x27;result&#x27;: [&#x27;re_kamera.md&#x27;]}
+# ожидаем: False {&#x27;result&#x27;: []}
+# ожидаем: True Error executing tool search_docs: query: нужна строка от 2 символов
+# ожидаем: True True
+# ожидаем: True Unknown tool: delete_docs</code></pre>
+<p><strong>Что здесь видно изнутри.</strong></p>
+<ul>
+<li><strong>Все неудачи пришли как результат с <code>is_error=True</code>, а не как исключение у клиента.</strong> Это и есть «ошибка инструмента — результат, а не падение» из доработки, но теперь сделанное за тебя SDK. <code>ToolError</code> — способ сказать модели <strong>понятную</strong> причину; любое другое исключение тоже превратится в <code>is_error</code>, но с текстом, который ты не контролируешь.</li>
+<li><strong>Неверный тип аргумента отсеял SDK</strong> — по подписи <code>top_k: int</code> он строит модель Pydantic и проверяет вход до вызова функции (тот же механизм, что в 2.2 файла 02). Но правило «минимум два символа» знает только твой код — схема из подписи его не содержит. Хочешь, чтобы модель видела ограничение заранее, — пиши его в схему (например, через <code>Annotated[str, Field(min_length=2)]</code>) <strong>и</strong> оставляй проверку в коде.</li>
+<li><strong>Возврат функции завёрнут в <code>{&quot;result&quot;: ...}</code></strong> и описан в <code>output_schema</code>: клиент получает и текстовую форму (<code>content</code>), и структурную (<code>structured_content</code>). Пустой список — <code>{&#x27;result&#x27;: []}</code>, честное «ничего нет».</li>
+<li><strong>Сервер пишет в журнал (stderr) предупреждения</strong> вида <code>Tool &#x27;search_docs&#x27; failed: ...</code> — их стоит собирать: это след неудачных вызовов со стороны модели.</li>
+<li><strong><code>ToolAnnotations</code> — подсказки, а не права.</strong> <code>readOnlyHint=True</code> говорит клиенту «инструмент ничего не меняет», и клиент может, например, не спрашивать подтверждения у человека. Но это <strong>заявление сервера</strong>: клиент не обязан ему доверять, а сервер не становится безопасным оттого, что так написал. Права, как и раньше, — в коде инструмента.</li>
+</ul>
+<span class="m-anchor" id="s4-5-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Проверять инструмент только вызовом функции напрямую (<code>search_docs(&quot;x&quot;)</code>). Так не видно ни схемы, которую получит модель, ни того, как ошибка превратится в ответ клиенту.</li>
+<li>Бросать из инструмента голое <code>Exception(&quot;oops&quot;)</code> — модель получит малопонятный текст и, скорее всего, повторит тот же вызов.</li>
+<li>Ставить <code>readOnlyHint=True</code> инструменту, который пишет файлы «чуть-чуть» (кэш, журнал на диске) — подсказка соврёт, и клиент может снять подтверждение там, где оно было нужно.</li>
+<li>Инструмент, который возвращает огромный результат (весь файл, тысячи строк). Это токены на каждом вызове; ограничивай размер (<code>top_k</code>, обрезка) в коде инструмента.</li>
+</ol>
+<span class="m-anchor" id="s4-5-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Клиентский тест — проверка <strong>контракта</strong> с той стороны, где его видит модель. Набор вызовов «хороший, пустой, короткий, неверный тип, несуществующий инструмент» — это <strong>цели, которые можно провалить</strong> для инструмента: каждая даёт либо <code>is_error=False</code>, либо понятную ошибку. <code>ToolAnnotations</code> — часть <strong>схемы</strong> доверия: где нужен человек, а где нет.</p>
+<span class="m-anchor" id="s4-5-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Проверить инструмент через <code>Client(server)</code> — это как проверить прибор не мультиметром на плате, а через настоящий кабель и настоящий пульт: только так видно, что пульт получает и как показывает ошибку. Наклейка «только чтение» на приборе — как надпись «не под напряжением» на щитке: полезна, но перед работой всё равно проверяют индикатором.</p>
+<span class="m-anchor" id="s4-5-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь на тот же сервер инструмент <code>read_doc(name: str) -&gt; str</code>, который возвращает текст документа из <code>DOCS</code>, а на неизвестное имя бросает <code>ToolError(&quot;нет файла: &lt;имя&gt;&quot;)</code>. Напиши асинхронный тест через <code>Client(server)</code>: известное имя возвращает текст, неизвестное — <code>is_error=True</code> с текстом про отсутствие файла, а <code>read_doc</code> помечен <code>readOnlyHint=True</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import asyncio
+from mcp import Client
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+
+server = MCPServer(&quot;kontur&quot;)
+DOCS = {&quot;re_kamera.md&quot;: &quot;Аккумулятор камеры держит 90 минут.&quot;}
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True))
+def read_doc(name: str) -&gt; str:
+    &quot;&quot;&quot;Возвращает текст документа базы по имени. Только чтение.&quot;&quot;&quot;
+    if name not in DOCS:
+        raise ToolError(f&quot;нет файла: {name}&quot;)
+    return DOCS[name]
+
+async def test_read_doc():
+    async with Client(server) as c:
+        tools = {t.name: t for t in (await c.list_tools()).tools}
+        assert tools[&quot;read_doc&quot;].annotations.read_only_hint is True
+        ok = await c.call_tool(&quot;read_doc&quot;, {&quot;name&quot;: &quot;re_kamera.md&quot;})
+        assert not ok.is_error and ok.content[0].text == DOCS[&quot;re_kamera.md&quot;]
+        bad = await c.call_tool(&quot;read_doc&quot;, {&quot;name&quot;: &quot;../secret.txt&quot;})
+        assert bad.is_error and &quot;нет файла: ../secret.txt&quot; in bad.content[0].text
+    return &quot;read_doc: все проверки прошли&quot;
+
+print(asyncio.run(test_read_doc()))
+# ожидаем: read_doc: все проверки прошли</code></pre>
+<p>Проверка по словарю <code>DOCS</code> здесь заменяет <code>safe_path</code> из доработки: имя ищется среди известных, а не собирается в путь — выйти за пределы базы просто нечем. В <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a> такую функцию запускают либо обёрткой <code>asyncio.run(...)</code> в обычном тесте, либо через плагин для асинхронных тестов (<code>pytest-asyncio</code> или <code>anyio</code>), если он уже есть в проекте.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f04-kontrolnaya-tochka"></span>
+<h3 id="ch-04-контрольная-точка-ступени-6">Контрольная точка Ступени 6</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f04-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f04-kontrolnaya-tochka-dorabotka-kak-ubeditsya">Доработка: как убедиться, что схема действительно управляет, а не «вроде работает»</a></li>
+</ul>
+</div>
+<p>Готово, когда:</p>
+<ul>
+<li>Есть один граф (или эквивалентный ручной цикл) на том же корпусе документов.</li>
+<li>Есть ветка «источник найден» и ветка «не найден».</li>
+<li>Остановка после нескольких неудачных шагов.</li>
+<li>Журнал шага существует.</li>
+<li>Три проверки со Ступени 5 не молчат.</li>
+</ul>
+<p><strong>Не делать:</strong> строить четыре агента «для вида».</p>
+<span class="m-anchor" id="f04-kontrolnaya-tochka-dorabotka-kak-ubeditsya"></span>
+<h4 id="ch-04-доработка-как-убедиться-что-схема-действительно-управл">Доработка: как убедиться, что схема действительно управляет, а не «вроде работает»</h4>
+<p>Требования контрольной точки легко отметить галочками, глядя на код. Надёжнее проверить их <strong>прогонами</strong>, с заглушками вместо модели. Ниже — набор из пяти сценариев: каждый проверяет одно требование по журналу, а не по красоте ответа. Граф здесь — маленький ручной цикл (как в 4.2), чтобы пример был самодостаточным; для LangGraph-версии меняется только функция <code>run</code>.</p>
+<pre><code class="lang-python">def run(query: str, search, generate, max_steps: int = 3) -&gt; dict:
+    log, q = [], query
+    for step in range(1, max_steps + 1):
+        found = search(q)
+        log.append({&quot;step&quot;: step, &quot;node&quot;: &quot;search&quot;, &quot;found&quot;: len(found)})
+        if found:
+            try:
+                ans = generate(q, found)
+            except ValueError:
+                log.append({&quot;step&quot;: step, &quot;node&quot;: &quot;generate&quot;, &quot;outcome&quot;: &quot;broken&quot;})
+                q = q + &quot; ?&quot;                      # заглушка «переформулировки»
+                continue
+            log.append({&quot;step&quot;: step, &quot;node&quot;: &quot;generate&quot;, &quot;outcome&quot;: &quot;ok&quot;})
+            return {&quot;answer&quot;: ans, &quot;reason&quot;: &quot;answered&quot;, &quot;log&quot;: log}
+        log.append({&quot;step&quot;: step, &quot;node&quot;: &quot;refuse&quot;})
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;reason&quot;: &quot;not_found&quot;, &quot;log&quot;: log}
+    log.append({&quot;step&quot;: max_steps, &quot;node&quot;: &quot;ceiling&quot;})
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;reason&quot;: &quot;ceiling&quot;, &quot;log&quot;: log}
+
+def broken_model(q, found):
+    raise ValueError(&quot;битый ответ&quot;)
+
+scenarios = {
+    &quot;источник найден&quot;:      (lambda q: [&quot;a.md&quot;], lambda q, f: &quot;ответ&quot;, &quot;answered&quot;),
+    &quot;источник не найден&quot;:   (lambda q: [],       lambda q, f: &quot;ответ&quot;, &quot;not_found&quot;),
+    &quot;модель всегда битая&quot;:  (lambda q: [&quot;a.md&quot;], broken_model,         &quot;ceiling&quot;),
+}
+for name, (s, g, expected) in scenarios.items():
+    r = run(&quot;вопрос&quot;, s, g)
+    nodes = [e[&quot;node&quot;] for e in r[&quot;log&quot;]]
+    ok = r[&quot;reason&quot;] == expected
+    if expected == &quot;not_found&quot;:
+        ok = ok and &quot;generate&quot; not in nodes       # модель не вызывалась
+    if expected == &quot;ceiling&quot;:
+        ok = ok and nodes.count(&quot;search&quot;) == 3    # ровно потолок, не больше
+    print(f&quot;{&#x27;OK &#x27; if ok else &#x27;FAIL&#x27;} {name:22} {r[&#x27;reason&#x27;]:10} {nodes}&quot;)
+# ожидаем: OK  источник найден        answered   [&#x27;search&#x27;, &#x27;generate&#x27;]
+# ожидаем: OK  источник не найден     not_found  [&#x27;search&#x27;, &#x27;refuse&#x27;]
+# ожидаем: OK  модель всегда битая    ceiling</code></pre>
+<p>Соответствие требованиям контрольной точки:</p>
+<div class="md-table"><table><thead><tr><th>Требование</th><th>Сценарий</th><th>Что проверяем по журналу</th></tr></thead><tbody><tr><td>ветка «источник найден»</td><td>«источник найден»</td><td>есть <code>generate</code> с <code>ok</code></td></tr><tr><td>ветка «не найден»</td><td>«источник не найден»</td><td><strong>нет</strong> <code>generate</code> вообще</td></tr><tr><td>остановка после неудач</td><td>«модель всегда битая»</td><td><code>search</code> ровно <code>max_steps</code> раз, потом <code>ceiling</code></td></tr><tr><td>журнал существует</td><td>все</td><td>у каждой записи есть <code>step</code> и <code>node</code></td></tr><tr><td>три проверки Ступени 5 не молчат</td><td>перенеси эти сценарии в pytest (файл 02, 2.6)</td><td>тесты падают, если сломать отказ</td></tr></tbody></table></div>
+<p><strong>Последняя проверка — сломать схему нарочно.</strong> Убери в <code>run</code> строку <code>return ... &quot;not_found&quot;</code> или поменяй <code>max_steps + 1</code> на <code>max_steps + 5</code> и прогони снова. Если сценарии не покраснели — они ничего не проверяют. Если покраснели — у тебя есть схема, которая управляется, и доказательство этого.</p>
+<div class="m-index">
+<hr>
+<span class="m-anchor" id="f04-ukazatel"></span>
+<h3 id="ch-04-указатель-терминов">Указатель терминов</h3>
+<p>Термины, которые встречаются в этом файле: что это и где объясняется. ★ — главное место объяснения; ссылка с именем файла ведёт в другой файл. <a class="m-xref" href="#f04-oglavlenie">К оглавлению файла</a></p>
+<p><strong>A</strong></p>
+<ul>
+<li><strong>API</strong> <em>(ступень 4)</em> — Программный интерфейс: договор, по которому одна программа просит другую сделать работу. Для нас — адрес модели, формат запроса и ответа, коды ошибок. ★ <a class="m-xref" href="#s3-2">03 · 3.2. HTTP-запрос к API модели</a> · <a class="m-xref" href="#s3-2-chto-takoe-api">03 · 3.2 › Что такое API в этом контексте</a></li>
+<li><strong>async / await</strong> <em>(ступень 3)</em> — Асинхронность: пока один вызов ждёт сеть, программа занимается другими. <code>await</code> — «здесь можно подождать, не блокируя остальных». ★ <a class="m-xref" href="#s2-9">02 · 2.9. async/await на уровне понимания</a> · <a class="m-xref" href="#s2-9-shag-2-glavnaya">02 · 2.9 › Шаг 2. Главная опасность</a> · <a class="m-xref" href="#s5-6-novoe-znanie-zhiznennyy">05 · 5.6 › Новое знание: жизненный цикл сервиса, def п…</a></li>
+</ul>
+<p><strong>B</strong></p>
+<ul>
+<li><strong>break и continue</strong> <em>(ступень 1)</em> — <code>break</code> — выйти из ближайшего цикла сразу, <code>continue</code> — перейти к следующему кругу. <code>break</code> выходит только из одного уровня вложенности. ★ <a class="m-xref" href="#s1-2-break">01 · 1.2 › Новое знание: break, continue и pass</a> · <a class="m-xref" href="#s1-2-glubzhe-chtenie-do-metki">01 · 1.2 › Глубже: чтение потока до метки</a> · <a class="m-xref" href="#s1-2-metka-1-karkas">01 · 1.2 › 1. Каркас while True + break по метке</a> · <a class="m-xref" href="#s1-2-glubzhe-else-u">01 · 1.2 › Глубже: else у for/while</a></li>
+</ul>
+<p><strong>D</strong></p>
+<ul>
+<li><strong>@dataclass</strong> <em>(ступень 1)</em> — Декоратор, который сам пишет <code>__init__</code>, <code>__repr__</code> и <code>__eq__</code> по списку полей. <code>frozen=True</code> делает объект неизменяемым. ★ <a class="m-xref" href="#s1-8-glubzhe-dataclass-property">01 · 1.8 › Глубже: @dataclass, @property, @classmethod…</a> · <a class="m-xref" href="#s1-4-zapis-8-vybor">01 · 1.4 › 8. Что выбрать: кортеж, NamedTuple, datacla…</a> · <a class="m-xref" href="#s1-8-shag-1-chto">01 · 1.8 › Глубже: @dataclass, @property… › Шаг 1. Что пишет за т…</a></li>
+</ul>
+<p><strong>J</strong></p>
+<ul>
+<li><strong>JSON</strong> <em>(ступень 1)</em> — Текстовый формат данных: объекты <code>{}</code>, массивы <code>[]</code>, строки, числа, <code>true/false/null</code>. <code>json.loads</code> — из строки в Python, <code>json.dumps</code> — обратно. ★ <a class="m-xref" href="#s1-6">01 · 1.6. Файлы и JSON</a> · <a class="m-xref" href="#s1-6-json">01 · 1.6 › JSON</a> · <a class="m-xref" href="#s1-6-dorabotka-fayl-kotorogo">01 · 1.6 › Доработка: файл, которого нет, пустой файл…</a> · <a class="m-xref" href="#s1-6-glubzhe-json-granica">01 · 1.6 › Глубже: JSON как граница доверия</a></li>
+<li><strong>JSON Lines (.jsonl)</strong> <em>(ступень 1)</em> — Один JSON-объект на строку. Дописывается без перечитывания всего файла и переживает обрыв: битой будет только последняя строка. ★ <a class="m-xref" href="#s1-6-glubzhe-with-open">01 · 1.6 › Глубже: with open, режимы записи, построчно…</a> · <a class="m-xref" href="#s1-6-zakreplenie-priemka-pachki">01 · 1.6 › Закрепление: приёмка пачки ответов из JSON…</a> · <a class="m-xref" href="#s2-5-dorabotka-sled-kotoryy">02 · 2.5 › Доработка: след, который можно разобрать пр…</a> · <a class="m-xref" href="#s4-4-novoe-znanie-zhurnal">4.4 › Новое знание: журнал снаружи узлов, файл JS…</a></li>
+</ul>
+<p><strong>L</strong></p>
+<ul>
+<li><strong>LangGraph</strong> <em>(ступень 6)</em> — Библиотека графа состояний: узлы, рёбра, условные переходы, общий State, <code>recursion_limit</code>, чекпоинтер и паузы для человека. ★ <a class="m-xref" href="#s4-3">4.3. LangGraph</a></li>
+</ul>
+<p><strong>M</strong></p>
+<ul>
+<li><strong>MCP</strong> <em>(ступень 6)</em> — Model Context Protocol: стандарт, по которому модель видит инструменты (имя, описание, схема аргументов) и вызывает их у внешнего сервера. ★ <a class="m-xref" href="#s4-5">4.5. MCP (кратко)</a> · <a class="m-xref" href="#s2-9-kak-eto-svyazano">02 · 2.9 › Как это связано с FastAPI и MCP</a> · <a class="m-xref" href="#s4-5-novoe-znanie-proverka">4.5 › Новое знание: проверка MCP-сервера настоящи…</a> · <a class="m-xref" href="#s2-1-shag-5-kak">02 · 2.1 › Глубже: типы для функций и гр… › Шаг 5. Как подпись пр…</a></li>
+</ul>
+<p><strong>R</strong></p>
+<ul>
+<li><strong>recursion\_limit</strong> <em>(ступень 6)</em> — Потолок LangGraph на число шагов графа за один прогон (по умолчанию 25); превышение — <code>GraphRecursionError</code>. ★ <a class="m-xref" href="#s4-3-dorabotka-zapuskaemyy-graf">4.3 › Доработка: запускаемый граф с циклом, редью…</a> · <a class="m-xref" href="#s4-3-novoe-znanie-chekpointer">4.3 › Новое знание: чекпоинтер, пауза для человек…</a></li>
+</ul>
+<p><strong>T</strong></p>
+<ul>
+<li><strong>TypedDict</strong> <em>(ступень 6)</em> — Описание формы словаря: какие ключи и какого типа. В LangGraph им описывают состояние. ★ <a class="m-xref" href="#s4-1-chto-takoe-sostoyanie">4.1 › Что такое состояние</a></li>
+</ul>
+<p><strong>А</strong></p>
+<ul>
+<li><strong>Агент</strong> — Программа, которая в цикле решает, какой шаг сделать дальше (часто с помощью языковой модели), и вызывает инструменты. Для оркестратора агент — узел схемы со своим контрактом и потолком. ★ <a class="m-xref" href="#f00-chto-orkestrator">00 · Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-4-glubzhe-vlozhennye-struktury">01 · 1.4 › Глубже: вложенные структуры как состояние а…</a> · <a class="m-xref" href="#s4-1">4.1. Состояние агента</a> · <a class="m-xref" href="#s5-1-chto-takoe-byudzhet">05 · 5.1 › Что такое бюджет в системе агентов</a></li>
+<li><strong>Атомарная запись</strong> <em>(ступень 3)</em> — Сначала пишем во временный файл рядом, потом <code>os.replace(tmp, path)</code>: файл либо старый, либо новый целиком, и обрыв его не испортит. ★ <a class="m-xref" href="#s2-8-shag-4-atomarnaya">02 · 2.8 › Шаг 4. Атомарная запись как менеджер</a></li>
+</ul>
+<p><strong>В</strong></p>
+<ul>
+<li><strong>Версия формата и миграция</strong> <em>(ступень 6)</em> — Номер формата в сохранённом состоянии (<code>&quot;version&quot;: 2</code>) и перевод старых версий при загрузке — чтобы новый код читал старые файлы. ★ <a class="m-xref" href="#s4-1-novoe-znanie-sohranenie">4.1 › Новое знание: сохранение состояния, которое…</a></li>
+</ul>
+<p><strong>Д</strong></p>
+<ul>
+<li><strong>Декоратор</strong> <em>(ступень 3)</em> — Функция, которая оборачивает другую: <code>@retry(3)</code> над <code>def f</code> равно <code>f = retry(3)(f)</code>. Так добавляют повтор, журнал, кэш, не трогая тело функции. ★ <a class="m-xref" href="#s2-4">02 · 2.4. Декораторы (на уровне чтения и простог…</a> · <a class="m-xref" href="#s2-4-glubzhe-dekorator-iznutri">02 · 2.4 › Глубже: декоратор изнутри</a> · <a class="m-xref" href="#s2-4-novoe-znanie-dekorator">02 · 2.4 › Новое знание: декоратор со своим состоянием…</a> · <a class="m-xref" href="#s2-4-shag-4-poryadok">02 · 2.4 › Глубже: декоратор изнутри › Шаг 4. Порядок нескол…</a></li>
+</ul>
+<p><strong>Ж</strong></p>
+<ul>
+<li><strong>Журнал шага</strong> <em>(ступень 6)</em> — Строка следа на каждый шаг: узел, вход, выход, время, причина перехода. По нему сравнивают «дороги» двух прогонов. ★ <a class="m-xref" href="#s4-4">4.4. Журнал шага</a></li>
+</ul>
+<p><strong>З</strong></p>
+<ul>
+<li><strong>Заглушка (fake)</strong> <em>(ступень 3)</em> — Поддельная замена модели или сети в тестах: возвращает заранее заданные ответы. Тест идёт без сети, денег и случайности. ★ <a class="m-xref" href="#s2-6-glubzhe-fikstury-tmp">02 · 2.6 › Глубже: фикстуры, tmp_path, pytest.raises и…</a> · <a class="m-xref" href="#f03-kontrolnaya-tochka-dorabotka-polnyy-kontur">03 · Контрольная точка Ступе… › Доработка: полный контур Ступени 4 на заглу…</a> · <a class="m-xref" href="#f06-minimalnyy-rabochiy-dorabotka-tot-zhe">06 · Минимальный рабочий при… › Доработка: тот же скелет целиком и запускае…</a> · <a class="m-xref" href="#f06-minimalnyy-rabochiy-novoe-znanie-iz">06 · Минимальный рабочий при… › Новое знание: из одного файла</a></li>
+</ul>
+<p><strong>И</strong></p>
+<ul>
+<li><strong>Инструмент (tool)</strong> <em>(ступень 6)</em> — Функция, которую модель может вызвать через MCP или tool calling. Описание и схема аргументов — контракт, который видит модель; проверки остаются в коде. ★ <a class="m-xref" href="#s4-5-dorabotka-kontrakt">4.5 › Доработка: контракт инструмента</a> · <a class="m-xref" href="#s1-3-glubzhe-tablitsa">01 · 1.3 › Глубже: таблица диспетчеризации</a> · <a class="m-xref" href="#s1-3-10-tablitsa-kak">01 · 1.3 › 10. Таблица как данные: перечень инструмент…</a> · <a class="m-xref" href="#s1-4-8-graphlib-topologicalsorter">01 · 1.4 › 8. graphlib.TopologicalSorter: готовый инст…</a></li>
+<li><strong>Исключение</strong> <em>(ступень 1)</em> — Сигнал «дальше так нельзя»: прерывает выполнение и летит вверх по стеку вызовов, пока его не поймают. Непойманное печатает traceback. ★ <a class="m-xref" href="#s1-7">01 · 1.7. Исключения</a> · <a class="m-xref" href="#f00-put-isklyucheniya">00 · Учебный путь по Адонину › Шаг 9. Ошибки и исключения (гл. 12)</a> · <a class="m-xref" href="#s1-3-glubzhe-tablitsa">01 · 1.3 › Глубже: таблица диспетчеризации</a> · <a class="m-xref" href="#s1-3-6-granitsa-isklyucheniy">01 · 1.3 › 6. Граница исключений вокруг обработчика</a></li>
+</ul>
+<p><strong>К</strong></p>
+<ul>
+<li><strong>Класс и объект</strong> <em>(ступень 1)</em> — Класс — чертёж, объект (экземпляр) — изделие по нему. <code>self</code> — ссылка на конкретный экземпляр, <code>__init__</code> заполняет его поля. ★ <a class="m-xref" href="#s1-8-dorabotka-klass-kotoryy">01 · 1.8 › Доработка: класс, который сам держит свой п…</a> · <a class="m-xref" href="#f00-put-oop">00 · Учебный путь по Адонину › Шаг 10. Классы и объекты (гл. 13–16)</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti-5">01 · 1.3 › 5. Где живут имена из for, while, включений…</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody">01 · 1.8 › Глубже: специальные методы</a></li>
+<li><strong>Контракт</strong> — Договор функции или инструмента: что принимает, что возвращает, когда отказывает и чего не имеет права менять. В коде — аннотации типов, Pydantic, явный return и docstring. ★ <a class="m-xref" href="#f00-chto-orkestrator-3-kontrakt-svyazi">00 · Что оркестратор делает… › 3. Контракт связи</a> · <a class="m-xref" href="#s1-2-nepodv-8-settle">01 · 1.2 › 8. settle: правила до неподвижной точки</a> · <a class="m-xref" href="#s1-3-pochemu-funktsii">01 · 1.3 › Почему функции</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a></li>
+<li><strong>Контур</strong> — Вся цепочка от вопроса до ответа: вход → поиск → вызов модели → проверка → ответ или отказ, с потолками и следом. ★ <a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-shest">00 · Что оркестратор делает… › Новое знание: шесть умений как исполняемая…</a> · <a class="m-xref" href="#f00-pravila-raboty-dorabotka-kak-vesti">00 · Правила работы с этой м… › Доработка: как вести свой контур, чтобы пра…</a> · <a class="m-xref" href="#s1-9-zakreplenie-predvyezdnaya">01 · 1.9 › Закрепление: предвыездная проверка комплекта</a> · <a class="m-xref" href="#s3-5-glubzhe-vremya-v">03 · 3.5 › Глубже: время в контуре</a></li>
+</ul>
+<p><strong>О</strong></p>
+<ul>
+<li><strong>Оркестратор</strong> — Человек, который не пишет «умного агента», а управляет системой из шагов: ставит проверяемую цель, рисует схему, задаёт контракты, читает след и ставит потолки. ★ <a class="m-xref" href="#f00-chto-orkestrator">00 · Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-1-svyaz-s-umeniyami">01 · 1.1 › Связь с умениями оркестратора</a> · <a class="m-xref" href="#s1-1-input">01 · 1.1 › Новое знание: input()</a> · <a class="m-xref" href="#s1-2-6-svyaz-s">01 · 1.2 › 6. Связь с умениями оркестратора</a></li>
+<li><strong>Отказ</strong> <em>(ступень 4)</em> — Честный ответ системы «не могу / не знаю» с причиной вместо выдумки. Отказ — запланированная ветка схемы, а не авария. ★ <a class="m-xref" href="#s3-4">03 · 3.4. Полный отказ, если источника нет</a> · <a class="m-xref" href="#s1-2-4-neizvestnaya-para">01 · 1.2 › 4. Неизвестная пара (state, event)</a> · <a class="m-xref" href="#s1-3-4-svoy-potolok">01 · 1.3 › 4. Свой потолок глубины: отказ с понятным т…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a></li>
+</ul>
+<p><strong>П</strong></p>
+<ul>
+<li><strong>Пакет</strong> <em>(ступень 1)</em> — Папка модулей (обычно с <code>__init__.py</code>). Запускают как <code>python -m пакет.модуль</code>, чтобы импорты работали от корня проекта. ★ <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#f00-put-moduli">00 · Учебный путь по Адонину › Шаг 11. Модули и пакеты (гл. 17)</a></li>
+<li><strong>Параметр и аргумент</strong> <em>(ступень 1)</em> — Параметр — имя в определении <code>def f(x)</code>, аргумент — значение при вызове <code>f(5)</code>. Аргументы бывают позиционные и именованные (<code>f(x=5)</code>). ★ <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">01 · 1.3 › Глубже: функции как значения, аргументы по…</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-2-vidy-parametrov">01 · 1.3 › 2. Виды параметров: позиционные /, обычные,…</a> · <a class="m-xref" href="#s1-3-glubzhe-chistaya-1">01 · 1.3 › 1. Чистая функция: одни и те же аргументы</a></li>
+<li><strong>Пауза для человека (interrupt)</strong> <em>(ступень 6)</em> — Граф останавливается перед узлом и ждёт решения человека; продолжение — с тем же <code>thread_id</code> через <code>Command(resume=...)</code>. ★ <a class="m-xref" href="#s4-3-novoe-znanie-chekpointer">4.3 › Новое знание: чекпоинтер, пауза для человек…</a></li>
+<li><strong>Побочный эффект</strong> <em>(ступень 1)</em> — Действие функции помимо возврата значения: правка аргумента, <code>print</code>, файл, сеть, часы, <code>random</code>, env, глобальный журнал. Скрытый эффект ломает тест и след; явный — параметр или поле возврата. ★ <a class="m-xref" href="#s1-3-glubzhe-chistaya-2">01 · 1.3 › 2. Каталог побочных эффектов: что ломает те…</a> · <a class="m-xref" href="#s1-3-glubzhe-chistaya-funktsiya">01 · 1.3 › Глубже: чистая функция и побочный эффект</a> · <a class="m-xref" href="#s1-9-glubzhe-modul-odin-3">01 · 1.9 › 3. Цена импорта: побочные эффекты, медленны…</a> · <a class="m-xref" href="#s4-5-novoe-znanie-proverka">4.5 › Новое знание: проверка MCP-сервера настоящи…</a></li>
+<li><strong>Потолок</strong> — Жёсткий лимит на шаги, деньги, токены, время или повторы. Проверяется до шага; без потолка масштаб превращается в счёт. ★ <a class="m-xref" href="#f00-chto-orkestrator-5-potolok">00 · Что оркестратор делает… › 5. Потолок</a> · <a class="m-xref" href="#s1-1-4-nan-i">01 · 1.1 › 4. nan и inf: числа, которые ломают потолок</a> · <a class="m-xref" href="#s1-1-7-vse-vmeste">01 · 1.1 › 7. Всё вместе: цикл с денежным потолком</a> · <a class="m-xref" href="#s1-1-zakreplenie-smeta-smeny">01 · 1.1 › Закрепление: смета смены</a></li>
+<li><strong>Потолок шагов (<code>max\_steps</code>)</strong> <em>(ступень 1)</em> — Жёсткий предел числа переходов автомата в одном прогоне: <code>while state != DONE and steps &lt; max_steps</code>. Отдельная причина стопа <code>max_steps</code>, не путать с <code>state_loop</code> и <code>unknown_pair</code>. ★ <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-5-potolok-shagov">01 · 1.2 › 5. Потолок шагов и защита от кружения по со…</a> · <a class="m-xref" href="#s1-4-glubzhe-ochered-i">01 · 1.4 › Глубже: очередь и стек на collections.deque</a> · <a class="m-xref" href="#s1-4-glubzhe-bisect">01 · 1.4 › Глубже: поиск делением пополам</a></li>
+<li><strong>Причина остановки (<code>stop\_reason</code>)</strong> <em>(ступень 1)</em> — Поле отчёта прогона, которое называет, почему цикл остановился: <code>done</code>, <code>max_steps</code>, <code>no_events</code>, <code>unknown_pair</code>, <code>state_loop</code>. Без него «почему встали» приходится угадывать по хвосту лога. ★ <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-2-dedlayn-v">01 · 1.2 › 2. Дедлайн в while: проверка перед шагом и…</a> · <a class="m-xref" href="#s1-2-zakreplenie-storozh-nochnogo-progona">01 · 1.2 › Закрепление: сторож ночного прогона</a> · <a class="m-xref" href="#s1-2-zakreplenie-razbor-arhiva-plenok">01 · 1.2 › Закрепление: опись архива плёнок по коробкам</a></li>
+<li><strong>Промпт</strong> <em>(ступень 4)</em> — Текст запроса к модели: инструкция, контекст, вопрос. Промпт — не контракт: модель может его нарушить, поэтому ответ проверяет код. ★ <a class="m-xref" href="#s3-4-novoe-znanie-dokument">03 · 3.4 › Новое знание: документ</a> · <a class="m-xref" href="#s1-4-glubzhe-perebor-sochetaniy">01 · 1.4 › Глубже: перебор сочетаний</a> · <a class="m-xref" href="#s1-5-escape">01 · 1.5 › Новое знание: escape-последовательности, ка…</a></li>
+</ul>
+<p><strong>Р</strong></p>
+<ul>
+<li><strong>Ребро и условный переход</strong> <em>(ступень 6)</em> — Разрешённый путь из узла в узел. Условный переход — функция, которая по состоянию выбирает следующий узел. ★ <a class="m-xref" href="#s4-3-osnovnye-ponyatiya">4.3 › Основные понятия</a></li>
+<li><strong>Редьюсер</strong> <em>(ступень 6)</em> — Правило слияния обновления с полем состояния: <code>Annotated[list, operator.add]</code> — журнал дописывается, а не затирается. ★ <a class="m-xref" href="#s4-3-dorabotka-zapuskaemyy-graf">4.3 › Доработка: запускаемый граф с циклом, редью…</a></li>
+</ul>
+<p><strong>С</strong></p>
+<ul>
+<li><strong>След</strong> — Запись пути: какой шаг сделан, с каким аргументом, в каком порядке и почему остановились. Проверяем след, а не «красоту» итога. ★ <a class="m-xref" href="#f00-chto-orkestrator-4-proverka-sleda">00 · Что оркестратор делает… › 4. Проверка следа, не вкуса</a> · <a class="m-xref" href="#s1-2-glubzhe-vremya-kak">01 · 1.2 › Глубже: время как потолок</a> · <a class="m-xref" href="#s1-2-4-metka-vremeni">01 · 1.2 › 4. Метка времени для следа: datetime с часо…</a> · <a class="m-xref" href="#s1-2-zakreplenie-smena-pod">01 · 1.2 › Закрепление: смена под одним дедлайном</a></li>
+<li><strong>Словарь (dict)</strong> <em>(ступень 1)</em> — Пары «ключ → значение»: <code>{&quot;step&quot;: 0}</code>. В методичке — главный способ хранить состояние агента. ★ <a class="m-xref" href="#s1-4-slovar-dict">01 · 1.4 › Словарь (dict)</a> · <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a></li>
+<li><strong>Состояние агента</strong> <em>(ступень 6)</em> — Словарь (или модель) со всем, что нужно следующему шагу: вопрос, найденное, счётчики, журнал. Узлы читают его и возвращают обновление. ★ <a class="m-xref" href="#s4-1">4.1. Состояние агента</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-glubzhe-nepodvizhnaya-tochka">01 · 1.2 › Глубже: while до неподвижной точки</a> · <a class="m-xref" href="#s1-4-dorabotka-ssylki-kopii">01 · 1.4 › Доработка: ссылки, копии и безопасный досту…</a></li>
+<li><strong>Список (list)</strong> <em>(ступень 1)</em> — Упорядоченная изменяемая коллекция: <code>[1, 2, 3]</code>. Доступ по индексу, <code>append</code> добавляет в конец. ★ <a class="m-xref" href="#s1-4-spisok-list">01 · 1.4 › Список (list)</a> · <a class="m-xref" href="#s1-2-glubzhe-sosedi-i-serii">01 · 1.2 › Глубже: for по соседям и сериям</a> · <a class="m-xref" href="#s1-2-sosedi-5-zip-longest">01 · 1.2 › 5. zip_longest: сверка двух списков разной…</a> · <a class="m-xref" href="#s1-2-else-3-pustoy">01 · 1.2 › 3. Пустой список и continue</a></li>
+<li><strong>Схема</strong> — Один лист связей системы: какие есть узлы, из какого в какой можно перейти, где стоп и где человек. В коде — словарь состояния с циклом и ветками или граф. ★ <a class="m-xref" href="#f00-chto-orkestrator-2-shema">00 · Что оркестратор делает… › 2. Схема</a> · <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-8-sborka">01 · 1.4 › 8. Сборка: run_shift</a> · <a class="m-xref" href="#s2-2-novoe-znanie-otvet">02 · 2.2 › Новое знание: «ответ или отказ» одной схемой</a> · <a class="m-xref" href="#s4-2-novoe-znanie-shema">4.2 › Новое знание: схема как таблица переходов</a></li>
+</ul>
+<p><strong>Т</strong></p>
+<ul>
+<li><strong>Таблица переходов</strong> <em>(ступень 1)</em> — Словарь разрешённых шагов автомата: ключ <code>(state, event)</code>, значение — новое состояние или обработчик. Нет ключа — явный отказ. Основа схемы в 04, здесь собирается руками на <code>while</code>. ★ <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s4-2-novoe-znanie-shema">4.2 › Новое знание: схема как таблица переходов</a></li>
+<li><strong>Токен</strong> <em>(ступень 7)</em> — Кусок текста, которым модель считает вход и выход; за токены платят. Правило «1 токен ≈ 4 символа» выведено для английского, для русского коэффициент измеряют на своих данных. ★ <a class="m-xref" href="#s5-2">05 · 5.2. Подсчёт токенов и стоимости</a> · <a class="m-xref" href="#s1-4-bisect-u3">01 · 1.4 › 12. Упражнения «сделай сам» › Упражнение 3. Минимал…</a></li>
+</ul>
+<p><strong>У</strong></p>
+<ul>
+<li><strong>Узел графа</strong> <em>(ступень 6)</em> — Один шаг схемы: функция, которая получает состояние и возвращает обновление — «поиск», «проверка», «ответ», «отказ». ★ <a class="m-xref" href="#s4-3-osnovnye-ponyatiya">4.3 › Основные понятия</a> · <a class="m-xref" href="#s1-4">01 · 1.4. Коллекции</a> · <a class="m-xref" href="#s1-4-glubzhe-puti-v-strukture">01 · 1.4 › Глубже: вложенная структура по путям</a> · <a class="m-xref" href="#s1-4-puti-2-razvertka">01 · 1.4 › 2. Плоская развёртка: стек в while, пустые…</a></li>
+</ul>
+<p><strong>Ф</strong></p>
+<ul>
+<li><strong>Функция</strong> <em>(ступень 1)</em> — Именованный кусок кода с входом (параметры) и выходом (<code>return</code>). Для оркестратора функция — наименьший контракт: что принимает, что возвращает, когда отказывает. ★ <a class="m-xref" href="#s1-3">01 · 1.3. Функции</a> · <a class="m-xref" href="#f00-put-funkcii">00 · Учебный путь по Адонину › Шаг 8. Функции (гл. 10–11)</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a> · <a class="m-xref" href="#s1-2-else-2-funkciya">01 · 1.2 › 2. Функция поиска без флага found</a></li>
+</ul>
+<p><strong>Ч</strong></p>
+<ul>
+<li><strong>Чекпоинтер</strong> <em>(ступень 6)</em> — Хранилище снимков состояния после каждого шага (<code>MemorySaver</code>, SQLite). Позволяет продолжить прерванный прогон по <code>thread_id</code>. ★ <a class="m-xref" href="#s4-3-novoe-znanie-chekpointer">4.3 › Новое знание: чекпоинтер, пауза для человек…</a></li>
+</ul>
+</div><nav class="m-pn" aria-label="Соседние главы"><a class="m-prev" href="#ch-03">← 03. Вызов модели и отказ (Ступень 4)</a><a class="m-totoc" href="#m-toc">↑ Содержание</a><a class="m-next" href="#ch-05">05. Надёжность, потолок и стоимость (Ступень 7) →</a></nav>

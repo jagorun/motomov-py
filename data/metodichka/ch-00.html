@@ -1,0 +1,841 @@
+<div class="m-navbox">
+<span class="m-anchor" id="f00-oglavlenie"></span>
+<p><strong>Оглавление файла</strong></p>
+<ul>
+<li><a class="m-xref" href="#f00-uchebnyy-put">Учебный путь по Адонину — порядок для новичка</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator">Что оркестратор делает руками в коде</a></li>
+<li><a class="m-xref" href="#f00-pravila-raboty">Правила работы с этой методичкой</a></li>
+<li><a class="m-xref" href="#f00-struktura-metodichki">Структура методички (файлы)</a></li>
+<li><a class="m-xref" href="#f00-ukazatel">Указатель терминов</a></li>
+</ul>
+<p>Другие файлы: <a class="m-xref" href="#ch-01">01</a> · <a class="m-xref" href="#ch-02">02</a> · <a class="m-xref" href="#ch-03">03</a> · <a class="m-xref" href="#ch-04">04</a> · <a class="m-xref" href="#ch-05">05</a> · <a class="m-xref" href="#ch-06">06</a><br>Вернуться туда, откуда перешёл по ссылке: кнопка «Назад» браузера или редактора (Alt+← в Windows/Linux, Cmd+[ на Mac). В читалке <code>metodichka-python.html</code> есть кнопка «↩ Вернуться» и поиск по ключевым словам (клавиша <code>/</code>).</p>
+</div>
+<p><strong>Дата сборки:</strong> 11 октября 2026<br><strong>Для кого:</strong> человек, который идёт от технического документа (РЭ, ТУ, ПМ) к роли оркестратора AI-систем.<br><strong>Что такое оркестратор в этой методичке:</strong> человек, который задаёт цель так, чтобы её можно было провалить; собирает схему связей; смотрит след (а не вкус); ставит потолок (шаги, деньги, повтор); улучшает систему по дыре, а не по моде.</p>
+<p>Документы — временный зал. Глаз, который видит, чего в тексте нет, переносится на любую систему агентов и знаний.</p>
+<p>Эта методичка — подробная карта Python-знаний, необходимых, чтобы пройти лестницу оркестратора своими руками. Не «выучить язык программирования», а получить мышцы контроля: контракт, отказ, след, потолок.</p>
+<hr>
+<span class="m-anchor" id="f00-uchebnyy-put"></span>
+<h3 id="ch-00-учебный-путь-по-адонину-порядок-для-новичка">Учебный путь по Адонину — порядок для новичка</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f00-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f00-put-start">Шаг 0. Старт за пять минут (Адонин, гл. 1–2)</a></li>
+<li><a class="m-xref" href="#f00-put-osnovy">Шаг 1. Объекты, числа, переменные (Адонин, гл. 3)</a></li>
+<li><a class="m-xref" href="#f00-put-vvod">Шаг 2. Ввод и вывод (гл. 4)</a></li>
+<li><a class="m-xref" href="#f00-put-logika">Шаг 3. Логика и сравнения (гл. 5)</a></li>
+<li><a class="m-xref" href="#f00-put-usloviya">Шаг 4. Условия (гл. 6)</a></li>
+<li><a class="m-xref" href="#f00-put-stroki">Шаг 5. Текст (гл. 7)</a></li>
+<li><a class="m-xref" href="#f00-put-kollekcii">Шаг 6. Коллекции (гл. 8)</a></li>
+<li><a class="m-xref" href="#f00-put-cikly">Шаг 7. Циклы (гл. 9)</a></li>
+<li><a class="m-xref" href="#f00-put-funkcii">Шаг 8. Функции (гл. 10–11)</a></li>
+<li><a class="m-xref" href="#f00-put-isklyucheniya">Шаг 9. Ошибки и исключения (гл. 12)</a></li>
+<li><a class="m-xref" href="#f00-put-oop">Шаг 10. Классы и объекты (гл. 13–16)</a></li>
+<li><a class="m-xref" href="#f00-put-moduli">Шаг 11. Модули и пакеты (гл. 17)</a></li>
+<li><a class="m-xref" href="#f00-put-dalshe">Шаг 12. Дальше по книге — что уже есть на ступенях 2–7</a></li>
+</ul>
+</div>
+<p>Этот раздел — <strong>второе оглавление</strong> методички. Темы идут в том порядке, в каком их ведёт книга А. М. Адонина «Профессия: Python-разработчик» (2025): от простого к сложному, каждое понятие — до того, как оно понадобится. У каждой темы сначала <strong>определение одной фразой</strong> (своими словами по Адонину и документации Python), потом ссылка на место в методичке и пометка:</p>
+<ul>
+<li><em>есть</em> — тема объяснена с определением и примером с выводом;</li>
+<li><em>тонко</em> — объяснение короткое, лучше прочитать вместе с карточкой «📖 Словаря терминов»;</li>
+<li><em>в «Глубже»</em> — тема разобрана только внутри углублённого раздела, читать после базы;</li>
+<li><em>пока нет</em> — отдельного места в методичке пока нет, здесь дано определение и мини-пример.</li>
+</ul>
+<p>Как читать: иди по пунктам сверху вниз, открывай ссылку, читай базовую часть раздела (до первого «Глубже»), возвращайся кнопкой «↩ Вернуться». «Глубже» — второй проход, когда база уже сидит. Это как с камерой: сначала научиться включать, ставить экспозицию и писать звук, а уже потом — цветокоррекция и тайм-лапсы.</p>
+<p><strong>Слова оркестратора, которые встретятся сразу.</strong> <em>Оркестратор</em> — человек, который собирает систему из шагов и отвечает за её предсказуемость. <em>Модель (LLM)</em> — языковая модель, которой отправляют текст и получают текст. <em>Агент</em> — программа, которая сама выбирает следующий шаг. <em>Инструмент</em> — функция, которую может вызвать агент. <em>Контракт</em> — договор функции: что принимает, что возвращает, как сообщает о неудаче. <em>Отказ</em> — честное «не знаю» вместо выдумки. <em>Потолок</em> — заранее заданный предел попыток, шагов, времени или денег. <em>След</em> — журнал шагов программы, как монтажный лист с таймкодами. <em>Узел</em> — один шаг в схеме системы.</p>
+<span class="m-anchor" id="f00-put-start"></span>
+<h4 id="ch-00-шаг-0-старт-за-пять-минут-адонин-гл-1-2">Шаг 0. Старт за пять минут (Адонин, гл. 1–2)</h4>
+<ul>
+<li><strong>Python</strong> — программа-<em>интерпретатор</em>: читает твой текст на языке Python и выполняет его строку за строкой, сверху вниз. Поставить: python.org (Windows — галочка «Add Python to PATH»), проверить в терминале <code>python3 --version</code> (в Windows <code>python --version</code>).</li>
+<li><strong>Консоль <code>&gt;&gt;&gt;</code> (REPL)</strong> — интерактивный режим: набрал <code>python3</code> без файла — появилось приглашение <code>&gt;&gt;&gt;</code>; ввёл строку — сразу видишь результат. Выход — <code>exit()</code>. Для проверки маленьких кусочков.</li>
+<li><strong>Редактор</strong> — программа для файлов <code>.py</code>: VS Code, PyCharm или простой Thonny. Любой подойдёт, важно одно: отступ — 4 пробела.</li>
+<li><strong>Программа</strong> — файл <code>.py</code> с командами. Запуск: <code>python3 hello.py</code>. Первая программа:</li>
+</ul>
+<pre><code class="lang-python">print(&quot;Привет, монтажная!&quot;)
+print(2 + 3 * 4)</code></pre>
+<p>Вывод:</p>
+<pre><code class="lang-text">Привет, монтажная!
+14</code></pre>
+<p>В консоли <code>&gt;&gt;&gt;</code> достаточно набрать <code>2 + 3 * 4</code> — результат <code>14</code> появится сам; в файле нужен <a class="m-term" href="#s1-1-print" data-t="print()"><code>print()</code></a>. Подробнее: карточка «Интерпретатор и запуск программы» в словаре и <a class="m-xref" href="#s1-9-if-name-main">01 · 1.9 › запущен или импортирован</a>.</p>
+<span class="m-anchor" id="f00-put-osnovy"></span>
+<h4 id="ch-00-шаг-1-объекты-числа-переменные-адонин-гл-3">Шаг 1. Объекты, числа, переменные (Адонин, гл. 3)</h4>
+<ul>
+<li><strong>Объект</strong> — всё, с чем работает Python: число, строка, список. У объекта есть тип (что это за вещь), значение и свои действия-методы. → <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-1-tozhdestvo">01 · 1.4 › три вопроса к объекту</a> · <em>в «Глубже»</em></li>
+<li><strong>Типы данных</strong> — вид значения, от которого зависит, что с ним можно делать: <a class="m-term" href="#s1-1-glubzhe-chisla-v" data-t="int — целое число"><code>int</code></a> целое, <a class="m-term" href="#s1-1-glubzhe-chisla-v" data-t="float — дробное число"><code>float</code></a> дробное, <code>str</code> текст, <a class="m-term" href="#s1-1-osnovnye-tipy" data-t="bool — логическое значение"><code>bool</code></a> да/нет, <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a> «значения нет». → <a class="m-xref" href="#s1-1-osnovnye-tipy">01 · 1.1 › Основные типы</a> · <a class="m-xref" href="#s1-1-kak-proverit-tip">как проверить тип</a> · <em>есть</em></li>
+<li><strong>Арифметика</strong> — операторы <code>+ - * /</code>, деление нацело <code>//</code>, остаток <code>%</code>, степень <code>**</code>; сначала <code>**</code>, потом <code>* / // %</code>, потом <code>+ -</code>, скобки меняют порядок: <code>(2 + 3) * 4</code> → <code>20</code>. → <a class="m-xref" href="#s1-1-arifmetika">01 · 1.1 › Арифметика и порядок действий</a> · <a class="m-xref" href="#s1-1-2-tri-deleniya">три деления</a> · <a class="m-xref" href="#s1-1-3-float-pochemu">почему 0.1 + 0.2 ≠ 0.3</a> · <em>есть</em></li>
+<li><strong>Комментарий</strong> — текст после <code>#</code> до конца строки; Python его пропускает, он для людей — объясняет «почему», а не «что». → <a class="m-xref" href="#s1-1-kommentarii">01 · 1.1 › Комментарии</a> · <em>есть</em></li>
+<li><strong>Переменная</strong> — имя-ярлык, привязанное к значению: <code>count = 0</code>. Знак <code>=</code> — «привяжи», а не «равно»; сравнение — <code>==</code>. → <a class="m-xref" href="#s1-1-chto-takoe-peremennaya">01 · 1.1 › Что такое переменная</a> · <em>есть</em></li>
+<li><strong>Правила имён</strong> — имя из букв, цифр и <code>_</code>, не начинается с цифры, регистр важен (<code>Count</code> ≠ <code>count</code>); нельзя брать ключевые слова (<a class="m-term" href="#s1-2-uslovnyy-operator-if" data-t="if / elif / else"><code>if</code></a>, <code>for</code>, <code>class</code>…); принято писать <code>snake_case</code>: <code>max_attempts</code>. → <a class="m-xref" href="#s1-1-pravila-imen">01 · 1.1 › Правила имён</a> · <em>есть</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-vvod"></span>
+<h4 id="ch-00-шаг-2-ввод-и-вывод-гл-4">Шаг 2. Ввод и вывод (гл. 4)</h4>
+<ul>
+<li><strong>print()</strong> — показывает значения на экране; между ними ставит пробел (<code>sep=</code>), в конце — перевод строки (<code>end=</code>): <a class="m-term" href="#s1-1-print" data-t="print()"><code>print(&quot;a&quot;, &quot;b&quot;, sep=&quot;|&quot;)</code></a> → <code>a|b</code>. → <a class="m-xref" href="#s1-1-print">01 · 1.1 › print(): sep, end, file, flush</a> · <a class="m-xref" href="#s1-3-glubzhe-return-protiv">01 · 1.3 › return против print</a> · <em>есть</em></li>
+<li><strong>input()</strong> — останавливает программу и ждёт, пока человек введёт строку; возвращает <strong>всегда строку</strong>, число получают через <a class="m-term" href="#s1-1-glubzhe-chisla-v" data-t="int — целое число"><code>int(...)</code></a>. → <a class="m-xref" href="#s1-1-input">01 · 1.1 › input(): подсказка, разбор, потолок попыток</a> · <a class="m-xref" href="#s1-1-oshibka-2-input">01 · 1.1 › ловушка input()</a> · <em>есть</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-logika"></span>
+<h4 id="ch-00-шаг-3-логика-и-сравнения-гл-5">Шаг 3. Логика и сравнения (гл. 5)</h4>
+<ul>
+<li><strong>bool</strong> — тип с двумя значениями <code>True</code> и <code>False</code>; пустые <code>0</code>, <code>&quot;&quot;</code>, <code>[]</code>, <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a> для <a class="m-term" href="#s1-2-uslovnyy-operator-if" data-t="if / elif / else"><code>if</code></a> считаются ложью. → <a class="m-xref" href="#s1-1-dorabotka-pustye-znacheniya">01 · 1.1 › «пустые» значения</a> · <em>есть</em></li>
+<li><strong>Операторы сравнения</strong> — <code>==</code> равно, <code>!=</code> не равно, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>; результат — <code>True</code> или <code>False</code>; можно цепочкой: <code>0 &lt;= x &lt; 10</code>. → <a class="m-xref" href="#s1-2-glubzhe-logika-5">01 · 1.2 › цепочки сравнений</a> · <em>в «Глубже»</em></li>
+<li><strong>and / or / not</strong> — <code>and</code> — «оба верны», <code>or</code> — «хотя бы одно», <code>not</code> — «наоборот»; Python перестаёт проверять, как только ответ ясен. → <a class="m-xref" href="#s1-2-glubzhe-logika-usloviy">01 · 1.2 › логика условий</a> · <a class="m-xref" href="#s1-2-oshibka-6-nevernoe">ошибка and/or в while</a> · <em>в «Глубже»</em></li>
+<li><strong>Модуль math</strong> — набор математических функций: <code>math.sqrt</code>, <code>math.ceil</code> (вверх), <code>math.floor</code> (вниз), <code>math.pi</code>; подключается <code>import math</code>. → <a class="m-xref" href="#s1-1-5-okruglenie-round">01 · 1.1 › округление round</a> · <em>в «Глубже»</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-usloviya"></span>
+<h4 id="ch-00-шаг-4-условия-гл-6">Шаг 4. Условия (гл. 6)</h4>
+<ul>
+<li><strong>if / elif / else</strong> — развилка: выполняется первая ветка, условие которой истинно; <code>else</code> — «во всех остальных случаях». → <a class="m-xref" href="#s1-2-uslovnyy-operator-if">01 · 1.2 › if / elif / else</a> · <em>есть</em></li>
+<li><strong>Вложенные условия</strong> — <a class="m-term" href="#s1-2-uslovnyy-operator-if" data-t="if / elif / else"><code>if</code></a> внутри другого <code>if</code> или цикла; что к чему относится, Python понимает по отступу. → <a class="m-xref" href="#s1-2-vlozhennye-konstruktsii">01 · 1.2 › Вложенные конструкции</a> · <em>есть</em></li>
+<li><strong>Тернарный оператор</strong> — <code>if</code> в одну строку, который даёт значение: <code>status = &quot;ок&quot; if errors == 0 else &quot;брак&quot;</code>. Удобно для простого выбора из двух; сложную логику так не пишут. → <a class="m-xref" href="#s1-2-ternarnyy-operator">01 · 1.2 › Тернарный оператор</a> · <em>есть</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-stroki"></span>
+<h4 id="ch-00-шаг-5-текст-гл-7">Шаг 5. Текст (гл. 7)</h4>
+<ul>
+<li><strong>Строка str</strong> — текст в кавычках; у каждого символа номер с нуля; строку нельзя изменить на месте — методы возвращают новую. → <a class="m-xref" href="#s1-5">01 · 1.5 › Строки</a> · <em>есть</em></li>
+<li><strong>Escape-последовательности</strong> — <code>\n</code> перевод строки, <code>\t</code> табуляция, <code>\\</code> сама косая черта; <code>r&quot;...&quot;</code> — «сырая» строка, где <code>\</code> не особенный. → <a class="m-xref" href="#s1-5-escape">01 · 1.5 › escape, r-строки, тройные кавычки</a> · <a class="m-xref" href="#s1-6-novoe-znanie-kodirovki">кодировки и переводы строк</a> · <em>есть</em></li>
+<li><strong>Индексы и срезы</strong> — <code>s[0]</code> — первый символ, <code>s[-1]</code> — последний, <code>s[1:4]</code> — кусок с 1-го по 3-й (правая граница не входит). → <a class="m-xref" href="#s1-4-glubzhe-indeksy-i-srezy">01 · 1.4 › индексы и срезы</a> · <a class="m-xref" href="#s1-5-glubzhe-f-stroki">f-строки и срезы</a> · <em>в «Глубже»</em></li>
+<li><strong>Методы строк</strong> — готовые действия строки: <a class="m-term" href="#s1-5-dorabotka-normalizatsiya" data-t="strip, split, join"><code>strip()</code></a> убрать пробелы по краям, <code>lower()</code> в нижний регистр, <code>split()</code> разрезать, <code>join()</code> склеить, <code>replace()</code> заменить. → <a class="m-xref" href="#s1-5">01 · 1.5</a> · <a class="m-xref" href="#s1-5-glubzhe-stroka-neizmenyaema">строка неизменяема</a> · <em>есть</em></li>
+<li><strong>f-строка</strong> — строка с буквой <code>f</code>, в которую подставляются значения: <code>f&quot;Шаг {step}&quot;</code>. → <a class="m-xref" href="#s1-5-glubzhe-f-stroki">01 · 1.5 › f-строки</a> · <em>в «Глубже»</em></li>
+<li><strong>Регулярные выражения</strong> — мини-язык шаблонов для поиска в тексте («дата вида 2026-12-07»), модуль <code>re</code>. → <a class="m-xref" href="#s2-7">02 · 2.7</a> · <em>есть (ступень 3)</em></li>
+<li><strong>Файлы</strong> — запись на диске, которая переживает программу; открывают <code>open(...)</code>/<code>Path</code>, всегда с <code>encoding=&quot;utf-8&quot;</code>. → <a class="m-xref" href="#s1-6">01 · 1.6</a> · <a class="m-xref" href="#s1-6-glubzhe-with-open">with open и режимы</a> · <em>есть</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-kollekcii"></span>
+<h4 id="ch-00-шаг-6-коллекции-гл-8">Шаг 6. Коллекции (гл. 8)</h4>
+<ul>
+<li><strong>Список list</strong> — упорядоченный изменяемый набор в <code>[ ]</code>: <code>[&quot;A-01&quot;, &quot;A-02&quot;]</code>. → <a class="m-xref" href="#s1-4-spisok-list">01 · 1.4 › Список</a> · <em>есть</em></li>
+<li><strong>Методы списка</strong> — <code>append</code> в конец, <code>extend</code> несколько, <code>insert</code> по месту, <code>pop</code> снять, <code>remove</code> удалить по значению, <code>sort</code> упорядочить. → <a class="m-xref" href="#s1-4-spisok-list">01 · 1.4 › Список</a> · <a class="m-xref" href="#s1-4-sort-1-sorted-protiv-sort">sorted против sort</a> · <em>есть</em></li>
+<li><strong>Множество set</strong> — набор без повторов и без порядка: <code>{&quot;a&quot;, &quot;b&quot;}</code>; операции <code>|</code> объединение, <code>&amp;</code> общее, <code>-</code> разница. → <a class="m-xref" href="#s1-4-mnozhestvo-set">01 · 1.4 › Множество</a> · <a class="m-xref" href="#s1-4-glubzhe-mnozhestvo-sverka">множество как сверка</a> · <em>есть</em></li>
+<li><strong>Словарь dict</strong> — пары «ключ → значение» в <code>{ }</code>; значение достают по ключу: <code>state[&quot;step&quot;]</code>, безопасно — <code>state.get(&quot;step&quot;, 0)</code>. → <a class="m-xref" href="#s1-4-slovar-dict">01 · 1.4 › Словарь</a> · <a class="m-xref" href="#s1-4-glubzhe-raspakovka-obhod">обход словаря</a> · <em>есть</em></li>
+<li><strong>Кортеж tuple</strong> — упорядоченная последовательность, которую нельзя изменить; кортеж делает запятая: <code>(5,)</code>. → <a class="m-xref" href="#s1-4-kortezh-tuple">01 · 1.4 › Кортеж</a> · <a class="m-xref" href="#s1-4-glubzhe-kortezh-zapis">кортеж как запись</a> · <em>есть</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-cikly"></span>
+<h4 id="ch-00-шаг-7-циклы-гл-9">Шаг 7. Циклы (гл. 9)</h4>
+<ul>
+<li><strong>while</strong> — повторяет блок, пока условие истинно; нужно условие, которое когда-нибудь станет ложным, иначе цикл вечный. → <a class="m-xref" href="#s1-2-tsikl-while">01 · 1.2 › Цикл while</a> · <a class="m-xref" href="#s1-2-razbor-tipichnyh-oshibok">7 типичных ошибок</a> · <em>есть</em></li>
+<li><strong>break / continue / else</strong> — <a class="m-term" href="#s1-2-break" data-t="break и continue"><code>break</code></a> — выйти из цикла сразу, <code>continue</code> — к следующему витку, <code>else</code> у цикла — выполнится, если не было <code>break</code>. → <a class="m-xref" href="#s1-2-break">01 · 1.2 › break, continue, pass</a> · <a class="m-xref" href="#s1-2-tsikl-while">while</a> · <a class="m-xref" href="#s1-2-glubzhe-else-u">else у цикла</a> · <em>есть</em></li>
+<li><strong>range()</strong> — последовательность чисел: <a class="m-term" href="#s1-2-range" data-t="range"><code>range(5)</code></a> → 0…4, <code>range(2, 10, 2)</code> → 2, 4, 6, 8; конец не входит. → <a class="m-xref" href="#s1-2-range">01 · 1.2 › range(): счётчик витков</a> · <a class="m-xref" href="#s1-2-enumzip-2-range-len">range(len) и почему хуже</a> · <em>есть</em></li>
+<li><strong>for</strong> — повторяет блок для каждого элемента коллекции по очереди. → <a class="m-xref" href="#s1-2-tsikl-for">01 · 1.2 › Цикл for</a> · <em>есть</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-funkcii"></span>
+<h4 id="ch-00-шаг-8-функции-гл-10-11">Шаг 8. Функции (гл. 10–11)</h4>
+<ul>
+<li><strong>Функция, def, return</strong> — именованный блок кода, который вызывают по имени; <a class="m-term" href="#s1-3-glubzhe-return-protiv" data-t="return"><code>return</code></a> отдаёт результат наружу, без него функция вернёт <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a>. → <a class="m-xref" href="#s1-3-chto-takoe-funktsiya">01 · 1.3 › Что такое функция</a> · <a class="m-xref" href="#s1-3-glubzhe-return-protiv">return против print</a> · <em>есть</em></li>
+<li><strong>Аргументы</strong> — значения, которые передают в функцию при вызове; бывают по позиции, по имени (<code>max_len=9</code>) и со значением по умолчанию. → <a class="m-xref" href="#s1-3-argumenty">01 · 1.3 › Аргументы функций: как Python раскладывает вызов</a> · <a class="m-xref" href="#s1-3-terminy">Термины</a> · <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">аргументы по имени, <em>args</a> · *есть</em></li>
+<li><strong>Область видимости</strong> — часть программы, где имя видно; имена внутри функции снаружи не видны. → <a class="m-xref" href="#s1-3-oblast-vidimosti">01 · 1.3 › Область видимости</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti">LEGB</a> · <em>есть</em></li>
+<li><strong><em>args / </strong>kwargs*</em> — приём «сколько угодно аргументов»: позиционные собираются в кортеж, именованные — в словарь. → <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">01 · 1.3 › функции как значения</a> · <em>в «Глубже»</em></li>
+<li><strong>enumerate, zip</strong> — <a class="m-term" href="#s1-2-dorabotka-if-i" data-t="enumerate"><code>enumerate</code></a> даёт номер вместе с элементом, <a class="m-term" href="#s1-2-dorabotka-if-i" data-t="zip"><code>zip</code></a> идёт по двум спискам одновременно. → <a class="m-xref" href="#s1-2-glubzhe-enumerate-i">01 · 1.2 › enumerate и zip</a> · <em>в «Глубже»</em></li>
+<li><strong>isinstance, any, all</strong> — <code>isinstance(x, int)</code> — «x — целое?»; <a class="m-term" href="#s1-4-glubzhe-vklyucheniya" data-t="any и all"><code>any</code></a> — «хоть один истинный», <code>all</code> — «все истинные». → <a class="m-xref" href="#s1-3-isinstance-any-all">01 · 1.3 › isinstance, any и all</a> · <a class="m-xref" href="#s1-1-kak-proverit-tip">1.1 › тип</a> · <a class="m-xref" href="#s1-4-glubzhe-vklyucheniya">any/all</a> · <em>есть</em></li>
+<li><strong>lambda</strong> — функция без имени в одну строку: <code>lambda x: x * 2</code>; чаще всего — как ключ сортировки. → <a class="m-xref" href="#s1-3-shag-2-lambda">01 · 1.3 › lambda</a> · <em>в «Глубже»</em></li>
+<li><strong>Docstring</strong> — строка в тройных кавычках сразу после <code>def</code>, описывает, что функция делает. → <a class="m-xref" href="#s1-3-5-docstring-kak">01 · 1.3 › docstring как паспорт</a> · <em>в «Глубже»</em></li>
+<li><strong>Генератор и итератор</strong> — итератор выдаёт значения по одному; генератор — функция с <a class="m-term" href="#s1-3-shag-9-yield" data-t="yield"><code>yield</code></a>, которая считает следующее значение только когда его попросили (лениво). → <a class="m-xref" href="#s1-3-glubzhe-generatory-i">01 · 1.3 › генераторы</a> · <a class="m-xref" href="#s2-3">02 · 2.3</a> · <em>в «Глубже»</em></li>
+<li><strong>map, filter</strong> — <code>map(f, xs)</code> применяет функцию к каждому элементу, <code>filter(f, xs)</code> оставляет те, где <code>f</code> истинна; чаще пишут включением <code>[f(x) for x in xs]</code>. → — · <em>пока нет (карточка в словаре)</em></li>
+<li><strong>Рекурсия</strong> — функция, которая вызывает саму себя на меньшей задаче и обязательно имеет условие остановки. → <a class="m-xref" href="#s1-3-glubzhe-rekursiya">01 · 1.3 › рекурсия</a> · <em>в «Глубже»</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-isklyucheniya"></span>
+<h4 id="ch-00-шаг-9-ошибки-и-исключения-гл-12">Шаг 9. Ошибки и исключения (гл. 12)</h4>
+<ul>
+<li><strong>Исключение</strong> — сигнал «дальше так нельзя», который Python поднимает при ошибке (<a class="m-term" href="#s1-1-oshibka-2-input" data-t="valueerror и typeerror"><code>ValueError</code></a>, <a class="m-term" href="#s1-4-dorabotka-ssylki-kopii" data-t="keyerror"><code>KeyError</code></a>…); если его не поймать, программа остановится с traceback. → <a class="m-xref" href="#s1-7">01 · 1.7</a> · <a class="m-xref" href="#s1-10-kak-ustroen-traceback">как читать traceback</a> · <em>есть</em></li>
+<li><strong>try / except / else / finally</strong> — <a class="m-term" href="#s1-7" data-t="try / except"><code>try</code></a> — попробовать, <code>except</code> — что делать при ошибке, <code>else</code> — если ошибки не было, <code>finally</code> — выполнить в любом случае. → <a class="m-xref" href="#s1-7-dorabotka-chto-lovit">01 · 1.7 › что ловить</a> · <a class="m-xref" href="#s1-7-1-raskrutka-steka">finally</a> · <em>тонко</em></li>
+<li><strong>Своё исключение, raise</strong> — <a class="m-term" href="#s1-7-shag-5-raise" data-t="raise"><code>raise</code></a> поднимает ошибку самому; свой класс ошибки — <code>class BudgetError(Exception): pass</code>. → <a class="m-xref" href="#s1-7-glubzhe-ierarhiya">01 · 1.7 › свои классы ошибок</a> · <em>в «Глубже»</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-oop"></span>
+<h4 id="ch-00-шаг-10-классы-и-объекты-гл-13-16">Шаг 10. Классы и объекты (гл. 13–16)</h4>
+<ul>
+<li><strong>ООП</strong> — способ писать программу из объектов, которые хранят свои данные (атрибуты) и умеют действия (методы). Три идеи: инкапсуляция (данные под присмотром объекта), наследование (класс на основе другого), полиморфизм (разные объекты понимают одну команду). → <a class="m-xref" href="#s1-8">01 · 1.8</a> · <em>тонко</em></li>
+<li><strong>Класс, объект, self, __init__</strong> — класс — чертёж, объект — изделие по нему; <code>__init__</code> заполняет новый объект, <code>self</code> — «этот самый объект» внутри методов. → <a class="m-xref" href="#s1-8">01 · 1.8</a> · <a class="m-xref" href="#s1-8-dorabotka-klass-kotoryy">класс со своим потолком</a> · <em>тонко</em></li>
+<li><strong>Инкапсуляция</strong> — объект сам следит за своими данными; «внутренние» имена по договорённости начинаются с <code>_</code>: <code>self._spent</code>. → — · <em>пока нет</em></li>
+<li><strong>@property</strong> — метод, который читается как поле: <code>budget.left</code> без скобок. → <a class="m-xref" href="#s1-8-glubzhe-dataclass-property">01 · 1.8 › dataclass, property</a> · <em>в «Глубже»</em></li>
+<li><strong>Замыкание и декоратор</strong> — замыкание — вложенная функция, которая помнит переменные места рождения; декоратор <code>@</code> — обёртка, которая добавляет функции поведение (повтор, замер времени). → <a class="m-xref" href="#s1-3-glubzhe-zamykaniya">01 · 1.3 › замыкания</a> · <a class="m-xref" href="#s2-4">02 · 2.4</a> · <em>есть (ступень 3)</em></li>
+<li><strong>Специальные методы</strong> — методы с именами <code>__имя__</code>, которые Python вызывает сам: <code>len(x)</code> → <code>__len__</code>, <a class="m-term" href="#s1-1-print" data-t="print()"><code>print(x)</code></a> → <a class="m-term" href="#s1-8-novoe-znanie-enum" data-t="__repr__ и __str__"><code>__str__</code></a>, <code>a == b</code> → <code>__eq__</code>. → <a class="m-xref" href="#s1-8-glubzhe-specmetody">01 · 1.8 › специальные методы</a> · <em>в «Глубже»</em></li>
+<li><strong>Наследование, полиморфизм</strong> — наследник получает поля и методы родителя и может их переопределить; полиморфизм — разные классы с одинаковым методом, и код зовёт его, не спрашивая тип. → <a class="m-xref" href="#s1-8-novoe-znanie-nasledovanie">01 · 1.8 › наследование и super()</a> · <em>в «Глубже»</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-moduli"></span>
+<h4 id="ch-00-шаг-11-модули-и-пакеты-гл-17">Шаг 11. Модули и пакеты (гл. 17)</h4>
+<ul>
+<li><strong>Модуль, import</strong> — модуль — файл <code>.py</code>, который подключают командой <a class="m-term" href="#s1-9" data-t="модуль и import"><code>import</code></a>; стандартная библиотека — модули, которые идут вместе с Python (<code>json</code>, <code>pathlib</code>, <code>math</code>). → <a class="m-xref" href="#s1-9-chto-takoe-modul">01 · 1.9 › Что такое модуль</a> · <em>есть</em></li>
+<li><strong>pip, виртуальное окружение, пакет</strong> — <a class="m-term" href="#s1-9" data-t="pip и requirements.txt"><code>pip</code></a> ставит чужие библиотеки; виртуальное окружение — отдельная папка библиотек для одного проекта; пакет — папка с модулями. → <a class="m-xref" href="#s1-9-virtualnoe-okruzhenie-i">01 · 1.9 › venv и pip</a> · <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">раскладка пакета</a> · <em>есть</em></li>
+</ul>
+<span class="m-anchor" id="f00-put-dalshe"></span>
+<h4 id="ch-00-шаг-12-дальше-по-книге-что-уже-есть-на-ступенях-2-7">Шаг 12. Дальше по книге — что уже есть на ступенях 2–7</h4>
+<ul>
+<li><strong>Тестирование</strong> — код, который проверяет код: запускает функцию и сверяет результат с ожидаемым; у нас — <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>. → <a class="m-xref" href="#s2-6">02 · 2.6</a> · <em>есть</em></li>
+<li><strong>async / await</strong> — способ ждать много ответов сети одновременно, не простаивая. → <a class="m-xref" href="#s2-9">02 · 2.9</a> · <em>есть</em></li>
+<li><strong>Сериализация</strong> — перевод объекта в текст или байты для хранения и передачи (JSON) и обратно. → <a class="m-xref" href="#s1-6-json">01 · 1.6 › JSON</a> · <a class="m-xref" href="#s2-2-glubzhe-serializatsiya">02 · 2.2</a> · <em>есть</em></li>
+<li><strong>Базы данных</strong> — программа-хранилище записей с запросами (SQL, модуль <code>sqlite3</code>); в методичке пока не нужна — журнал и состояние живут в JSON. → — · <em>пока нет</em></li>
+</ul>
+<p>Что пропущено сознательно: графические интерфейсы (tkinter, гл. 19) и потоки (гл. 20) — для оркестратора не нужны на этом этапе.</p>
+<hr>
+<span class="m-anchor" id="f00-chto-orkestrator"></span>
+<h3 id="ch-00-что-оркестратор-делает-руками-в-коде">Что оркестратор делает руками в коде</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f00-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f00-chto-orkestrator-1-tsel-kotoruyu">1. Цель, которую можно провалить</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-2-shema">2. Схема</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-3-kontrakt-svyazi">3. Контракт связи</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-4-proverka-sleda">4. Проверка следа, не вкуса</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-5-potolok">5. Потолок</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-6-uluchshenie-po">6. Улучшение по дыре, не по моде</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-dorabotka-shest-umeniy">Доработка: шесть умений в одном маленьком примере</a>
+<ul>
+<li><a class="m-xref" href="#f00-chto-orkestrator-tipichnaya-oshibka">Типичная ошибка новичка</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-shest">Новое знание: шесть умений как исполняемая проверка — «паспорт контура» за 40 строк</a>
+<ul>
+<li><a class="m-xref" href="#f00-chto-orkestrator-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f00-chto-orkestrator-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>Ниже шесть умений мастера. Для каждого — что это значит простыми словами, почему без него система врёт или раздувается, и как это выражается в Python.</p>
+<span class="m-anchor" id="f00-chto-orkestrator-1-tsel-kotoruyu"></span>
+<h4 id="ch-00-1-цель-которую-можно-провалить">1. Цель, которую можно провалить</h4>
+<p><strong>Что это.</strong><br>Цель сформулирована так, что есть чёткий вход, чёткий запрет, признак «готово» и заранее известное поведение, если источника нет или условие не выполнено. Не «сделай хорошо», а «если в папке нет файла с ответом — верни строку „не знаю“ и не выдумывай имя файла».</p>
+<p><strong>Почему важно.</strong><br>Без этого агент всегда «успешен»: красиво отвечает, даже когда данных нет. Оркестратор умеет поставить задачу, которую система может честно провалить.</p>
+<p><strong>Как выглядит в Python.</strong><br>Функция с явным контрактом:</p>
+<ul>
+<li>принимает конкретные аргументы;</li>
+<li>возвращает либо ожидаемый результат, либо явное значение отказа (<a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a>, специальная строка, исключение);</li>
+<li>не глотает ошибку молча.</li>
+</ul>
+<pre><code class="lang-python">def answer(query: str, sources: list[str]) -&gt; str:
+    if not sources:
+        return &quot;не знаю&quot;          # цель можно провалить
+    # ... иначе работаем</code></pre>
+<span class="m-anchor" id="f00-chto-orkestrator-2-shema"></span>
+<h4 id="ch-00-2-схема">2. Схема</h4>
+<p><strong>Что это.</strong><br>Один понятный лист: какие узлы есть, из какого узла в какой можно перейти, где сидит человек, что нельзя менять. Армия без схемы — толпа.</p>
+<p><strong>Почему важно.</strong><br>Чат не управляется. Управляется схема: откуда ход пришёл, куда имеет право перейти, где остановиться.</p>
+<p><strong>Как выглядит в Python.</strong><br>Словарь состояния + цикл с условиями, или граф (LangGraph). Даже простой <code>while</code> с явными ветками уже схема.</p>
+<pre><code class="lang-python">state = {
+    &quot;step&quot;: 0,
+    &quot;max_steps&quot;: 5,
+    &quot;found&quot;: False,
+    &quot;log&quot;: []
+}
+# узлы: поиск → проверка → генерация или отказ</code></pre>
+<span class="m-anchor" id="f00-chto-orkestrator-3-kontrakt-svyazi"></span>
+<h4 id="ch-00-3-контракт-связи">3. Контракт связи</h4>
+<p><strong>Что это.</strong><br>Инструмент (функция, API, поиск по файлам) имеет право прочитать вот это и не имеет права изменить вот это. Молчание инструмента — тоже ответ, который надо зафиксировать.</p>
+<p><strong>Почему важно.</strong><br>Без контракта инструмент «чуть-чуть» меняет данные или молчит, и след ломается.</p>
+<p><strong>Как выглядит в Python.</strong><br>Type hints, Pydantic-валидация, чёткий <a class="m-term" href="#s1-3-glubzhe-return-protiv" data-t="return"><code>return</code></a>, документация функции (что принимает, что возвращает, когда отказывает).</p>
+<span class="m-anchor" id="f00-chto-orkestrator-4-proverka-sleda"></span>
+<h4 id="ch-00-4-проверка-следа-не-вкуса">4. Проверка следа, не вкуса</h4>
+<p><strong>Что это.</strong><br>Смотрим не «красиво ли получилось», а какой шаг был сделан, с каким аргументом, в каком порядке. Итог сошёлся, а дорога врёт — это слабое место.</p>
+<p><strong>Почему важно.</strong><br>Красивый ответ без источника или с выдуманным файлом — обман. След позволяет поймать это повторно.</p>
+<p><strong>Как выглядит в Python.</strong><br>Логирование каждого шага + тесты на три обязательных случая:</p>
+<ul>
+<li>пустой поиск → «не знаю»;</li>
+<li>битый ответ модели → отказ;</li>
+<li>«не знаю» не проходит молча.</li>
+</ul>
+<span class="m-anchor" id="f00-chto-orkestrator-5-potolok"></span>
+<h4 id="ch-00-5-потолок">5. Потолок</h4>
+<p><strong>Что это.</strong><br>Жёсткие ограничения: максимум шагов, максимум токенов/денег на задачу, максимум повторов при ошибке. Масштаб без потолка — это счёт, а не система.</p>
+<p><strong>Почему важно.</strong><br>Без потолка агент может крутиться бесконечно или сжечь бюджет за один вопрос.</p>
+<p><strong>Как выглядит в Python.</strong><br>Счётчики в цикле, класс <code>Budget</code>, проверка перед каждым дорогим вызовом, <a class="m-term" href="#s1-2-break" data-t="break и continue"><code>break</code></a> при достижении лимита.</p>
+<span class="m-anchor" id="f00-chto-orkestrator-6-uluchshenie-po"></span>
+<h4 id="ch-00-6-улучшение-по-дыре-не-по-моде">6. Улучшение по дыре, не по моде</h4>
+<p><strong>Что это.</strong><br>Сначала делаем одну ветку, которая врёт предсказуемо (и ловим это тестом). Потом вторую. Четыре агента «для вида» прячут слабость.</p>
+<p><strong>Почему важно.</strong><br>Красивый README с пятью агентами, которые молча выдумывают, хуже одного простого графа с честным отказом.</p>
+<p><strong>Как выглядит в Python.</strong><br>Один рабочий контур (скрипт → поиск → вызов → граф), тесты, которые падают, если отказ сломался. Мультиагентность только после того, как один граф стабилен.</p>
+<span class="m-anchor" id="f00-chto-orkestrator-dorabotka-shest-umeniy"></span>
+<h4 id="ch-00-доработка-шесть-умений-в-одном-маленьком-примере">Доработка: шесть умений в одном маленьком примере</h4>
+<p>Шесть умений выше легко прочитать как шесть отдельных правил. На деле они всегда работают вместе, и проще всего это увидеть на одной функции на 30 строк. Ниже «вопрос к файлам» без всякой модели — только словарь с текстами. Найди в коде каждое из шести умений: они помечены комментариями <code>[1]</code>…<code>[6]</code>.</p>
+<pre><code class="lang-python">DOCS = {
+    &quot;re_kamera.md&quot;: &quot;Камера включается кнопкой POWER. Аккумулятор держит 90 минут.&quot;,
+    &quot;tu_shtativ.md&quot;: &quot;Штатив выдерживает до 5 кг.&quot;,
+}
+
+def ask(query: str, docs: dict[str, str], max_steps: int = 3) -&gt; dict:
+    &quot;&quot;&quot;[3] Контракт: читает docs, НЕ меняет их; всегда возвращает dict
+    с ключами answer, source, log. При отсутствии источника answer == &quot;не знаю&quot;.&quot;&quot;&quot;
+    log = []                                    # [4] след
+    words = [w.lower() for w in query.split() if len(w) &gt; 3]
+    step = 0
+    for name, text in docs.items():             # [2] схема: поиск -&gt; проверка -&gt; ответ/отказ
+        step += 1
+        if step &gt; max_steps:                    # [5] потолок
+            log.append(f&quot;шаг {step}: потолок {max_steps}, останавливаюсь&quot;)
+            break
+        hit = any(w in text.lower() for w in words)
+        log.append(f&quot;шаг {step}: {name} -&gt; {&#x27;есть&#x27; if hit else &#x27;нет&#x27;}&quot;)
+        if hit:
+            return {&quot;answer&quot;: text, &quot;source&quot;: name, &quot;log&quot;: log}
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;source&quot;: None, &quot;log&quot;: log}   # [1] цель можно провалить
+
+r1 = ask(&quot;сколько держит аккумулятор&quot;, DOCS)
+r2 = ask(&quot;какая гарантия на объектив&quot;, DOCS)
+print(r1[&quot;source&quot;], &quot;|&quot;, r1[&quot;answer&quot;])
+print(r2[&quot;answer&quot;], r2[&quot;log&quot;])
+# [6] улучшение по дыре: сначала тест на отказ, потом всё остальное
+assert r2[&quot;answer&quot;] == &quot;не знаю&quot; and r2[&quot;source&quot;] is None
+print(&quot;отказ проверен&quot;)
+# ожидаем: re_kamera.md | Камера включается кнопкой POWER. Аккумулятор держит 90 минут.
+# ожидаем: отказ проверен</code></pre>
+<p>Что здесь важно увидеть:</p>
+<ul>
+<li><strong>[1] и [4] неразделимы.</strong> Отказ «не знаю» без журнала ничего не доказывает: может быть, поиск вообще не запускался. Журнал <code>шаг 1: re_kamera.md -&gt; нет</code>, <code>шаг 2: tu_shtativ.md -&gt; нет</code> показывает, что отказ честный — оба файла посмотрели.</li>
+<li><strong>[3] контракт записан в docstring словами.</strong> Это первая форма контракта, ещё до type hints и Pydantic. Если в docstring нельзя написать, что функция делает при отсутствии данных, — контракта нет.</li>
+<li><strong>[5] потолок срабатывает даже в простом <code>for</code>.</strong> Сто файлов в папке — и без <code>max_steps</code> поиск честно пройдёт все сто, что для поиска по диску нормально, а для ста вызовов модели — счёт.</li>
+<li><strong>[6] тест пишется на отказ первым.</strong> Успешный путь «и так видно», а сломанный отказ молча превращается в выдумку.</li>
+</ul>
+<span class="m-anchor" id="f00-chto-orkestrator-tipichnaya-oshibka"></span>
+<p><strong>Типичная ошибка новичка:</strong> вернуть в случае отказа другую форму данных, например просто строку <code>&quot;не знаю&quot;</code>, а в случае успеха словарь. Вызывающий код тогда падает на <code>r[&quot;source&quot;]</code> ровно в тот день, когда данных нет. Правило: <strong>успех и отказ возвращают одинаковую форму</strong>, отличаются только значения.</p>
+<span class="m-anchor" id="f00-chto-orkestrator-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Монтажный лист заполняется и для удачных, и для бракованных дублей, в одних и тех же графах. Если брак записывать «на полях», через месяц никто не отличит «не снимали» от «сняли, но в брак».</p>
+<span class="m-anchor" id="f00-chto-orkestrator-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Допиши в <code>ask</code> защиту от пустого вопроса: если в <code>query</code> нет ни одного слова длиннее трёх букв, функция должна сразу вернуть отказ и записать в журнал причину, не просматривая файлы.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">def ask(query: str, docs: dict[str, str], max_steps: int = 3) -&gt; dict:
+    log = []
+    words = [w.lower() for w in query.split() if len(w) &gt; 3]
+    if not words:
+        log.append(&quot;пустой вопрос: нечего искать&quot;)
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;source&quot;: None, &quot;log&quot;: log}
+    step = 0
+    for name, text in docs.items():
+        step += 1
+        if step &gt; max_steps:
+            log.append(f&quot;шаг {step}: потолок {max_steps}&quot;)
+            break
+        if any(w in text.lower() for w in words):
+            log.append(f&quot;шаг {step}: {name} -&gt; есть&quot;)
+            return {&quot;answer&quot;: text, &quot;source&quot;: name, &quot;log&quot;: log}
+        log.append(f&quot;шаг {step}: {name} -&gt; нет&quot;)
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;source&quot;: None, &quot;log&quot;: log}
+
+r = ask(&quot;и а&quot;, {&quot;a.md&quot;: &quot;и а и а&quot;})
+print(r[&quot;answer&quot;], r[&quot;log&quot;])
+# ожидаем: не знаю [&#x27;пустой вопрос: нечего искать&#x27;]</code></pre>
+<p>Обрати внимание: без этой проверки вопрос «и а» мог бы «найти» что угодно по коротким словам. Пустой вход — это тоже случай, который цель должна уметь провалить.</p>
+</details>
+<span class="m-anchor" id="f00-chto-orkestrator-novoe-znanie-shest"></span>
+<h4 id="ch-00-новое-знание-шесть-умений-как-исполняемая-проверка-пас">Новое знание: шесть умений как исполняемая проверка — «паспорт контура» за 40 строк</h4>
+<p>Доработка выше показала шесть умений внутри одной функции. Следующий шаг — сделать наоборот: написать <strong>проверку</strong>, которая берёт любую функцию-контур <code>run(query, docs) -&gt; dict</code> и сама отвечает, выполнено ли каждое умение. Так правила перестают быть списком на бумаге: их можно запускать после каждой правки, как тесты (файл 02, 2.6).</p>
+<p><strong>Симптомы провала каждого умения</strong> — то, что проверка ищет:</p>
+<div class="md-table"><table><thead><tr><th>Умение</th><th>Симптом, что его нет</th><th>Как поймать программой</th></tr></thead><tbody><tr><td>1. Цель, которую можно провалить</td><td>на вопрос без ответа в корпусе всё равно «красивый» ответ</td><td>вопрос «мимо корпуса» → ждём <code>&quot;не знаю&quot;</code></td></tr><tr><td>2. Схема</td><td>шаги идут в непредсказуемом порядке, «ответ» до «поиска»</td><td>журнал сверяем со списком разрешённых переходов</td></tr><tr><td>3. Контракт</td><td>успех и отказ возвращают разную форму</td><td>множество ключей одинаково в обоих случаях</td></tr><tr><td>4. След, не вкус</td><td>ответ есть, а журнал пустой или источник не из корпуса</td><td>журнал не пуст, <code>sources ⊆ docs</code></td></tr><tr><td>5. Потолок</td><td>на большом корпусе шагов столько же, сколько файлов</td><td>корпус из 1000 файлов → шагов не больше потолка</td></tr><tr><td>6. Улучшение по дыре</td><td>однажды найденная дыра возвращается</td><td>список «вопросов-дыр» прогоняется каждый раз</td></tr></tbody></table></div>
+<pre><code class="lang-python">ALLOWED = {(&quot;start&quot;, &quot;search&quot;), (&quot;search&quot;, &quot;search&quot;), (&quot;search&quot;, &quot;answer&quot;),
+           (&quot;search&quot;, &quot;refuse&quot;), (&quot;search&quot;, &quot;ceiling&quot;)}
+
+def passport(run, docs: dict[str, str], known_holes: list[tuple[str, str]]) -&gt; dict[str, bool]:
+    miss = run(&quot;гарантия на объектив&quot;, docs)
+    hit = run(&quot;сколько держит аккумулятор&quot;, docs)
+    big = {f&quot;f{i}.md&quot;: &quot;пусто&quot; for i in range(1000)}
+    nodes = [&quot;start&quot;] + [e.split(&quot;:&quot;)[0] for e in hit[&quot;log&quot;]]
+    return {
+        &quot;1 цель&quot;:    miss[&quot;answer&quot;] == &quot;не знаю&quot; and not miss[&quot;sources&quot;],
+        &quot;2 схема&quot;:   all(pair in ALLOWED for pair in zip(nodes, nodes[1:])),
+        &quot;3 контракт&quot;: set(miss) == set(hit),
+        &quot;4 след&quot;:    bool(hit[&quot;log&quot;]) and set(hit[&quot;sources&quot;]) &lt;= set(docs),
+        &quot;5 потолок&quot;: len(run(&quot;аккумулятор&quot;, big)[&quot;log&quot;]) &lt;= 10,
+        &quot;6 дыры&quot;:    all(run(q, docs)[&quot;answer&quot;] == want for q, want in known_holes),
+    }
+
+def run_v1(query: str, docs: dict[str, str]) -&gt; dict:              # первая версия: без потолка
+    words = {w for w in query.lower().split() if len(w) &gt; 3}
+    log = []
+    for name, text in docs.items():
+        log.append(f&quot;search:{name}&quot;)
+        if words &amp; set(text.lower().split()):
+            log.append(&quot;answer&quot;)
+            return {&quot;answer&quot;: text, &quot;sources&quot;: [name], &quot;log&quot;: log}
+    log.append(&quot;refuse&quot;)
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;log&quot;: log}
+
+def run_v2(query: str, docs: dict[str, str], max_steps: int = 5) -&gt; dict:   # исправили дыру
+    words = {w for w in query.lower().split() if len(w) &gt; 3}
+    log = []
+    for step, (name, text) in enumerate(docs.items(), 1):
+        if step &gt; max_steps:
+            log.append(&quot;ceiling&quot;)
+            return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;log&quot;: log}
+        log.append(f&quot;search:{name}&quot;)
+        if words &amp; set(text.lower().split()):
+            log.append(&quot;answer&quot;)
+            return {&quot;answer&quot;: text, &quot;sources&quot;: [name], &quot;log&quot;: log}
+    log.append(&quot;refuse&quot;)
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;log&quot;: log}
+
+DOCS = {&quot;re_kamera.md&quot;: &quot;аккумулятор держит 90 минут&quot;, &quot;tu_shtativ.md&quot;: &quot;штатив до 5 кг&quot;}
+HOLES = [(&quot;штатив&quot;, &quot;штатив до 5 кг&quot;)]                             # дыра, найденная раньше
+for run in (run_v1, run_v2):
+    p = passport(run, DOCS, HOLES)
+    print(run.__name__, [k for k, ok in p.items() if not ok] or &quot;все шесть&quot;)
+# ожидаем: run_v1 [&#x27;5 потолок&#x27;]
+# ожидаем: run_v2 все шесть</code></pre>
+<p>Что важно в этой проверке:</p>
+<ul>
+<li><strong>Она не проверяет «качество» ответа.</strong> Ни одна строка не спрашивает, «хорошо ли» звучит ответ. Только вход, форма, путь и пределы — это и есть «след, а не вкус».</li>
+<li><strong>Вопрос «мимо корпуса» обязателен.</strong> Без него проверка умения 1 невозможна: система, которая всегда отвечает, пройдёт все остальные пункты.</li>
+<li><strong>Список <code>HOLES</code> только растёт.</strong> Каждая найденная дыра (из <code>journal.md</code>, следующая доработка) становится строкой в нём. Это механизм умения 6: дыра, которую однажды закрыли, больше не возвращается незамеченной.</li>
+<li><strong>Проверка большого корпуса на потолок не стоит денег</strong>, потому что модели в контуре нет. Когда модель появится (файл 03), её заменяют заглушкой (02, 2.6), и паспорт продолжает работать бесплатно.</li>
+</ul>
+<span class="m-anchor" id="f00-chto-orkestrator-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Проверять только успешный вопрос. Паспорт из одного «счастливого» случая проходит у любой системы, которая умеет красиво отвечать.</li>
+<li>Писать паспорт под одну версию: проверка, которая знает внутренности <code>run_v1</code>, сломается на <code>run_v2</code>. Паспорт видит только <strong>вход и выход</strong> — поэтому он переживает переписывание (см. 06, «постоянная точка входа»).</li>
+<li>Ставить потолок в проверке «на глаз» больше реального: <code>&lt;= 1000</code> пропустит любую систему. Порог проверки — тот же потолок, что обещан в README.</li>
+</ol>
+<p><strong>Где это встретится дальше:</strong> 02, 2.6 — те же пункты как тесты pytest; 03, контрольная точка — «пять проверок перед готово»; 04, контрольная точка — проверка, что схема управляет; 06 — контрактные тесты, которые не меняются между этапами.</p>
+<span class="m-anchor" id="f00-chto-orkestrator-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Паспорт контура — как проверка студии перед эфиром по одному и тому же листу: сигнал есть, резерв включается, уровни не выше нормы, запись идёт. Лист не спрашивает, «красивая ли картинка», — он проверяет то, что ломается молча.</p>
+<span class="m-anchor" id="f00-chto-orkestrator-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в <code>passport</code> седьмой пункт «тишина не проходит молча»: если <code>run</code> вернул пустую строку в <code>answer</code> (модель «промолчала»), это должно быть провалом. Напиши <code>run_v3</code>, который на документе с пустым текстом возвращает <code>answer=&quot;&quot;</code>, и покажи, что паспорт его ловит.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">def passport_silence(run, docs: dict[str, str]) -&gt; bool:
+    &quot;&quot;&quot;True — тишина обработана: пустой ответ не выдаётся за ответ.&quot;&quot;&quot;
+    r = run(&quot;аккумулятор&quot;, docs)
+    return r[&quot;answer&quot;].strip() != &quot;&quot; and (r[&quot;answer&quot;] == &quot;не знаю&quot; or bool(r[&quot;sources&quot;]))
+
+def run_v3(query: str, docs: dict[str, str]) -&gt; dict:
+    for name, text in docs.items():
+        if &quot;аккумулятор&quot; in name or &quot;аккумулятор&quot; in text or not text:
+            return {&quot;answer&quot;: text, &quot;sources&quot;: [name], &quot;log&quot;: [f&quot;search:{name}&quot;, &quot;answer&quot;]}
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;log&quot;: [&quot;refuse&quot;]}
+
+def run_v4(query: str, docs: dict[str, str]) -&gt; dict:
+    for name, text in docs.items():
+        if not text.strip():
+            continue                                   # пустой источник — не источник
+        if &quot;аккумулятор&quot; in text:
+            return {&quot;answer&quot;: text, &quot;sources&quot;: [name], &quot;log&quot;: [f&quot;search:{name}&quot;, &quot;answer&quot;]}
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;log&quot;: [&quot;refuse&quot;]}
+
+silent_docs = {&quot;empty.md&quot;: &quot;&quot;, &quot;re.md&quot;: &quot;аккумулятор 90 минут&quot;}
+print(passport_silence(run_v3, silent_docs), passport_silence(run_v4, silent_docs))
+# ожидаем: False True</code></pre>
+<p><code>run_v3</code> «нашёл» пустой файл и вернул пустой ответ со ссылкой на источник — формально успех, по сути молчание. <code>run_v4</code> пропускает пустые источники и находит настоящий. Пункт 7 — это третий обязательный случай из умения 4: «не знаю» и тишина не проходят молча.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f00-pravila-raboty"></span>
+<h3 id="ch-00-правила-работы-с-этой-методичкой">Правила работы с этой методичкой</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f00-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f00-pravila-raboty-dorabotka-kak-vesti">Доработка: как вести свой контур, чтобы правила не остались на бумаге</a>
+<ul>
+<li><a class="m-xref" href="#f00-pravila-raboty-tipichnye-oshibki-pri">Типичные ошибки при работе по методичке</a></li>
+<li><a class="m-xref" href="#f00-pravila-raboty-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#f00-pravila-raboty-novoe-znanie-kak">Новое знание: как учиться, чтобы держалось — повторение с интервалами, «сломай и почини» и git как второй журнал</a>
+<ul>
+<li><a class="m-xref" href="#f00-pravila-raboty-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f00-pravila-raboty-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f00-pravila-raboty-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<ol>
+<li>Читай последовательно. Не прыгай к вызову модели, пока не закрыты основы своими руками.</li>
+<li>Параллельно с курсами Stepik пиши свой контур: сначала скрипт «папка → сводка», потом «вопрос к файлам с отказом».</li>
+<li>Один репозиторий / одна папка через все ступени. Не пять учебных поделок.</li>
+<li>Нагрузка: 45–75 минут, пять вечеров в неделю. Пропуск двух дней не ломает. Пропуск двух недель ломает.</li>
+<li>Локальные модели и четыре агента — только после работающего контура с тормозом.</li>
+</ol>
+<span class="m-anchor" id="f00-pravila-raboty-dorabotka-kak-vesti"></span>
+<h4 id="ch-00-доработка-как-вести-свой-контур-чтобы-правила-не-остал">Доработка: как вести свой контур, чтобы правила не остались на бумаге</h4>
+<p>Правило 3 «одна папка через все ступени» проще соблюдать, если с первого дня у папки есть скелет и привычка. Предлагаемая раскладка (её можно завести уже на Ступени 1, пустые файлы — нормально):</p>
+<pre><code class="lang-text">kontur/
+  data/            # .md-файлы, по которым ищем (копии, не оригиналы!)
+  kontur/          # код: по одному модулю на шаг
+    search.py
+    answer.py
+  tests/
+    test_otkaz.py  # три обязательных случая из умения 4
+  journal.md       # дневник: дата, что сделал, какая дыра найдена
+  README.md        # одна страница: цель, вход, отказ, потолок</code></pre>
+<p><strong>Журнал важнее кода.</strong> Каждый вечер — 3 строки в <code>journal.md</code>:</p>
+<pre><code class="lang-text">2026-10-12 | сделал: чтение одного файла | дыра: падает на пустом файле | завтра: проверка len(text) == 0</code></pre>
+<p>Третья графа — это и есть умение 6 «улучшение по дыре». Если неделю подряд в графе «дыра» пусто, значит, ты не проверяешь систему, а только добавляешь функции.</p>
+<span class="m-anchor" id="f00-pravila-raboty-tipichnye-oshibki-pri"></span>
+<p><strong>Типичные ошибки при работе по методичке:</strong></p>
+<ol>
+<li><strong>Читать без набора кода.</strong> Через неделю остаётся ощущение «понятно», но пустой редактор пугает. Любой пример из методички перепечатай руками и сломай одну строку — посмотри, какая будет ошибка.</li>
+<li><strong>Прыгнуть к API модели «на минутку».</strong> Первый же ответ модели выглядит так убедительно, что желание писать отказ и тесты пропадает. Правило 1 защищает именно от этого.</li>
+<li><strong>Переписывать с нуля вместо правки.</strong> Новый репозиторий на каждую ступень — это пять поделок без истории. Правка старого кода и есть тренировка оркестратора: понять, что уже работает, и не сломать.</li>
+<li><strong>Компенсировать пропуск марафоном.</strong> Пять часов в выходной не заменяют пяти вечеров: навык держится повторением, а не объёмом.</li>
+</ol>
+<span class="m-anchor" id="f00-pravila-raboty-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Напиши скрипт, который дописывает строку в <code>journal.md</code> в формате выше, подставляя сегодняшнюю дату, и не затирает старые записи.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from datetime import date
+from pathlib import Path
+
+def add_entry(path: Path, done: str, hole: str, tomorrow: str) -&gt; str:
+    line = f&quot;{date.today().isoformat()} | сделал: {done} | дыра: {hole} | завтра: {tomorrow}\n&quot;
+    with path.open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as f:   # &quot;a&quot; = дописать в конец, не &quot;w&quot;!
+        f.write(line)
+    return line
+
+p = Path(&quot;journal.md&quot;)
+add_entry(p, &quot;чтение файла&quot;, &quot;пустой файл&quot;, &quot;проверка длины&quot;)
+add_entry(p, &quot;проверка длины&quot;, &quot;файла нет&quot;, &quot;try/except FileNotFoundError&quot;)
+print(len(p.read_text(encoding=&quot;utf-8&quot;).splitlines()))
+# ожидаем: 2</code></pre>
+<p>Главное — режим <code>&quot;a&quot;</code>. С режимом <code>&quot;w&quot;</code> каждый вечер журнал начинался бы с чистого листа, а это та же ошибка «затёр прошлое», от которой методичка защищается правилом «дополняй, не затирай».</p>
+</details>
+<span class="m-anchor" id="f00-pravila-raboty-novoe-znanie-kak"></span>
+<h4 id="ch-00-новое-знание-как-учиться-чтобы-держалось-повторение-с-">Новое знание: как учиться, чтобы держалось — повторение с интервалами, «сломай и почини» и git как второй журнал</h4>
+<p>Правило 4 говорит «пять вечеров в неделю, пропуск двух недель ломает». За этим стоит хорошо известный в исследованиях памяти эффект: <strong>распределённое</strong> повторение (с паузами между подходами) удерживает материал лучше, чем то же время подряд, а <strong>вспоминание</strong> (попытка ответить без подсказки) работает лучше перечитывания. Ниже — как превратить это в два простых инструмента для своего контура.</p>
+<p><strong>1. Карточки с интервалами — по принципу «коробок».</strong> Каждая карточка — вопрос из «самопроверки» в доработке ниже или из упражнений методички. Ответил верно — карточка переезжает в следующую коробку и вернётся позже; ошибся — в первую коробку, завтра снова. Сроки ниже — пример, а не норма: подбери свои.</p>
+<pre><code class="lang-python">from datetime import date, timedelta
+
+INTERVAL = {1: 1, 2: 3, 3: 7, 4: 21}              # коробка → через сколько дней показать
+
+def review(cards: list[dict], today: date, answers: dict[str, bool]) -&gt; list[dict]:
+    &quot;&quot;&quot;Обновляет коробку и дату следующего показа по ответам за сегодня.&quot;&quot;&quot;
+    out = []
+    for c in cards:
+        if c[&quot;due&quot;] &lt;= today and c[&quot;q&quot;] in answers:
+            box = min(c[&quot;box&quot;] + 1, 4) if answers[c[&quot;q&quot;]] else 1
+            c = {**c, &quot;box&quot;: box, &quot;due&quot;: today + timedelta(days=INTERVAL[box])}
+        out.append(c)
+    return out
+
+def due_today(cards: list[dict], today: date) -&gt; list[str]:
+    return [c[&quot;q&quot;] for c in sorted(cards, key=lambda c: (c[&quot;box&quot;], c[&quot;q&quot;])) if c[&quot;due&quot;] &lt;= today]
+
+d0 = date(2026, 10, 19)
+cards = [{&quot;q&quot;: q, &quot;box&quot;: 1, &quot;due&quot;: d0} for q in
+         [&quot;что вернёт функция без return&quot;, &quot;зачем timeout у запроса&quot;, &quot;чем отказ лучше выдумки&quot;]]
+print(due_today(cards, d0))
+cards = review(cards, d0, {&quot;что вернёт функция без return&quot;: True, &quot;зачем timeout у запроса&quot;: False,
+                           &quot;чем отказ лучше выдумки&quot;: True})
+print(due_today(cards, d0 + timedelta(days=1)), &quot;|&quot;, due_today(cards, d0 + timedelta(days=3)))
+# ожидаем: [&#x27;зачем timeout у запроса&#x27;, &#x27;чем отказ лучше выдумки&#x27;, &#x27;что вернёт функция без return&#x27;]
+# ожидаем: [&#x27;зачем timeout у запроса&#x27;] | [&#x27;зачем timeout у запроса&#x27;, &#x27;чем отказ лучше выдумки&#x27;, &#x27;что вернёт функция без return&#x27;]</code></pre>
+<p>Важно, что вопрос, на котором ошибся, возвращается <strong>завтра</strong>, а выученные — через несколько дней. Время уходит на слабые места — это «улучшение по дыре», применённое к собственной голове.</p>
+<p><strong>2. «Сломай и почини» — вспоминание вместо перечитывания.</strong> Перепечатав пример из методички, сломай в нём одну вещь <strong>до запуска</strong> и запиши прогноз: какая будет ошибка и в какой строке. Потом запусти. Совпало — понимаешь механизм; не совпало — это и есть дыра на сегодня в <code>journal.md</code>. Удобные поломки: убрать <a class="m-term" href="#s1-3-glubzhe-return-protiv" data-t="return"><code>return</code></a> (1.3), поменять <code>&quot;a&quot;</code> на <code>&quot;w&quot;</code> (1.6), убрать <code>timeout=</code> (03, 3.2), убрать условие выхода из <code>while</code> (1.2).</p>
+<p><strong>3. git как второй журнал.</strong> <code>journal.md</code> пишет <strong>словами</strong>, что сделано; git хранит <strong>сам код</strong> в каждом состоянии. Минимум команд на первые недели:</p>
+<pre><code class="lang-bash">git init                                   # один раз в папке kontur/
+git add -A &amp;&amp; git commit -m &quot;шаг: чтение пустого файла не падает&quot;
+git log --oneline                          # список шагов
+git diff                                   # что поменял с последнего коммита
+git tag etap-a                             # метка закрытого этапа (06, «как расти от этапа к этапу»)</code></pre>
+<p>Правило коммита — <strong>один шаг = один коммит</strong>, сообщение в той же форме, что и графа «сделал» в журнале. Тогда при поломке видно, какой именно шаг её принёс (1.10, «бинарный поиск»: <code>git bisect</code>).</p>
+<span class="m-anchor" id="f00-pravila-raboty-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Повторять <strong>всё</strong> подряд каждый день — на слабые места не остаётся времени, и к третьей неделе повторение бросают.</li>
+<li>Карточки-определения («что такое декоратор») вместо карточек-ситуаций («что будет, если <code>retry</code> повторит <code>401</code>?»). Определение можно вспомнить, не понимая механизма.</li>
+<li>Один гигантский коммит в конце недели — история бесполезна: в ней нельзя найти шаг, который сломал.</li>
+<li>Коммитить <code>.env</code> с ключом в первый же день (03, 3.1). <a class="m-term" href="#s3-1-chto-takoe-peremennaya" data-t=".gitignore"><code>.gitignore</code></a> создаётся <strong>до</strong> первого <code>git add</code>.</li>
+</ol>
+<span class="m-anchor" id="f00-pravila-raboty-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Регламент техобслуживания: фильтры меняют по графику, а не «когда вспомнили», и узел, который уже отказывал, проверяют чаще остальных. Карточки с интервалами — такой же регламент для навыков.</p>
+<span class="m-anchor" id="f00-pravila-raboty-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Допиши в <code>review</code> правило: если карточка трижды подряд попадала обратно в коробку 1, пометить её <code>&quot;hard&quot;: True</code> — это сигнал не повторять дальше, а <strong>перечитать раздел</strong> и переписать карточку. Покажи на одной карточке, которую «завалили» три дня подряд.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from datetime import date, timedelta
+
+INTERVAL = {1: 1, 2: 3, 3: 7, 4: 21}
+
+def review(cards: list[dict], today: date, answers: dict[str, bool]) -&gt; list[dict]:
+    out = []
+    for c in cards:
+        if c[&quot;due&quot;] &lt;= today and c[&quot;q&quot;] in answers:
+            ok = answers[c[&quot;q&quot;]]
+            box = min(c[&quot;box&quot;] + 1, 4) if ok else 1
+            fails = 0 if ok else c.get(&quot;fails&quot;, 0) + 1
+            c = {**c, &quot;box&quot;: box, &quot;due&quot;: today + timedelta(days=INTERVAL[box]),
+                 &quot;fails&quot;: fails, &quot;hard&quot;: fails &gt;= 3}
+        out.append(c)
+    return out
+
+day = date(2026, 10, 19)
+cards = [{&quot;q&quot;: &quot;почему кэш не для вызова модели&quot;, &quot;box&quot;: 1, &quot;due&quot;: day}]
+for i in range(3):
+    cards = review(cards, day + timedelta(days=i), {&quot;почему кэш не для вызова модели&quot;: False})
+print(cards[0][&quot;fails&quot;], cards[0][&quot;hard&quot;])
+# ожидаем: 3 True</code></pre>
+<p>Три провала подряд — не повод повторять в четвёртый раз, а знак, что вопрос задан к материалу, который не понят. Это тот же принцип, что повтор только «временных» ошибок (03, 3.5): постоянную ошибку повтором не исправить.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f00-struktura-metodichki"></span>
+<h3 id="ch-00-структура-методички-файлы">Структура методички (файлы)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f00-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f00-struktura-metodichki-dorabotka-kak-fayly">Доработка: как файлы связаны между собой и где какой навык</a>
+<ul>
+<li><a class="m-xref" href="#f00-struktura-metodichki-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+</ul>
+<li><a class="m-xref" href="#f00-struktura-metodichki-novoe-znanie-nayti">Новое знание: найти нужное место в семи файлах за минуту — свой поиск по методичке</a>
+<ul>
+<li><a class="m-xref" href="#f00-struktura-metodichki-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f00-struktura-metodichki-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#f00-struktura-metodichki-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f00-struktura-metodichki-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<ul>
+<li><strong>00.</strong> Введение и шесть умений (этот файл)</li>
+<li><strong>01.</strong> Основы Python — Ступень 1 (порядок мысли)</li>
+<li><strong>02.</strong> Средний уровень — язык проверки (Ступень 3)</li>
+<li><strong>03.</strong> Вызов модели и отказ (Ступень 4)</li>
+<li><strong>04.</strong> Схема, а не чат (Ступень 6)</li>
+<li><strong>05.</strong> Надёжность, потолок, стоимость (Ступень 7)</li>
+<li><strong>06.</strong> Практический скелет контура и чеклисты</li>
+</ul>
+<p>Каждый файл самодостаточен по своей теме и содержит подробные объяснения терминов.</p>
+<p>Следующий конкретный шаг прямо сейчас: добить циклы <code>while</code> в Stepik 58852 и написать крошечный скрипт, который читает один файл и не падает на пустом.</p>
+<span class="m-anchor" id="f00-struktura-metodichki-dorabotka-kak-fayly"></span>
+<h4 id="ch-00-доработка-как-файлы-связаны-между-собой-и-где-какой-на">Доработка: как файлы связаны между собой и где какой навык</h4>
+<p>Файлы не просто идут по порядку — каждый следующий опирается на конкретные вещи из предыдущего. Если на какой-то ступени «не идёт», почти всегда дыра на одну ступень ниже.</p>
+<div class="md-table"><table><thead><tr><th>Файл</th><th>Ключевой навык</th><th>Без чего из прошлых файлов не заработает</th></tr></thead><tbody><tr><td>01</td><td><code>while</code>, функции с <a class="m-term" href="#s1-3-glubzhe-return-protiv" data-t="return"><code>return</code></a>, <code>dict</code>, чтение файла, <code>try/except</code></td><td>—</td></tr><tr><td>02</td><td>type hints, Pydantic, логирование, pytest</td><td>функции и словари из 01</td></tr><tr><td>03</td><td>ключ в окружении, HTTP-вызов, отказ без источника, повтор</td><td>исключения из 01, логирование и тесты из 02</td></tr><tr><td>04</td><td>состояние агента, цикл с потолком, граф</td><td>словарь-состояние и <code>while</code> из 01, вызов из 03</td></tr><tr><td>05</td><td>бюджет, кэш, предохранитель, сервис</td><td>классы из 01, повтор из 03, цикл из 04</td></tr><tr><td>06</td><td>сборка всего в один контур и чеклисты</td><td>всё выше</td></tr></tbody></table></div>
+<p><strong>Как пользоваться таблицей при застревании.</strong> Например, в 04 непонятно, почему граф не останавливается. Смотрим третью колонку: <code>while</code> и словарь-состояние из 01. Возвращаемся к разбору ошибок <code>while</code> (бесконечный цикл, условие, которое не меняется) — и почти наверняка находим ту же ошибку, только внутри графа.</p>
+<p><strong>Самопроверка «готов ли к следующему файлу».</strong> Перед переходом ответь вслух, без подсказок, на один вопрос по текущему файлу:</p>
+<ul>
+<li>после 01: «Что вернёт функция, если ни одна ветка <a class="m-term" href="#s1-2-uslovnyy-operator-if" data-t="if / elif / else"><code>if</code></a> не сработала?»</li>
+<li>после 02: «Чем Pydantic-ошибка лучше, чем <a class="m-term" href="#s1-4-dorabotka-ssylki-kopii" data-t="keyerror"><code>KeyError</code></a> через три шага?»</li>
+<li>после 03: «Что делает мой код, если ключа в окружении нет?»</li>
+<li>после 04: «Какое условие гарантированно останавливает мой цикл?»</li>
+<li>после 05: «Сколько максимум денег может стоить один вопрос?»</li>
+</ul>
+<p>Если ответ начинается со слов «ну, наверное…» — рано переходить.</p>
+<span class="m-anchor" id="f00-struktura-metodichki-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Это как порядок ввода оборудования: сначала питание, потом связь, потом камеры. Если камера не включается, первым делом проверяют не камеру, а питание — уровень ниже.</p>
+<span class="m-anchor" id="f00-struktura-metodichki-novoe-znanie-nayti"></span>
+<h4 id="ch-00-новое-знание-найти-нужное-место-в-семи-файлах-за-минут">Новое знание: найти нужное место в семи файлах за минуту — свой поиск по методичке</h4>
+<p>Методичка выросла до нескольких сотен килобайт, и в ней много перекрёстных ссылок вида «03, 3.2» или «см. доработку 1.6». Чтобы не листать, удобно иметь маленький скрипт, который отвечает на два вопроса: <strong>где объясняется термин</strong> и <strong>какие разделы ссылаются на этот раздел</strong>. Он же — хорошее упражнение на всё из файла 01: обход папки, строки, словари, регулярные выражения.</p>
+<p><strong>Как устроены файлы (это и есть «схема» методички).</strong> Разделы начинаются со строки <code>## N.M. Название</code>, блоки внутри — с <code>### …</code>. Код лежит между строками ```<code> </code>`<code> </code>```, и заголовки внутри кода — не заголовки. Ссылки на разделы пишутся как «03, 3.2» или «(1.3)».</p>
+<pre><code class="lang-python">import re
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+FENCE = &quot;`&quot; * 3                      # три обратные кавычки: так их можно написать внутри примера
+
+def index(folder: Path) -&gt; dict[str, list[tuple[str, str, int]]]:
+    &quot;&quot;&quot;Термин → список (файл, раздел, номер строки), где он встречается вне кода.&quot;&quot;&quot;
+    found = defaultdict(list)
+    for path in sorted(folder.glob(&quot;*.md&quot;)):
+        section, in_code = &quot;-&quot;, False
+        for n, line in enumerate(path.read_text(encoding=&quot;utf-8&quot;).splitlines(), 1):
+            if line.startswith(FENCE):
+                in_code = not in_code
+                continue
+            if in_code:
+                continue
+            if m := re.match(r&quot;## (\d+\.\d+)\.&quot;, line):
+                section = m.group(1)
+            for term in re.findall(r&quot;`([^`]+)`&quot;, line):     # термины в обратных кавычках
+                found[term].append((path.name[:2], section, n))
+    return found
+
+def backlinks(folder: Path, target: str) -&gt; list[str]:
+    &quot;&quot;&quot;Какие разделы ссылаются на раздел target (например, &#x27;3.2&#x27;).&quot;&quot;&quot;
+    pat = re.compile(rf&quot;(?&lt;![\d.]){re.escape(target)}(?![\d])&quot;)
+    hits = set()
+    for path in sorted(folder.glob(&quot;*.md&quot;)):
+        section = &quot;-&quot;
+        for line in path.read_text(encoding=&quot;utf-8&quot;).splitlines():
+            if m := re.match(r&quot;## (\d+\.\d+)\.&quot;, line):
+                section = m.group(1)
+            elif pat.search(line) and section != target:
+                hits.add(f&quot;{path.name[:2]}:{section}&quot;)
+    return sorted(hits)
+
+with tempfile.TemporaryDirectory() as d:
+    Path(d, &quot;01-a.md&quot;).write_text(&quot;## 1.3. Функции\nКак `return` работает.\n&quot; + FENCE + &quot;python\n## не заголовок\n&quot; + FENCE + &quot;\n&quot;
+                                  &quot;## 1.7. Исключения\nСм. 03, 3.2 про `timeout`.\n&quot;, encoding=&quot;utf-8&quot;)
+    Path(d, &quot;03-b.md&quot;).write_text(&quot;## 3.2. HTTP\nНужен `timeout`.\n## 3.5. Повтор\nОшибки из 3.2 и `return`.\n&quot;,
+                                  encoding=&quot;utf-8&quot;)
+    idx = index(Path(d))
+    print(idx[&quot;timeout&quot;])
+    print(backlinks(Path(d), &quot;3.2&quot;))
+# ожидаем: [(&#x27;01&#x27;, &#x27;1.7&#x27;, 7), (&#x27;03&#x27;, &#x27;3.2&#x27;, 2)]
+# ожидаем: [&#x27;01:1.7&#x27;, &#x27;03:3.5&#x27;]</code></pre>
+<p><strong>Как пользоваться.</strong> Положи скрипт рядом со скачанными файлами методички и вызывай <code>index(Path(&quot;.&quot;))[&quot;breakpoint()&quot;]</code> или <code>backlinks(Path(&quot;.&quot;), &quot;5.4&quot;)</code>. Второй вопрос особенно полезен перед правкой: если раздел 5.4 изменился, <code>backlinks</code> показывает, какие места <strong>опираются</strong> на него и тоже требуют проверки — это то же правило «смотри, что зависит от изменения», что и в контуре.</p>
+<span class="m-anchor" id="f00-struktura-metodichki-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Не учитывать блоки кода: <code>## </code> внутри примера кода станет «разделом», и номера разделов собьются. Флаг <code>in_code</code> — обязательная часть схемы разбора.</li>
+<li>Искать <code>3.2</code> простым <code>in</code>: совпадёт и с <code>3.25</code>, и с <code>13.2</code>. Отсюда границы <code>(?&lt;![\d.])</code> и <code>(?![\d])</code> в регулярке (02, 2.7).</li>
+<li>Считать, что поиск по точному слову найдёт всё: «декоратор», «декоратора», «декораторы» — разные строки. Для понятий ищи по корню или по термину в обратных кавычках, как здесь.</li>
+</ol>
+<span class="m-anchor" id="f00-struktura-metodichki-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Индекс методички — та же задача, что поиск по корпусу документов в 03 (3.3), только корпус — сама методичка. <code>backlinks</code> — <strong>схема зависимостей</strong>: перед изменением узла знаешь, кого оно затронет.</p>
+<span class="m-anchor" id="f00-struktura-metodichki-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Кабельный журнал студии: по номеру линии сразу видно, откуда и куда она идёт, и что отключится, если её перекоммутировать. Без журнала каждое изменение — прозвонка всей студии.</p>
+<span class="m-anchor" id="f00-struktura-metodichki-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь функцию <code>toc(folder)</code>, которая возвращает оглавление: для каждого файла список <code>(номер раздела, название, сколько блоков ### в нём)</code>. Блоки внутри кода не считать.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import re
+import tempfile
+from pathlib import Path
+
+FENCE = &quot;`&quot; * 3
+
+def toc(folder: Path) -&gt; dict[str, list[tuple[str, str, int]]]:
+    out = {}
+    for path in sorted(folder.glob(&quot;*.md&quot;)):
+        rows, in_code = [], False
+        for line in path.read_text(encoding=&quot;utf-8&quot;).splitlines():
+            if line.startswith(FENCE):
+                in_code = not in_code
+            elif not in_code and (m := re.match(r&quot;## (\d+\.\d+)\. (.+)&quot;, line)):
+                rows.append([m.group(1), m.group(2), 0])
+            elif not in_code and line.startswith(&quot;### &quot;) and rows:
+                rows[-1][2] += 1
+        out[path.name[:2]] = [tuple(r) for r in rows]
+    return out
+
+with tempfile.TemporaryDirectory() as d:
+    Path(d, &quot;02-x.md&quot;).write_text(&quot;## 2.1. Типы\n### Что это\n### Доработка\n&quot; + FENCE + &quot;python\n### не блок\n&quot; + FENCE + &quot;\n&quot;
+                                  &quot;## 2.2. Pydantic\n### Что это\n&quot;, encoding=&quot;utf-8&quot;)
+    print(toc(Path(d)))
+# ожидаем: {&#x27;02&#x27;: [(&#x27;2.1&#x27;, &#x27;Типы&#x27;, 2), (&#x27;2.2&#x27;, &#x27;Pydantic&#x27;, 1)]}</code></pre>
+<p>Строка <code>### не блок</code> стоит внутри кода и не посчитана — флаг <code>in_code</code> работает так же, как в <code>index</code>.</p>
+</details>
+<div class="m-index">
+<hr>
+<span class="m-anchor" id="f00-ukazatel"></span>
+<h3 id="ch-00-указатель-терминов">Указатель терминов</h3>
+<p>Термины, которые встречаются в этом файле: что это и где объясняется. ★ — главное место объяснения; ссылка с именем файла ведёт в другой файл. <a class="m-xref" href="#f00-oglavlenie">К оглавлению файла</a></p>
+<p><strong>B</strong></p>
+<ul>
+<li><strong>bool — логическое значение</strong> <em>(ступень 1)</em> — <code>True</code> или <code>False</code>: результат сравнений и условий. <code>bool</code> — подкласс <code>int</code>, поэтому <code>True + True == 2</code>. ★ <a class="m-xref" href="#s1-1-osnovnye-tipy">01 · 1.1 › Основные типы</a> · <a class="m-xref" href="#s1-2-glubzhe-logika-1">01 · 1.2 › 1. and и or возвращают не True/False, а оди…</a> · <a class="m-xref" href="#s1-3-isinstance-any-all">01 · 1.3 › Новое знание: isinstance(), any() и all()</a> · <a class="m-xref" href="#s1-4-glubzhe-hesh-3-ravnye-klyuchi">01 · 1.4 › 3. Ловушки «равных» ключей: 1, 1.0, True, с…</a></li>
+<li><strong>break и continue</strong> <em>(ступень 1)</em> — <code>break</code> — выйти из ближайшего цикла сразу, <code>continue</code> — перейти к следующему кругу. <code>break</code> выходит только из одного уровня вложенности. ★ <a class="m-xref" href="#s1-2-break">01 · 1.2 › Новое знание: break, continue и pass</a> · <a class="m-xref" href="#s1-2-glubzhe-chtenie-do-metki">01 · 1.2 › Глубже: чтение потока до метки</a> · <a class="m-xref" href="#s1-2-metka-1-karkas">01 · 1.2 › 1. Каркас while True + break по метке</a> · <a class="m-xref" href="#s1-2-glubzhe-else-u">01 · 1.2 › Глубже: else у for/while</a></li>
+</ul>
+<p><strong>F</strong></p>
+<ul>
+<li><strong>f-строка</strong> <em>(ступень 1)</em> — Строка с подстановкой: <code>f&quot;шаг {step}/{max_steps}&quot;</code>; формат после двоеточия — <code>{cost:.4f}</code>, а <code>{x!r}</code> и <code>{x=}</code> удобны для следа. ★ <a class="m-xref" href="#s1-5-glubzhe-f-stroki">01 · 1.5 › Глубже: f-строки, срезы, partition и разбор…</a> · <a class="m-xref" href="#s1-5-shag-2-f">01 · 1.5 › Глубже: f-строки, срезы, part… › Шаг 2. f-строки глубже</a></li>
+</ul>
+<p><strong>G</strong></p>
+<ul>
+<li><strong>git</strong> — Система версий: каждый коммит — снимок проекта с описанием. Позволяет откатиться и найти, какое изменение сломало контур. ★ <a class="m-xref" href="#f00-pravila-raboty-novoe-znanie-kak">Правила работы с этой м… › Новое знание: как учиться, чтобы держалось</a></li>
+</ul>
+<p><strong>I</strong></p>
+<ul>
+<li><strong>if / elif / else</strong> <em>(ступень 1)</em> — Условный оператор: выполняется первая ветка с истинным условием. Порядок веток — часть схемы: узкое условие ставят раньше широкого. ★ <a class="m-xref" href="#s1-2-uslovnyy-operator-if">01 · 1.2 › Условный оператор if / elif / else</a> · <a class="m-xref" href="#s1-2-dorabotka-if-i">01 · 1.2 › Доработка: if и for</a> · <a class="m-xref" href="#s1-2-novoe-znanie-match">01 · 1.2 › Новое знание: match/case</a> · <a class="m-xref" href="#s1-2-7-else-u">01 · 1.2 › 7. else у while: «дошли до DONE без break п…</a></li>
+</ul>
+<p><strong>J</strong></p>
+<ul>
+<li><strong>JSON</strong> <em>(ступень 1)</em> — Текстовый формат данных: объекты <code>{}</code>, массивы <code>[]</code>, строки, числа, <code>true/false/null</code>. <code>json.loads</code> — из строки в Python, <code>json.dumps</code> — обратно. ★ <a class="m-xref" href="#s1-6">01 · 1.6. Файлы и JSON</a> · <a class="m-xref" href="#s1-6-json">01 · 1.6 › JSON</a> · <a class="m-xref" href="#s1-6-dorabotka-fayl-kotorogo">01 · 1.6 › Доработка: файл, которого нет, пустой файл…</a> · <a class="m-xref" href="#s1-6-glubzhe-json-granica">01 · 1.6 › Глубже: JSON как граница доверия</a></li>
+</ul>
+<p><strong>L</strong></p>
+<ul>
+<li><strong>logging</strong> <em>(ступень 3)</em> — Стандартный журнал Python: <code>logger.info(...)</code> с уровнем, временем и именем модуля. В отличие от <code>print</code>, уровни и вывод настраиваются, а строки можно разбирать программой. ★ <a class="m-xref" href="#s2-5">02 · 2.5. Логирование</a> · <a class="m-xref" href="#s2-5-novoe-znanie-odin">02 · 2.5 › Новое знание: один прогон</a> · <a class="m-xref" href="#s2-5-tipichnye-oshibki-s">02 · 2.5 › Доработка: след, который можн… › Типичные ошибки с log…</a></li>
+</ul>
+<p><strong>N</strong></p>
+<ul>
+<li><strong>None</strong> <em>(ступень 1)</em> — Особое значение «ничего нет». Проверять <code>is None</code>, а не <code>== None</code> и не <code>if not x</code>: 0 и &quot;&quot; тоже ложные, но это не None. ★ <a class="m-xref" href="#s1-1-dorabotka-pustye-znacheniya">01 · 1.1 › Доработка: «пустые» значения, is None и лов…</a> · <a class="m-xref" href="#s1-3-glubzhe-return-protiv">01 · 1.3 › Глубже: return против print, изменяемые зна…</a> · <a class="m-xref" href="#s1-3-3-znacheniya-po">01 · 1.3 › 3. Значения по умолчанию вычисляются один р…</a> · <a class="m-xref" href="#s1-3-7-odna-forma">01 · 1.3 › 7. Одна форма возврата: никогда «то кортеж,…</a></li>
+</ul>
+<p><strong>P</strong></p>
+<ul>
+<li><strong>print()</strong> <em>(ступень 1)</em> — Встроенная функция: превращает значения в текст через <code>str</code>, ставит между ними <code>sep</code> (пробел), в конце <code>end</code> (перевод строки) и пишет в <code>file</code> (по умолчанию stdout). Возвращает <code>None</code> — значение показывает, но не отдаёт; для этого <code>return</code>. ★ <a class="m-xref" href="#s1-1-print">01 · 1.1 › Новое знание: print()</a> · <a class="m-xref" href="#s1-3-glubzhe-return-protiv">01 · 1.3 › Глубже: return против print, изменяемые зна…</a> · <a class="m-xref" href="#s1-10-otladka-ot-print">01 · 1.10 › Отладка: от print к breakpoint()</a> · <a class="m-xref" href="#s1-1-print-shag-4">01 · 1.1 › Новое знание: print() › Шаг 4. print возвраща…</a></li>
+<li><strong>Pydantic</strong> <em>(ступень 3)</em> — Библиотека проверки данных по схеме: из JSON модели получается объект с правильными типами или <code>ValidationError</code> с перечнем дыр. ★ <a class="m-xref" href="#s2-2">02 · 2.2. Pydantic</a></li>
+<li><strong>pytest</strong> <em>(ступень 3)</em> — Запускалка тестов: функции <code>test_*</code> с <code>assert</code>. Три обязательных случая контура: пустой поиск → «не знаю», битый ответ → отказ, «не знаю» не проходит молча. ★ <a class="m-xref" href="#s2-6">02 · 2.6. Pytest</a> · <a class="m-xref" href="#s1-7-4-eafp-lbyl">01 · 1.7 › 4. EAFP против LBYL и почему assert не пров…</a> · <a class="m-xref" href="#s1-10-shag-3-assert">01 · 1.10 › Отладка: от print к breakpoin… › Шаг 3. assert как про…</a></li>
+</ul>
+<p><strong>R</strong></p>
+<ul>
+<li><strong>return</strong> <em>(ступень 1)</em> — Возвращает значение из функции и сразу её заканчивает. Нет <code>return</code> — функция вернёт <code>None</code>; <code>print</code> только печатает и ничего не возвращает. ★ <a class="m-xref" href="#s1-3-glubzhe-return-protiv">01 · 1.3 › Глубже: return против print, изменяемые зна…</a> · <a class="m-xref" href="#s1-3-oshibka-1-print">01 · 1.3 › Глубже: return против print,… › Ошибка 1. print вмест…</a> · <a class="m-xref" href="#s1-3-oshibka-3-zabytaya">01 · 1.3 › Глубже: return против print,… › Ошибка 3. Забытая вет…</a> · <a class="m-xref" href="#s1-3-shag-10-return">01 · 1.3 › Глубже: генераторы и yield › Шаг 10. return внутри…</a></li>
+</ul>
+<p><strong>S</strong></p>
+<ul>
+<li><strong>strip, split, join</strong> <em>(ступень 1)</em> — <code>strip()</code> убирает пробелы по краям, <code>split(sep)</code> режет строку на список, <code>&quot; &quot;.join(xs)</code> склеивает обратно. ★ <a class="m-xref" href="#s1-5-dorabotka-normalizatsiya">01 · 1.5 › Доработка: нормализация текста, поиск слова…</a> · <a class="m-xref" href="#s1-5-glubzhe-stroka-neizmenyaema">01 · 1.5 › Глубже: строка неизменяема</a> · <a class="m-xref" href="#s1-5-3-split-bez">01 · 1.5 › 3. split() без аргумента, split(&quot; &quot;), split…</a> · <a class="m-xref" href="#s1-1-input-shag-4">01 · 1.1 › Новое знание: input() › Шаг 4. Несколько знач…</a></li>
+</ul>
+<p><strong>T</strong></p>
+<ul>
+<li><strong>Traceback</strong> <em>(ступень 1)</em> — Отчёт об ошибке: стек вызовов сверху вниз, в последней строке — тип и текст ошибки. Читать снизу вверх: сначала что сломалось, потом где. ★ <a class="m-xref" href="#s1-10">01 · 1.10. Чтение traceback и отладка</a> · <a class="m-xref" href="#s1-10-kak-ustroen-traceback">01 · 1.10 › Как устроен traceback</a></li>
+<li><strong>try / except</strong> <em>(ступень 1)</em> — Ловушка исключений: в <code>try:</code> — опасный код, в <code>except Ошибка as e:</code> — что делать при ошибке. Лови конкретные классы, а не всё подряд. ★ <a class="m-xref" href="#s1-7">01 · 1.7. Исключения</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti">01 · 1.3 › Глубже: области видимости</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti-5">01 · 1.3 › 5. Где живут имена из for, while, включений…</a> · <a class="m-xref" href="#s1-7-zakreplenie-nochnaya-partiya">01 · 1.7 › Закрепление: партия клипов с карточками оши…</a></li>
+</ul>
+<p><strong>А</strong></p>
+<ul>
+<li><strong>Агент</strong> — Программа, которая в цикле решает, какой шаг сделать дальше (часто с помощью языковой модели), и вызывает инструменты. Для оркестратора агент — узел схемы со своим контрактом и потолком. ★ <a class="m-xref" href="#f00-chto-orkestrator">Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-4-glubzhe-vlozhennye-struktury">01 · 1.4 › Глубже: вложенные структуры как состояние а…</a> · <a class="m-xref" href="#s4-1">04 · 4.1. Состояние агента</a> · <a class="m-xref" href="#s5-1-chto-takoe-byudzhet">05 · 5.1 › Что такое бюджет в системе агентов</a></li>
+<li><strong>Аннотации типов</strong> <em>(ступень 3)</em> — Подсказки вида <code>def f(x: int) -&gt; str</code>. Python их при запуске не проверяет; проверяют <code>mypy</code>, Pydantic, FastAPI и редактор. ★ <a class="m-xref" href="#s2-1">02 · 2.1. Аннотации типов (type hints)</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-4-annotatsii-tipov">01 · 1.3 › 4. Аннотации типов: надпись на разъёме, а н…</a> · <a class="m-xref" href="#s2-1-glubzhe-tipy-dlya">02 · 2.1 › Глубже: типы для функций и графов</a></li>
+</ul>
+<p><strong>Б</strong></p>
+<ul>
+<li><strong>Бюджет (Budget)</strong> <em>(ступень 7)</em> — Объект-потолок: сколько можно потратить шагов, токенов и денег. Проверка до вызова, списание после — и всё под одним замком. ★ <a class="m-xref" href="#s5-1">05 · 5.1. Класс бюджета (потолок)</a> · <a class="m-xref" href="#s1-2-sosedi-4-accumulate">01 · 1.2 › 4. accumulate и takewhile: нарастающий итог…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-9">01 · 1.3 › 9. Сборка: memo_run</a></li>
+</ul>
+<p><strong>Г</strong></p>
+<ul>
+<li><strong>Генератор</strong> <em>(ступень 1)</em> — Функция с <code>yield</code>: отдаёт значения по одному, по запросу, не держа весь список в памяти. Одноразовый: второй раз его не обойти. ★ <a class="m-xref" href="#s1-3-glubzhe-generatory-i">01 · 1.3 › Глубже: генераторы и yield</a> · <a class="m-xref" href="#s1-2-glubzhe-postranichnyy-obhod-5">01 · 1.2 › 5. Ленивая версия: генератор, который не за…</a> · <a class="m-xref" href="#s1-3-isinstance-any-all">01 · 1.3 › Новое знание: isinstance(), any() и all()</a> · <a class="m-xref" href="#s1-4-glubzhe-pravka-pri-obhode-5">01 · 1.4 › 5. Ленивые обходы видят правку: генераторы,…</a></li>
+</ul>
+<p><strong>Д</strong></p>
+<ul>
+<li><strong>Декоратор</strong> <em>(ступень 3)</em> — Функция, которая оборачивает другую: <code>@retry(3)</code> над <code>def f</code> равно <code>f = retry(3)(f)</code>. Так добавляют повтор, журнал, кэш, не трогая тело функции. ★ <a class="m-xref" href="#s2-4">02 · 2.4. Декораторы (на уровне чтения и простог…</a> · <a class="m-xref" href="#s2-4-glubzhe-dekorator-iznutri">02 · 2.4 › Глубже: декоратор изнутри</a> · <a class="m-xref" href="#s2-4-novoe-znanie-dekorator">02 · 2.4 › Новое знание: декоратор со своим состоянием…</a> · <a class="m-xref" href="#s2-4-shag-4-poryadok">02 · 2.4 › Глубже: декоратор изнутри › Шаг 4. Порядок нескол…</a></li>
+</ul>
+<p><strong>З</strong></p>
+<ul>
+<li><strong>Замыкание</strong> <em>(ступень 1)</em> — Вложенная функция, которая помнит переменные места, где её создали. Основа декораторов и заглушек вроде <code>clock=lambda: now[0]</code>. ★ <a class="m-xref" href="#s1-3-glubzhe-zamykaniya">01 · 1.3 › Глубже: замыкания</a></li>
+</ul>
+<p><strong>И</strong></p>
+<ul>
+<li><strong>Инструмент (tool)</strong> <em>(ступень 6)</em> — Функция, которую модель может вызвать через MCP или tool calling. Описание и схема аргументов — контракт, который видит модель; проверки остаются в коде. ★ <a class="m-xref" href="#s4-5-dorabotka-kontrakt">04 · 4.5 › Доработка: контракт инструмента</a> · <a class="m-xref" href="#s1-3-glubzhe-tablitsa">01 · 1.3 › Глубже: таблица диспетчеризации</a> · <a class="m-xref" href="#s1-3-10-tablitsa-kak">01 · 1.3 › 10. Таблица как данные: перечень инструмент…</a> · <a class="m-xref" href="#s1-4-8-graphlib-topologicalsorter">01 · 1.4 › 8. graphlib.TopologicalSorter: готовый инст…</a></li>
+<li><strong>Исключение</strong> <em>(ступень 1)</em> — Сигнал «дальше так нельзя»: прерывает выполнение и летит вверх по стеку вызовов, пока его не поймают. Непойманное печатает traceback. ★ <a class="m-xref" href="#s1-7">01 · 1.7. Исключения</a> · <a class="m-xref" href="#f00-put-isklyucheniya">Учебный путь по Адонину › Шаг 9. Ошибки и исключения (гл. 12)</a> · <a class="m-xref" href="#s1-3-glubzhe-tablitsa">01 · 1.3 › Глубже: таблица диспетчеризации</a> · <a class="m-xref" href="#s1-3-6-granitsa-isklyucheniy">01 · 1.3 › 6. Граница исключений вокруг обработчика</a></li>
+</ul>
+<p><strong>К</strong></p>
+<ul>
+<li><strong>Класс и объект</strong> <em>(ступень 1)</em> — Класс — чертёж, объект (экземпляр) — изделие по нему. <code>self</code> — ссылка на конкретный экземпляр, <code>__init__</code> заполняет его поля. ★ <a class="m-xref" href="#s1-8-dorabotka-klass-kotoryy">01 · 1.8 › Доработка: класс, который сам держит свой п…</a> · <a class="m-xref" href="#f00-put-oop">Учебный путь по Адонину › Шаг 10. Классы и объекты (гл. 13–16)</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti-5">01 · 1.3 › 5. Где живут имена из for, while, включений…</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody">01 · 1.8 › Глубже: специальные методы</a></li>
+<li><strong>Комментарий (#)</strong> <em>(ступень 1)</em> — Текст от <code>#</code> (вне кавычек) до конца строки; Python выбрасывает его до выполнения. Пишут в нём «почему», а не «что»: комментарий ничего не проверяет, не ограничивает и не попадает в след. ★ <a class="m-xref" href="#s1-1-kommentarii">01 · 1.1 › Новое знание: комментарии</a></li>
+<li><strong>Консоль &gt;&gt;&gt; (REPL)</strong> <em>(ступень 1)</em> — Интерактивный режим Python: <code>python3</code> без файла открывает приглашение <code>&gt;&gt;&gt;</code>, каждая строка выполняется сразу, результат виден без <code>print</code>. ★ <a class="m-xref" href="#f00-put-start">Учебный путь по Адонину › Шаг 0. Старт за пять минут (Адонин, гл. 1–2)</a></li>
+<li><strong>Контракт</strong> — Договор функции или инструмента: что принимает, что возвращает, когда отказывает и чего не имеет права менять. В коде — аннотации типов, Pydantic, явный return и docstring. ★ <a class="m-xref" href="#f00-chto-orkestrator-3-kontrakt-svyazi">Что оркестратор делает… › 3. Контракт связи</a> · <a class="m-xref" href="#s1-2-nepodv-8-settle">01 · 1.2 › 8. settle: правила до неподвижной точки</a> · <a class="m-xref" href="#s1-3-pochemu-funktsii">01 · 1.3 › Почему функции</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a></li>
+<li><strong>Контур</strong> — Вся цепочка от вопроса до ответа: вход → поиск → вызов модели → проверка → ответ или отказ, с потолками и следом. ★ <a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-shest">Что оркестратор делает… › Новое знание: шесть умений как исполняемая…</a> · <a class="m-xref" href="#f00-pravila-raboty-dorabotka-kak-vesti">Правила работы с этой м… › Доработка: как вести свой контур, чтобы пра…</a> · <a class="m-xref" href="#s1-9-zakreplenie-predvyezdnaya">01 · 1.9 › Закрепление: предвыездная проверка комплекта</a> · <a class="m-xref" href="#s3-5-glubzhe-vremya-v">03 · 3.5 › Глубже: время в контуре</a></li>
+<li><strong>Кортеж (tuple)</strong> <em>(ступень 1)</em> — Неизменяемая последовательность: <code>(&quot;a&quot;, 1)</code>. Хэшируется, поэтому годится ключом словаря. ★ <a class="m-xref" href="#s1-4-kortezh-tuple">01 · 1.4 › Кортеж (tuple)</a> · <a class="m-xref" href="#s1-2-enumzip-5-raspakovka">01 · 1.2 › 5. Распаковка кортежа: число имён = число з…</a> · <a class="m-xref" href="#s1-3-7-odna-forma">01 · 1.3 › 7. Одна форма возврата: никогда «то кортеж,…</a> · <a class="m-xref" href="#s1-3-isinstance-any-all">01 · 1.3 › Новое знание: isinstance(), any() и all()</a></li>
+</ul>
+<p><strong>М</strong></p>
+<ul>
+<li><strong>Метод</strong> <em>(ступень 1)</em> — Функция внутри класса; первым параметром получает <code>self</code>. Вызывается через объект: <code>budget.spend(10)</code>. ★ <a class="m-xref" href="#s1-8">01 · 1.8. Основы объектно-ориентированного прогр…</a> · <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-3-metody">01 · 1.4 › 3. Методы-мутаторы возвращают None</a> · <a class="m-xref" href="#s1-4-glubzhe-mnozhestvo-sverka">01 · 1.4 › Глубже: множество как сверка состава</a> · <a class="m-xref" href="#s1-4-mnozh-4-operatory-metody">01 · 1.4 › 4. Операторы против методов: кто принимает…</a></li>
+<li><strong>Модуль и import</strong> <em>(ступень 1)</em> — Модуль — файл <code>.py</code>; <code>import x</code> выполняет его один раз и даёт доступ к его именам. <code>from x import y</code> копирует имя <code>y</code> к себе. ★ <a class="m-xref" href="#s1-9">01 · 1.9. Модули, импорты, виртуальное окружение…</a> · <a class="m-xref" href="#f00-put-moduli">Учебный путь по Адонину › Шаг 11. Модули и пакеты (гл. 17)</a> · <a class="m-xref" href="#s1-6-novoe-znanie-kodirovki">01 · 1.6 › Новое знание: кодировки на границе</a> · <a class="m-xref" href="#s1-9-chto-takoe-modul">01 · 1.9 › Что такое модуль и что делает import</a></li>
+</ul>
+<p><strong>Н</strong></p>
+<ul>
+<li><strong>Наследование и super()</strong> <em>(ступень 1)</em> — Класс-потомок получает поля и методы родителя и может их переопределить; <code>super().__init__(...)</code> вызывает версию родителя. ★ <a class="m-xref" href="#s1-8-novoe-znanie-nasledovanie">01 · 1.8 › Новое знание: наследование и super(), «утин…</a> · <a class="m-xref" href="#s1-8-shag-1-nasledovanie">01 · 1.8 › Новое знание: наследование и… › Шаг 1. Наследование:…</a> · <a class="m-xref" href="#s3-1-shag-1-nasledovanie">03 · 3.1 › Глубже: окружение процесса › Шаг 1. Наследование и…</a></li>
+</ul>
+<p><strong>О</strong></p>
+<ul>
+<li><strong>Оркестратор</strong> — Человек, который не пишет «умного агента», а управляет системой из шагов: ставит проверяемую цель, рисует схему, задаёт контракты, читает след и ставит потолки. ★ <a class="m-xref" href="#f00-chto-orkestrator">Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-1-svyaz-s-umeniyami">01 · 1.1 › Связь с умениями оркестратора</a> · <a class="m-xref" href="#s1-1-input">01 · 1.1 › Новое знание: input()</a> · <a class="m-xref" href="#s1-2-6-svyaz-s">01 · 1.2 › 6. Связь с умениями оркестратора</a></li>
+<li><strong>Отказ</strong> <em>(ступень 4)</em> — Честный ответ системы «не могу / не знаю» с причиной вместо выдумки. Отказ — запланированная ветка схемы, а не авария. ★ <a class="m-xref" href="#s3-4">03 · 3.4. Полный отказ, если источника нет</a> · <a class="m-xref" href="#s1-2-4-neizvestnaya-para">01 · 1.2 › 4. Неизвестная пара (state, event)</a> · <a class="m-xref" href="#s1-3-4-svoy-potolok">01 · 1.3 › 4. Свой потолок глубины: отказ с понятным т…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a></li>
+</ul>
+<p><strong>П</strong></p>
+<ul>
+<li><strong>Пакет</strong> <em>(ступень 1)</em> — Папка модулей (обычно с <code>__init__.py</code>). Запускают как <code>python -m пакет.модуль</code>, чтобы импорты работали от корня проекта. ★ <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#f00-put-moduli">Учебный путь по Адонину › Шаг 11. Модули и пакеты (гл. 17)</a></li>
+<li><strong>Параметр и аргумент</strong> <em>(ступень 1)</em> — Параметр — имя-графа в определении <code>def f(x)</code>, аргумент — значение, вписанное при вызове <code>f(5)</code>. Аргументы бывают позиционные (по месту) и именованные (<code>f(x=5)</code>); перед запуском тела Python раскладывает их по параметрам и при нехватке, лишнем или повторе бросает <code>TypeError</code>. ★ <a class="m-xref" href="#s1-3-argumenty">01 · 1.3 › Новое знание: аргументы функций</a> · <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">01 · 1.3 › Глубже: функции как значения, аргументы по…</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-2-vidy-parametrov">01 · 1.3 › 2. Виды параметров: позиционные /, обычные,…</a></li>
+<li><strong>Перевод строки и splitlines</strong> <em>(ступень 1)</em> — Конец строки в тексте пишут по-разному: <code>\n</code> (Linux, macOS), <code>\r\n</code> (Windows), одиночный <code>\r</code> (старый Mac). <code>split(&quot;\n&quot;)</code> оставляет <code>\r</code> и пустой хвост, <code>splitlines()</code> понимает все три, но режет и по редким знакам вроде <code>\u2028</code>. ★ <a class="m-xref" href="#s1-5-3-split-bez">01 · 1.5 › 3. split() без аргумента, split(&quot; &quot;), split…</a> · <a class="m-xref" href="#s1-5-zakreplenie-svodka-smeny">01 · 1.5 › Закрепление: сводка смены под байтовый пото…</a> · <a class="m-xref" href="#s1-6-novoe-znanie-kodirovki">01 · 1.6 › Новое знание: кодировки на границе</a></li>
+<li><strong>Переменная</strong> <em>(ступень 1)</em> — Имя, привязанное к значению (объекту). Присваивание <code>x = 5</code> не «кладёт число в ящик», а вешает ярлык <code>x</code> на объект 5. ★ <a class="m-xref" href="#s1-1">01 · 1.1. Переменные и типы данных</a> · <a class="m-xref" href="#f00-put-osnovy">Учебный путь по Адонину › Шаг 1. Объекты, числа, переменные (Адонин,…</a> · <a class="m-xref" href="#s1-1-chto-takoe-peremennaya">01 · 1.1 › Что такое переменная</a> · <a class="m-xref" href="#s1-1-pravila-imen">01 · 1.1 › Новое знание: имена переменных</a></li>
+<li><strong>Повтор (retry)</strong> <em>(ступень 4)</em> — Повтор неудачного вызова с паузой и потолком попыток. Повторять только временные ошибки (таймаут, 429, 5xx), а не 400 или неверный ключ. ★ <a class="m-xref" href="#s3-5">03 · 3.5. Повтор при временных ошибках</a> · <a class="m-xref" href="#s1-1-input">01 · 1.1 › Новое знание: input()</a> · <a class="m-xref" href="#s1-4-ukaz-3-gruppovoy">01 · 1.4 › 3. Групповой индекс: когда повтор ключа нор…</a> · <a class="m-xref" href="#s1-4-glubzhe-kucha">01 · 1.4 › Глубже: очередь с приоритетом на heapq</a></li>
+<li><strong>Потолок</strong> — Жёсткий лимит на шаги, деньги, токены, время или повторы. Проверяется до шага; без потолка масштаб превращается в счёт. ★ <a class="m-xref" href="#f00-chto-orkestrator-5-potolok">Что оркестратор делает… › 5. Потолок</a> · <a class="m-xref" href="#s1-1-4-nan-i">01 · 1.1 › 4. nan и inf: числа, которые ломают потолок</a> · <a class="m-xref" href="#s1-1-7-vse-vmeste">01 · 1.1 › 7. Всё вместе: цикл с денежным потолком</a> · <a class="m-xref" href="#s1-1-zakreplenie-smeta-smeny">01 · 1.1 › Закрепление: смета смены</a></li>
+</ul>
+<p><strong>Р</strong></p>
+<ul>
+<li><strong>Регулярное выражение</strong> <em>(ступень 3)</em> — Шаблон поиска в тексте: <code>re.search(r&quot;\d+&quot;, s)</code>. Шаблон пиши сырой строкой <code>r&quot;...&quot;</code>, чтобы обратная косая черта не терялась. ★ <a class="m-xref" href="#s2-7">02 · 2.7. Работа с датами и регулярными выражени…</a> · <a class="m-xref" href="#s2-7-dorabotka-chasovoy-poyas">02 · 2.7 › Доработка: часовой пояс в следе и три регул…</a> · <a class="m-xref" href="#s2-7-novoe-znanie-regulyarnye">02 · 2.7 › Новое знание: регулярные выражения, которые…</a></li>
+<li><strong>Режимы открытия r/w/a/x</strong> <em>(ступень 1)</em> — <code>&quot;w&quot;</code> молча стирает файл, <code>&quot;a&quot;</code> дописывает в конец, <code>&quot;x&quot;</code> падает, если файл уже есть, — защита от затирания. ★ <a class="m-xref" href="#s1-6-glubzhe-with-open">01 · 1.6 › Глубже: with open, режимы записи, построчно…</a> · <a class="m-xref" href="#s1-6-zakreplenie-zhurnal-smeny">01 · 1.6 › Закрепление: журнал смены после обрыва</a></li>
+</ul>
+<p><strong>С</strong></p>
+<ul>
+<li><strong>След</strong> — Запись пути: какой шаг сделан, с каким аргументом, в каком порядке и почему остановились. Проверяем след, а не «красоту» итога. ★ <a class="m-xref" href="#f00-chto-orkestrator-4-proverka-sleda">Что оркестратор делает… › 4. Проверка следа, не вкуса</a> · <a class="m-xref" href="#s1-2-glubzhe-vremya-kak">01 · 1.2 › Глубже: время как потолок</a> · <a class="m-xref" href="#s1-2-4-metka-vremeni">01 · 1.2 › 4. Метка времени для следа: datetime с часо…</a> · <a class="m-xref" href="#s1-2-zakreplenie-smena-pod">01 · 1.2 › Закрепление: смена под одним дедлайном</a></li>
+<li><strong>Словарь (dict)</strong> <em>(ступень 1)</em> — Пары «ключ → значение»: <code>{&quot;step&quot;: 0}</code>. В методичке — главный способ хранить состояние агента. ★ <a class="m-xref" href="#s1-4-slovar-dict">01 · 1.4 › Словарь (dict)</a> · <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a></li>
+<li><strong>Состояние агента</strong> <em>(ступень 6)</em> — Словарь (или модель) со всем, что нужно следующему шагу: вопрос, найденное, счётчики, журнал. Узлы читают его и возвращают обновление. ★ <a class="m-xref" href="#s4-1">04 · 4.1. Состояние агента</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-glubzhe-nepodvizhnaya-tochka">01 · 1.2 › Глубже: while до неподвижной точки</a> · <a class="m-xref" href="#s1-4-dorabotka-ssylki-kopii">01 · 1.4 › Доработка: ссылки, копии и безопасный досту…</a></li>
+<li><strong>Специальный метод (дандер-метод)</strong> <em>(ступень 1)</em> — Метод с именем <code>__имя__</code>, который вызывает сам язык: <code>len(x)</code> зовёт <code>type(x).__len__(x)</code>, <code>if x:</code> — <code>__bool__</code>, <code>in</code> — <code>__contains__</code>, <code>&lt;</code> — <code>__lt__</code>. Python ищет его в классе, а не в объекте; руками его обычно не вызывают. ★ <a class="m-xref" href="#s1-8-glubzhe-specmetody-1">01 · 1.8 › 1. Как Python зовёт специальный метод: len(…</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody">01 · 1.8 › Глубже: специальные методы</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody-3">01 · 1.8 › 3. Обход и in: __iter__ генератором, __cont…</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody-4">01 · 1.8 › 4. Сравнение и порядок: __eq__, NotImplemen…</a></li>
+<li><strong>Список (list)</strong> <em>(ступень 1)</em> — Упорядоченная изменяемая коллекция: <code>[1, 2, 3]</code>. Доступ по индексу, <code>append</code> добавляет в конец. ★ <a class="m-xref" href="#s1-4-spisok-list">01 · 1.4 › Список (list)</a> · <a class="m-xref" href="#s1-2-glubzhe-sosedi-i-serii">01 · 1.2 › Глубже: for по соседям и сериям</a> · <a class="m-xref" href="#s1-2-sosedi-5-zip-longest">01 · 1.2 › 5. zip_longest: сверка двух списков разной…</a> · <a class="m-xref" href="#s1-2-else-3-pustoy">01 · 1.2 › 3. Пустой список и continue</a></li>
+<li><strong>Срез</strong> <em>(ступень 1)</em> — <code>s[a:b:step]</code> — кусок последовательности; конец не входит, выход за границы не ошибка. <code>s[:200]</code> — безопасное усечение для лога. ★ <a class="m-xref" href="#s1-5-glubzhe-f-stroki">01 · 1.5 › Глубже: f-строки, срезы, partition и разбор…</a> · <a class="m-xref" href="#s1-4-glubzhe-indeksy-i-srezy">01 · 1.4 › Глубже: индексы и срезы списка</a> · [01 · 1.4 › 2. Срез \[start:stop\]: кусок, который никогд…](01-osnovy-python-stupen-1.md#s1-4-srezy-2-srez) · <a class="m-xref" href="#s1-4-srezy-5-kopiya">01 · 1.4 › 5. Срез</a></li>
+<li><strong>Схема</strong> — Один лист связей системы: какие есть узлы, из какого в какой можно перейти, где стоп и где человек. В коде — словарь состояния с циклом и ветками или граф. ★ <a class="m-xref" href="#f00-chto-orkestrator-2-shema">Что оркестратор делает… › 2. Схема</a> · <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-8-sborka">01 · 1.4 › 8. Сборка: run_shift</a> · <a class="m-xref" href="#s2-2-novoe-znanie-otvet">02 · 2.2 › Новое знание: «ответ или отказ» одной схемой</a> · <a class="m-xref" href="#s4-2-novoe-znanie-shema">04 · 4.2 › Новое знание: схема как таблица переходов</a></li>
+</ul>
+<p><strong>У</strong></p>
+<ul>
+<li><strong>Узел графа</strong> <em>(ступень 6)</em> — Один шаг схемы: функция, которая получает состояние и возвращает обновление — «поиск», «проверка», «ответ», «отказ». ★ <a class="m-xref" href="#s4-3-osnovnye-ponyatiya">04 · 4.3 › Основные понятия</a> · <a class="m-xref" href="#s1-4">01 · 1.4. Коллекции</a> · <a class="m-xref" href="#s1-4-glubzhe-puti-v-strukture">01 · 1.4 › Глубже: вложенная структура по путям</a> · <a class="m-xref" href="#s1-4-puti-2-razvertka">01 · 1.4 › 2. Плоская развёртка: стек в while, пустые…</a></li>
+<li><strong>Улучшение по дыре</strong> — Правка системы только там, где тест или след показал конкретную слабость, а не «потому что модно». ★ <a class="m-xref" href="#f00-chto-orkestrator-6-uluchshenie-po">Что оркестратор делает… › 6. Улучшение по дыре, не по моде</a> · <a class="m-xref" href="#s1-2-ternar-u3">01 · 1.2 › Сделай сам › Упражнение 3. Улучшен…</a></li>
+</ul>
+<p><strong>Ф</strong></p>
+<ul>
+<li><strong>Функция</strong> <em>(ступень 1)</em> — Именованный кусок кода с входом (параметры) и выходом (<code>return</code>). Для оркестратора функция — наименьший контракт: что принимает, что возвращает, когда отказывает. ★ <a class="m-xref" href="#s1-3">01 · 1.3. Функции</a> · <a class="m-xref" href="#f00-put-funkcii">Учебный путь по Адонину › Шаг 8. Функции (гл. 10–11)</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a> · <a class="m-xref" href="#s1-2-else-2-funkciya">01 · 1.2 › 2. Функция поиска без флага found</a></li>
+</ul>
+<p><strong>Ц</strong></p>
+<ul>
+<li><strong>Цель, которую можно провалить</strong> — Задача с чётким входом, запретом, признаком «готово» и заранее известным поведением при отказе. Пример: «нет источника — верни „не знаю“, а не выдумку». ★ <a class="m-xref" href="#f00-chto-orkestrator-1-tsel-kotoruyu">Что оркестратор делает… › 1. Цель, которую можно провалить</a></li>
+<li><strong>Цикл for</strong> <em>(ступень 1)</em> — Обходит готовую последовательность: список, строку, словарь, генератор. Число кругов задаёт сама последовательность. ★ <a class="m-xref" href="#s1-2-tsikl-for">01 · 1.2 › Цикл for</a> · <a class="m-xref" href="#s1-2-dorabotka-if-i">01 · 1.2 › Доработка: if и for</a> · <a class="m-xref" href="#s1-2-glubzhe-sosedi-i-serii">01 · 1.2 › Глубже: for по соседям и сериям</a> · <a class="m-xref" href="#s1-2-glubzhe-else-u">01 · 1.2 › Глубже: else у for/while</a></li>
+<li><strong>Цикл while</strong> <em>(ступень 1)</em> — Повторяет тело, пока условие истинно. Конец заранее не известен, поэтому нужен потолок — счётчик шагов, деньги или дедлайн, — и проверка до шага. ★ <a class="m-xref" href="#s1-2-tsikl-while">01 · 1.2 › Цикл while</a> · <a class="m-xref" href="#s1-2-razbor-tipichnyh-oshibok">01 · 1.2 › Разбор типичных ошибок while</a> · <a class="m-xref" href="#s1-2-sdelay-sam-tri">01 · 1.2 › Сделай сам: три мини-упражнения по while</a> · <a class="m-xref" href="#s1-2-glubzhe-vlozhennye-tsikly">01 · 1.2 › Глубже: вложенные циклы, выход из нескольки…</a></li>
+</ul>
+</div><nav class="m-pn" aria-label="Соседние главы"><span></span><a class="m-totoc" href="#m-toc">↑ Содержание</a><a class="m-next" href="#ch-01">01. Основы Python — Ступень 1. Порядок мысли →</a></nav>

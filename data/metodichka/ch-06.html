@@ -1,0 +1,1330 @@
+<div class="m-navbox">
+<span class="m-anchor" id="f06-oglavlenie"></span>
+<p><strong>Оглавление файла</strong></p>
+<ul>
+<li><a class="m-xref" href="#f06-skelet-kotoryy">Скелет, который растёт по ступеням</a></li>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy">Минимальный рабочий пример (собирается постепенно)</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti">Чеклисты готовности</a></li>
+<li><a class="m-xref" href="#f06-chego-soznatelno">Чего сознательно нет в цепочке</a></li>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy">Следующий конкретный шаг</a></li>
+<li><a class="m-xref" href="#f06-ukazatel">Указатель терминов</a></li>
+</ul>
+<p>Другие файлы: <a class="m-xref" href="#ch-00">00</a> · <a class="m-xref" href="#ch-01">01</a> · <a class="m-xref" href="#ch-02">02</a> · <a class="m-xref" href="#ch-03">03</a> · <a class="m-xref" href="#ch-04">04</a> · <a class="m-xref" href="#ch-05">05</a><br>Вернуться туда, откуда перешёл по ссылке: кнопка «Назад» браузера или редактора (Alt+← в Windows/Linux, Cmd+[ на Mac). В читалке <code>metodichka-python.html</code> есть кнопка «↩ Вернуться» и поиск по ключевым словам (клавиша <code>/</code>).</p>
+</div>
+<p>Этот файл собирает всё предыдущее в один рабочий путь. Один контур через все ступени. Не пять учебных поделок.</p>
+<hr>
+<span class="m-anchor" id="f06-skelet-kotoryy"></span>
+<h3 id="ch-06-скелет-который-растёт-по-ступеням">Скелет, который растёт по ступеням</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f06-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-etap-a-stupeni">Этап A (Ступени 1–2)</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-etap-b-stupen">Этап B (Ступень 4)</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-etap-c-stupeni">Этап C (Ступени 5–6)</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-etap-d-stupen">Этап D (Ступень 7)</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-etap-e">Этап E</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-dorabotka-kak-rasti">Доработка: как расти от этапа к этапу, не переписывая — постоянная «точка входа»</a>
+<ul>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-novoe-znanie-etap">Новое знание: этап E без магии — одна команда проверки локально и та же команда в CI</a>
+<ul>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f06-skelet-kotoryy-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<span class="m-anchor" id="f06-skelet-kotoryy-etap-a-stupeni"></span>
+<h4 id="ch-06-этап-a-ступени-1-2">Этап A (Ступени 1–2)</h4>
+<p>Скрипт: папка с <code>.md</code> / <code>.txt</code> → <code>summary.json</code>.<br>Пустой или битый файл не роняет программу, а пишет ошибку в сводку.</p>
+<span class="m-anchor" id="f06-skelet-kotoryy-etap-b-stupen"></span>
+<h4 id="ch-06-этап-b-ступень-4">Этап B (Ступень 4)</h4>
+<p>Тот же скрипт + простой поиск по словам + вызов модели.<br>Если поиск пуст — сразу «не знаю», модель не вызывается.<br>Ключ в <code>.env</code>.</p>
+<span class="m-anchor" id="f06-skelet-kotoryy-etap-c-stupeni"></span>
+<h4 id="ch-06-этап-c-ступени-5-6">Этап C (Ступени 5–6)</h4>
+<ul>
+<li>Ручной цикл или LangGraph с <code>max_steps</code>.  </li>
+<li>Журнал каждого шага.  </li>
+<li>Три теста (пустой поиск, битый ответ, «не знаю»).</li>
+</ul>
+<span class="m-anchor" id="f06-skelet-kotoryy-etap-d-stupen"></span>
+<h4 id="ch-06-этап-d-ступень-7">Этап D (Ступень 7)</h4>
+<ul>
+<li>Класс <code>Budget</code>.  </li>
+<li>Кэш.  </li>
+<li>Circuit breaker.  </li>
+<li>FastAPI.  </li>
+<li>Dockerfile.  </li>
+<li>Публичный репозиторий с понятным README.</li>
+</ul>
+<span class="m-anchor" id="f06-skelet-kotoryy-etap-e"></span>
+<h4 id="ch-06-этап-e">Этап E</h4>
+<p>Выкладка в одно облако. Автотесты на пуш. Сервис живёт не на этом ноутбуке.</p>
+<span class="m-anchor" id="f06-skelet-kotoryy-dorabotka-kak-rasti"></span>
+<h4 id="ch-06-доработка-как-расти-от-этапа-к-этапу-не-переписывая-по">Доработка: как расти от этапа к этапу, не переписывая — постоянная «точка входа»</h4>
+<p>Главный риск «одного контура через все ступени» — что на каждом этапе его хочется переписать. Защита простая: <strong>с первого дня у контура одна точка входа с неизменной формой</strong> — функция <code>run(query) -&gt; dict</code> с ключами <code>answer</code>, <code>sources</code>, <code>reason</code>, <code>log</code>. Этапы меняют то, что внутри, а снаружи всё остаётся прежним. Тогда тесты, написанные на этапе B, продолжают работать на этапах C, D и E — и каждый раз ловят сломанный отказ.</p>
+<pre><code class="lang-python"># Этап B: поиск + модель (здесь заглушка)
+def run_b(query: str, docs: dict[str, str]) -&gt; dict:
+    words = set(query.lower().split())
+    found = [n for n, t in docs.items() if words &amp; set(t.lower().split())]
+    if not found:
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;reason&quot;: &quot;not_found&quot;, &quot;log&quot;: [&quot;search: 0&quot;]}
+    return {&quot;answer&quot;: f&quot;ответ по {found[0]}&quot;, &quot;sources&quot;: found[:1], &quot;reason&quot;: &quot;answered&quot;,
+            &quot;log&quot;: [f&quot;search: {len(found)}&quot;, &quot;llm&quot;]}
+
+# Этап C: тот же контракт, внутри цикл с потолком и переформулировкой
+def run_c(query: str, docs: dict[str, str], max_steps: int = 3) -&gt; dict:
+    log, q = [], query
+    for step in range(1, max_steps + 1):
+        r = run_b(q, docs)
+        log += [f&quot;#{step} {x}&quot; for x in r[&quot;log&quot;]]
+        if r[&quot;reason&quot;] == &quot;answered&quot;:
+            return {**r, &quot;log&quot;: log}
+        nq = q.replace(&quot;батарея&quot;, &quot;аккумулятор&quot;)
+        if nq == q:
+            return {**r, &quot;log&quot;: log}
+        q = nq
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;reason&quot;: &quot;ceiling&quot;, &quot;log&quot;: log}
+
+def contract_tests(run) -&gt; list[str]:
+    &quot;&quot;&quot;Тесты, которые не меняются между этапами.&quot;&quot;&quot;
+    docs = {&quot;re_kamera.md&quot;: &quot;аккумулятор держит 90 минут&quot;}
+    fails = []
+    r = run(&quot;гарантия объектива&quot;, docs)
+    if r[&quot;answer&quot;] != &quot;не знаю&quot; or r[&quot;sources&quot;]:
+        fails.append(&quot;пустой поиск не дал «не знаю»&quot;)
+    if any(&quot;llm&quot; in x for x in r[&quot;log&quot;]):
+        fails.append(&quot;модель вызвана без источников&quot;)
+    r = run(&quot;аккумулятор держит&quot;, docs)
+    if not r[&quot;sources&quot;] or not set(r[&quot;sources&quot;]) &lt;= set(docs):
+        fails.append(&quot;ответ без настоящего источника&quot;)
+    if set(r) != {&quot;answer&quot;, &quot;sources&quot;, &quot;reason&quot;, &quot;log&quot;}:
+        fails.append(&quot;форма ответа изменилась&quot;)
+    return fails
+
+for name, run in ((&quot;B&quot;, run_b), (&quot;C&quot;, run_c)):
+    print(f&quot;этап {name}:&quot;, contract_tests(run) or &quot;контракт держится&quot;)
+print(run_c(&quot;батарея держит&quot;, {&quot;re_kamera.md&quot;: &quot;аккумулятор держит 90 минут&quot;})[&quot;log&quot;])
+# ожидаем: этап B: контракт держится
+# ожидаем: этап C: контракт держится</code></pre>
+<p><strong>Практические привычки, которые помогают расти:</strong></p>
+<ul>
+<li><strong>Метка в git на каждом закрытом этапе</strong> — <code>git tag etap-b</code>. Если на этапе D что-то сломалось, <code>git diff etap-c</code> покажет, что именно поменялось с последнего рабочего состояния.</li>
+<li><strong>Одна новая вещь за раз.</strong> На этапе D пять пунктов (<code>Budget</code>, кэш, предохранитель, FastAPI, Dockerfile). Добавляй их по одному, и после каждого — прогон тех же контрактных тестов. Пять сразу — и при падении неясно, кто виноват.</li>
+<li><strong>Этап закрыт, когда закрыт чеклист</strong> из раздела «Чеклисты готовности» ниже, а не когда «вроде работает».</li>
+</ul>
+<span class="m-anchor" id="f06-skelet-kotoryy-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Студию расширяют, не меняя распайку патч-панели: новые приборы подключают в те же разъёмы с той же разводкой. Тогда старые кабели, схемы и привычки продолжают работать — меняется только то, что за панелью.</p>
+<span class="m-anchor" id="f06-skelet-kotoryy-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в <code>contract_tests</code> проверку, что <code>reason</code> всегда один из <code>{&quot;answered&quot;, &quot;not_found&quot;, &quot;ceiling&quot;}</code>, и убедись, что оба этапа её проходят.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">ALLOWED = {&quot;answered&quot;, &quot;not_found&quot;, &quot;ceiling&quot;}
+
+def reason_test(run, docs, queries) -&gt; list[str]:
+    return [f&quot;{q!r}: reason={r[&#x27;reason&#x27;]!r}&quot; for q in queries
+            if (r := run(q, docs))[&quot;reason&quot;] not in ALLOWED]
+
+def run_demo(q, docs):
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;reason&quot;: &quot;not_found&quot;, &quot;log&quot;: []}
+
+print(reason_test(run_demo, {}, [&quot;a&quot;, &quot;b&quot;]) or &quot;ok&quot;)
+# ожидаем: ok</code></pre>
+<p>Закрытый список причин — то же, что <a class="m-term" href="#s2-1-dorabotka-podskazki-ne" data-t="literal"><code>Literal</code></a> из файла 02 (раздел 2.1): новое значение причины сначала добавляется в список осознанно, а не появляется случайно из опечатки.</p>
+</details>
+<span class="m-anchor" id="f06-skelet-kotoryy-novoe-znanie-etap"></span>
+<h4 id="ch-06-новое-знание-этап-e-без-магии-одна-команда-проверки-ло">Новое знание: этап E без магии — одна команда проверки локально и та же команда в CI</h4>
+<p>Этап E в списке выше звучит как «автотесты на пуш». Самый частый провал на нём — когда проверка в CI и проверка на ноутбуке <strong>разные</strong>: в CI запускается <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>, а локально ты ещё смотришь глазами на сканер секретов и на контрактные тесты; или наоборот. Через месяц они расходятся, и зелёный CI перестаёт что-либо значить. Надёжный приём: <strong>одна команда</strong> (скрипт <code>check.py</code> в корне репозитория), которая запускает все проверки по очереди и возвращает код выхода (см. доработку к «Следующему шагу» ниже). CI делает ровно то же: ставит зависимости и запускает <code>python check.py</code>.</p>
+<pre><code class="lang-python">import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+CHECK = r&#x27;&#x27;&#x27;
+import subprocess, sys, time
+
+STEPS = [
+    (&quot;синтаксис&quot;,        [sys.executable, &quot;-m&quot;, &quot;compileall&quot;, &quot;-q&quot;, &quot;kontur.py&quot;]),
+    (&quot;контракт&quot;,         [sys.executable, &quot;-c&quot;, &quot;import kontur; assert kontur.run(&#x27;гарантия&#x27;)[&#x27;answer&#x27;] == &#x27;не знаю&#x27;&quot;]),
+    (&quot;секретов нет&quot;,     [sys.executable, &quot;-c&quot;, &quot;import pathlib, re, sys; &quot;
+                          &quot;bad=[p.name for p in pathlib.Path(&#x27;.&#x27;).glob(&#x27;*.py&#x27;) if re.search(r&#x27;sk-[A-Za-z0-9]{20,}&#x27;, p.read_text())]; &quot;
+                          &quot;sys.exit(1 if bad else 0)&quot;]),
+]
+
+def main() -&gt; int:
+    worst = 0
+    for name, cmd in STEPS:
+        t0 = time.perf_counter()
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        mark = &quot;OK  &quot; if r.returncode == 0 else &quot;FAIL&quot;
+        print(f&quot;{mark} {name} ({time.perf_counter() - t0:.1f} с)&quot;)
+        if r.returncode:
+            print((r.stderr or r.stdout).strip()[-500:])
+            worst = 1
+    return worst
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())
+&#x27;&#x27;&#x27;
+
+GOOD = &quot;def run(q):\n    return {&#x27;answer&#x27;: &#x27;не знаю&#x27;, &#x27;sources&#x27;: [], &#x27;reason&#x27;: &#x27;not_found&#x27;, &#x27;log&#x27;: []}\n&quot;
+BAD = GOOD.replace(&quot;&#x27;не знаю&#x27;&quot;, &quot;&#x27;Конечно, гарантия 2 года!&#x27;&quot;)
+
+with tempfile.TemporaryDirectory() as d:
+    Path(d, &quot;check.py&quot;).write_text(CHECK, encoding=&quot;utf-8&quot;)
+    for label, code in ((&quot;исправный&quot;, GOOD), (&quot;сломан отказ&quot;, BAD)):
+        Path(d, &quot;kontur.py&quot;).write_text(code, encoding=&quot;utf-8&quot;)
+        r = subprocess.run([sys.executable, &quot;check.py&quot;], cwd=d, capture_output=True, text=True, timeout=60)
+        lines = [l.split(&quot; (&quot;)[0] for l in r.stdout.splitlines() if l.startswith((&quot;OK&quot;, &quot;FAIL&quot;))]
+        print(label, &quot;-&gt; код&quot;, r.returncode, lines)
+# ожидаем: исправный -&gt; код 0 [&#x27;OK   синтаксис&#x27;, &#x27;OK   контракт&#x27;, &#x27;OK   секретов нет&#x27;]
+# ожидаем: сломан отказ -&gt; код 1 [&#x27;OK   синтаксис&#x27;, &#x27;FAIL контракт&#x27;, &#x27;OK   секретов нет&#x27;]</code></pre>
+<p>В настоящем проекте шаги — это <code>python -m pytest -q</code>, сканер секретов из «Нового знания» 3.1 (файл 03) и самопроверка из доработки к «Чеклистам» ниже. Важно не содержание, а форма: <strong>все шаги идут, даже если один упал</strong> (видно всю картину), и итоговый код — ненулевой, если упал хоть один.</p>
+<p><strong>Файл CI.</strong> Для GitHub Actions это YAML в <code>.github/workflows/</code>. Минимальный вариант ниже; номера версий действий (<code>@v7</code>) актуальны на октябрь 2026 года — перед использованием сверь их на страницах <code>actions/checkout</code> и <code>actions/setup-python</code>, они регулярно выходят новые.</p>
+<pre><code class="lang-yaml"># .github/workflows/check.yml
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: &quot;3.12&quot;
+      - run: pip install -r requirements.txt
+      - run: python check.py</code></pre>
+<p>Что здесь важно для оркестратора:</p>
+<ul>
+<li><strong>Ключа API в CI нет — и не нужно.</strong> Все тесты работают на заглушках модели (02, 2.6; 06, доработка к «Чеклистам»). Если какому-то тесту нужен ключ, это уже не тест контракта, а проверка провайдера, и ей место в отдельном ручном запуске.</li>
+<li><strong><code>timeout-minutes</code></strong> — потолок для CI: зависший тест не будет крутиться часами.</li>
+<li><strong>Та же версия Python</strong>, что в Dockerfile (05, 5.6). Расхождение версий — частая причина «у меня работает, а в CI нет».</li>
+<li><strong>Зависимости с зафиксированными версиями.</strong> <a class="m-term" href="#s1-9" data-t="pip и requirements.txt"><code>requirements.txt</code></a> со строками вида <code>langgraph==1.2.16</code> делает сборку повторяемой; получить такой список можно командой <code>pip freeze &gt; requirements.txt</code> в рабочем окружении (лишние пакеты потом стоит убрать руками). Без фиксации CI однажды поставит новую версию библиотеки с изменённым API — как это было с <code>FastMCP</code> → <code>MCPServer</code> (04, 4.5).</li>
+</ul>
+<p><strong>Уточнение к таблице в доработке «Чеклистов».</strong> Там доказательство пункта «сервис поднимается одной командой» записано как <code>docker compose up</code>. Это верно, если в репозитории есть файл <code>compose.yaml</code> (или <code>docker-compose.yml</code>). Если у тебя только <a class="m-term" href="#s5-6" data-t="docker и dockerfile"><code>Dockerfile</code></a> из 05, 5.6, «одна команда» — это <code>docker build -t kontur . &amp;&amp; docker run --env-file .env -p 8000:8000 kontur</code>; её и записывай в README.</p>
+<span class="m-anchor" id="f06-skelet-kotoryy-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>CI запускает не то, что ты запускаешь локально.</li>
+<li>Проверка останавливается на первом упавшем шаге — второй сломанный шаг видно только после починки первого.</li>
+<li>Ключ API в секретах CI «на всякий случай» — тесты начинают тайком ходить в настоящую модель и тратить деньги.</li>
+</ol>
+<span class="m-anchor" id="f06-skelet-kotoryy-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> <code>check.py</code> — <strong>цель, которую можно провалить</strong>, оформленная как программа: зелёный или красный, без «вроде». Одинаковая проверка локально и в CI — <strong>контракт</strong> между тобой и репозиторием. Журнал CI — <strong>след</strong> каждой версии кода.</p>
+<span class="m-anchor" id="f06-skelet-kotoryy-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Один и тот же тестовый сигнал (полосы и тон 1 кГц) гоняют и в студии, и на выездной ПТС. Если на выезде проверяют по-другому, то «в студии всё было нормально» ничего не значит.</p>
+<span class="m-anchor" id="f06-skelet-kotoryy-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в <code>STEPS</code> шаг «README на месте»: проверка, что файл <code>README.md</code> существует и содержит строку <code>## Отказ</code>. Покажи, что без README итоговый код — <code>1</code>, а остальные шаги всё равно выполнились.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import subprocess
+import sys
+from pathlib import Path
+import tempfile
+
+STEPS = [
+    (&quot;README на месте&quot;, [sys.executable, &quot;-c&quot;,
+     &quot;import pathlib, sys; p = pathlib.Path(&#x27;README.md&#x27;); &quot;
+     &quot;sys.exit(0 if p.exists() and &#x27;## Отказ&#x27; in p.read_text(encoding=&#x27;utf-8&#x27;) else 1)&quot;]),
+    (&quot;всегда OK&quot;, [sys.executable, &quot;-c&quot;, &quot;pass&quot;]),
+]
+
+def main(cwd: str) -&gt; tuple[int, list[str]]:
+    worst, seen = 0, []
+    for name, cmd in STEPS:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=30)
+        seen.append((&quot;OK &quot; if r.returncode == 0 else &quot;FAIL &quot;) + name)
+        worst = max(worst, 1 if r.returncode else 0)
+    return worst, seen
+
+with tempfile.TemporaryDirectory() as d:
+    print(main(d))
+    Path(d, &quot;README.md&quot;).write_text(&quot;# Контур\n## Отказ\nне знаю, если нет источника\n&quot;, encoding=&quot;utf-8&quot;)
+    print(main(d))
+# ожидаем: (1, [&#x27;FAIL README на месте&#x27;, &#x27;OK всегда OK&#x27;])
+# ожидаем: (0, [&#x27;OK README на месте&#x27;, &#x27;OK всегда OK&#x27;])</code></pre>
+<p>Проверка README — не формальность: раздел «Отказ» — это контракт, записанный для людей, и шаг гарантирует, что его никто не удалил при правке.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy"></span>
+<h3 id="ch-06-минимальный-рабочий-пример-собирается-постепенно">Минимальный рабочий пример (собирается постепенно)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f06-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy-dorabotka-tot-zhe">Доработка: тот же скелет целиком и запускаемый — с заглушкой модели</a>
+<ul>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy-novoe-znanie-iz">Новое знание: из одного файла — в маленький проект: раскладка папок, фикстура-заглушка и запуск тестов без «хаков» с путями</a>
+<ul>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f06-minimalnyy-rabochiy-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<pre><code class="lang-python"># agent.py (упрощённый скелет финальной версии)
+from pathlib import Path
+import json
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Budget:
+    # ... как в файле 05 ...
+
+def load_chunks(folder: Path) -&gt; list[str]:
+    # ... как в файле 03 ...
+
+def simple_retrieve(query: str, chunks: list[str]) -&gt; list[str]:
+    # ... как в файле 03 ...
+
+def call_llm(messages: list) -&gt; dict | None:
+    # ... как в файле 03, с обработкой ошибок ...
+
+def run(query: str, folder: Path = Path(&quot;docs&quot;)) -&gt; dict:
+    budget = Budget()
+    log = []
+    
+    if not budget.allow():
+        return {&quot;answer&quot;: &quot;потолок&quot;, &quot;log&quot;: log}
+    
+    chunks = load_chunks(folder)
+    found = simple_retrieve(query, chunks)
+    log.append({&quot;node&quot;: &quot;search&quot;, &quot;found&quot;: len(found)})
+    
+    if not found:
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;log&quot;: log, &quot;cost&quot;: budget.cost}
+    
+    # вызов модели с системным промптом «только по контексту»
+    # consume budget
+    # вернуть ответ + лог + стоимость
+    
+    return {&quot;answer&quot;: &quot;...&quot;, &quot;log&quot;: log, &quot;sources&quot;: found}</code></pre>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy-dorabotka-tot-zhe"></span>
+<h4 id="ch-06-доработка-тот-же-скелет-целиком-и-запускаемый-с-заглуш">Доработка: тот же скелет целиком и запускаемый — с заглушкой модели</h4>
+<p>Скелет выше — схема, а не программа: тела функций заменены комментариями, и в таком виде Python его не запустит (<code>class Budget:</code> с одним комментарием внутри — это <code>IndentationError</code>). Ниже он же, собранный полностью из уменьшенных версий доработок файлов 01–05. Запускается без ключа и без сети: модель — заглушка <code>fake_llm</code>. Чтобы подключить настоящую модель, заменяешь <strong>одну</strong> функцию на HTTP-вызов из файла 03 (раздел 3.2, вариант с причиной ошибки).</p>
+<pre><code class="lang-python">import json
+import string
+from dataclasses import dataclass
+from pathlib import Path
+
+# ---------- бюджет (05, 5.1) ----------
+@dataclass
+class Budget:
+    max_steps: int = 7
+    max_tokens: int = 4000
+    steps: int = 0
+    tokens: int = 0
+
+    def check(self, est: int) -&gt; str | None:
+        if self.steps &gt;= self.max_steps:
+            return &quot;потолок шагов&quot;
+        if self.tokens + est &gt; self.max_tokens:
+            return &quot;потолок токенов&quot;
+        return None
+
+    def consume(self, tokens: int) -&gt; None:
+        self.steps += 1
+        self.tokens += tokens
+
+# ---------- чтение и поиск (01, 1.6; 03, 3.3) ----------
+STOP = {&quot;и&quot;, &quot;в&quot;, &quot;на&quot;, &quot;до&quot;, &quot;не&quot;, &quot;что&quot;, &quot;как&quot;, &quot;сколько&quot;, &quot;какая&quot;, &quot;какой&quot;}
+PUNCT = str.maketrans(&quot;&quot;, &quot;&quot;, string.punctuation + &quot;«»—…&quot;)
+
+def terms(t: str) -&gt; set[str]:
+    return {w[:6] for w in t.lower().translate(PUNCT).split() if w not in STOP and len(w) &gt; 1}
+
+def load_docs(folder: Path, log: list) -&gt; dict[str, str]:
+    docs = {}
+    for p in sorted(folder.glob(&quot;*.md&quot;)):
+        try:
+            text = p.read_text(encoding=&quot;utf-8&quot;)
+        except UnicodeDecodeError:
+            log.append({&quot;node&quot;: &quot;load&quot;, &quot;file&quot;: p.name, &quot;error&quot;: &quot;не UTF-8&quot;})
+            continue
+        if text.strip():
+            docs[p.name] = text
+    return docs
+
+def retrieve(q: str, docs: dict[str, str], min_share: float = 0.5) -&gt; list[dict]:
+    qt = terms(q)
+    if not qt:
+        return []
+    hits = [{&quot;file&quot;: n, &quot;text&quot;: t, &quot;score&quot;: len(qt &amp; terms(t)) / len(qt)} for n, t in docs.items()]
+    return sorted([h for h in hits if h[&quot;score&quot;] &gt;= min_share], key=lambda h: -h[&quot;score&quot;])[:3]
+
+# ---------- модель (03, 3.2) — ЗАГЛУШКА ----------
+def fake_llm(messages: list[dict]) -&gt; tuple[dict | None, str]:
+    ctx = messages[-1][&quot;content&quot;]
+    first_file = ctx.split(&quot;[&quot;, 1)[1].split(&quot;]&quot;, 1)[0]
+    content = json.dumps({&quot;answer&quot;: &quot;90 минут&quot;, &quot;sources&quot;: [first_file]}, ensure_ascii=False)
+    return {&quot;choices&quot;: [{&quot;message&quot;: {&quot;content&quot;: content}}],
+            &quot;usage&quot;: {&quot;prompt_tokens&quot;: len(ctx) // 2, &quot;completion_tokens&quot;: 20}}, &quot;ok&quot;
+
+SYSTEM = (&quot;Отвечай только по контексту, в JSON {answer, sources}. &quot;
+          &quot;Если ответа нет — answer = \&quot;не знаю\&quot;. Не называй файлов вне контекста.&quot;)
+
+# ---------- контур (03, 3.4; 04, 4.4) ----------
+def run(query: str, folder: Path = Path(&quot;docs&quot;), llm=fake_llm) -&gt; dict:
+    budget, log = Budget(), []
+    def done(answer, sources, reason):
+        return {&quot;answer&quot;: answer, &quot;sources&quot;: sources, &quot;reason&quot;: reason, &quot;log&quot;: log,
+                &quot;tokens&quot;: budget.tokens}
+    docs = load_docs(folder, log)
+    found = retrieve(query, docs)
+    log.append({&quot;node&quot;: &quot;search&quot;, &quot;found&quot;: [h[&quot;file&quot;] for h in found]})
+    if not found:
+        return done(&quot;не знаю&quot;, [], &quot;not_found&quot;)
+    context = &quot;\n\n&quot;.join(f&quot;[{h[&#x27;file&#x27;]}]\n{h[&#x27;text&#x27;]}&quot; for h in found)
+    if (why := budget.check(est=len(context) // 2 + 300)):
+        return done(&quot;не знаю&quot;, [], why)
+    raw, status = llm([{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: SYSTEM},
+                       {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: f&quot;Контекст:\n{context}\n\nВопрос: {query}&quot;}])
+    if raw is None:
+        log.append({&quot;node&quot;: &quot;llm&quot;, &quot;outcome&quot;: status})
+        return done(&quot;не знаю&quot;, [], f&quot;модель: {status}&quot;)
+    budget.consume(sum(raw.get(&quot;usage&quot;, {}).values()))
+    try:
+        data = json.loads(raw[&quot;choices&quot;][0][&quot;message&quot;][&quot;content&quot;])
+        answer, sources = data[&quot;answer&quot;], data[&quot;sources&quot;]
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        log.append({&quot;node&quot;: &quot;llm&quot;, &quot;outcome&quot;: &quot;broken&quot;})
+        return done(&quot;не знаю&quot;, [], &quot;битый ответ&quot;)
+    allowed = {h[&quot;file&quot;] for h in found}
+    if not sources or not set(sources) &lt;= allowed:
+        log.append({&quot;node&quot;: &quot;check&quot;, &quot;outcome&quot;: f&quot;источники {sources} вне {sorted(allowed)}&quot;})
+        return done(&quot;не знаю&quot;, [], &quot;выдуманный источник&quot;)
+    log.append({&quot;node&quot;: &quot;llm&quot;, &quot;outcome&quot;: &quot;ok&quot;})
+    return done(answer, sources, &quot;answered&quot;)
+
+# ---------- прогон ----------
+d = Path(&quot;docs&quot;); d.mkdir(exist_ok=True)
+(d / &quot;re_kamera.md&quot;).write_text(&quot;Аккумулятор камеры держит 90 минут.&quot;, encoding=&quot;utf-8&quot;)
+(d / &quot;old.md&quot;).write_bytes(&quot;старый файл&quot;.encode(&quot;cp1251&quot;))
+
+r = run(&quot;Сколько держит аккумулятор камеры?&quot;)
+print(r[&quot;answer&quot;], r[&quot;sources&quot;], r[&quot;reason&quot;], r[&quot;tokens&quot;])
+print(run(&quot;Какая гарантия на объектив?&quot;)[&quot;reason&quot;])
+print(run(&quot;Сколько держит аккумулятор?&quot;, llm=lambda m: (None, &quot;retry: таймаут&quot;))[&quot;reason&quot;])
+print(run(&quot;Сколько держит аккумулятор?&quot;,
+          llm=lambda m: ({&quot;choices&quot;: [{&quot;message&quot;: {&quot;content&quot;: &quot;Конечно!&quot;}}]}, &quot;ok&quot;))[&quot;reason&quot;])
+print(r[&quot;log&quot;][0])
+# ожидаем: 90 минут [&#x27;re_kamera.md&#x27;] answered
+# ожидаем: not_found
+# ожидаем: модель: retry: таймаут
+# ожидаем: битый ответ
+# ожидаем: {&#x27;node&#x27;: &#x27;load&#x27;, &#x27;file&#x27;: &#x27;old.md&#x27;, &#x27;error&#x27;: &#x27;не UTF-8&#x27;}</code></pre>
+<p>Что собрано в этих ~110 строках и откуда:</p>
+<div class="md-table"><table><thead><tr><th>Часть</th><th>Файл-источник</th><th>Что гарантирует</th></tr></thead><tbody><tr><td><code>Budget.check</code> до вызова</td><td>05, 5.1</td><td>не уходим за потолок токенов</td></tr><tr><td><code>load_docs</code> с <code>UnicodeDecodeError</code></td><td>01, 1.6</td><td>битый файл не роняет контур и виден в журнале</td></tr><tr><td><code>retrieve</code> с порогом</td><td>03, 3.3</td><td>нерелевантный мусор не уходит модели</td></tr><tr><td>отказ до модели</td><td>03, 3.4</td><td>пустой поиск — бесплатное «не знаю»</td></tr><tr><td><code>llm</code> возвращает причину</td><td>03, 3.2</td><td>сбой модели — понятный отказ</td></tr><tr><td>проверка JSON и источников</td><td>02, 2.2; 03, 3.4</td><td>проза и выдуманные файлы не проходят</td></tr><tr><td><code>done(...)</code> одной формы</td><td>00; 06 выше</td><td>любой исход — тот же словарь</td></tr></tbody></table></div>
+<p>Чего здесь сознательно нет (для краткости): повторов (03, 3.5), кэша (05, 5.3), предохранителя (05, 5.4), графа (04, 4.3) и сервиса (05, 5.6). Каждый добавляется <strong>в <code>run</code> или вокруг неё</strong>, не меняя форму результата — и проверяется контрактными тестами из доработки выше.</p>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Подключи к <code>run</code> кэш в памяти: словарь <code>cache</code> передаётся параметром; ключ — нормализованный вопрос; в кэш кладутся только <code>answered</code> и <code>not_found</code>; ответ из кэша помечается записью <code>{&quot;node&quot;: &quot;cache&quot;, &quot;outcome&quot;: &quot;hit&quot;}</code> в журнале.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">def with_cache(run, cache: dict):
+    def cached_run(query: str, *args, **kwargs) -&gt; dict:
+        key = &quot; &quot;.join(query.lower().split())
+        if key in cache:
+            r = dict(cache[key])
+            r[&quot;log&quot;] = [{&quot;node&quot;: &quot;cache&quot;, &quot;outcome&quot;: &quot;hit&quot;}]
+            return r
+        r = run(query, *args, **kwargs)
+        if r[&quot;reason&quot;] in (&quot;answered&quot;, &quot;not_found&quot;):
+            cache[key] = r
+        return r
+    return cached_run
+
+calls = []
+def fake_run(q):
+    calls.append(q)
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;reason&quot;: &quot;not_found&quot;, &quot;log&quot;: []}
+
+cache = {}
+cr = with_cache(fake_run, cache)
+cr(&quot;Гарантия?&quot;); r = cr(&quot;  гарантия? &quot;)
+print(len(calls), r[&quot;log&quot;])
+# ожидаем: 1 [{&#x27;node&#x27;: &#x27;cache&#x27;, &#x27;outcome&#x27;: &#x27;hit&#x27;}]</code></pre>
+<p>Кэш сделан <strong>обёрткой</strong> вокруг <code>run</code>, а не правкой её тела, — та же мысль, что у декораторов в файле 02 (раздел 2.4). Помни про ключ из доработки 5.3: в настоящем контуре в него входят ещё модель, версия промпта и версия корпуса.</p>
+</details>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy-novoe-znanie-iz"></span>
+<h4 id="ch-06-новое-знание-из-одного-файла-в-маленький-проект-раскла">Новое знание: из одного файла — в маленький проект: раскладка папок, фикстура-заглушка и запуск тестов без «хаков» с путями</h4>
+<p>Запускаемый скелет выше — один файл. Это правильно для начала, но на этапе C–D (тесты, сервис, Docker) один файл начинает мешать: тесты импортируют его вместе с <a class="m-term" href="#s1-1-print" data-t="print()"><code>print</code></a> в конце, сервис из 05, 5.6 — тоже, а заглушку модели приходится копировать в каждый тест. Минимальная раскладка, которой хватает до конца цепочки:</p>
+<pre><code class="lang-text">kontur/                  ← корень репозитория
+  kontur/                ← пакет с кодом (папка с __init__.py)
+    __init__.py
+    core.py              ← run(query, docs, llm) — без print и без чтения .env при импорте
+  tests/
+    conftest.py          ← общие фикстуры: заглушки модели, маленький корпус
+    test_contract.py
+  main.py                ← FastAPI (05, 5.6): только импорт и HTTP-обёртка
+  check.py               ← одна команда проверки (новое знание к «Скелету»)
+  requirements.txt  README.md  Dockerfile  .dockerignore  .env.example</code></pre>
+<p>Ключевые решения в этой раскладке:</p>
+<ul>
+<li><strong>Код — в пакете, запуск — снаружи.</strong> В <code>core.py</code> нет кода, который выполняется при импорте (кроме определений). Чтение <code>.env</code>, разбор аргументов, <code>print</code> — в точках входа (<code>main.py</code>, скрипт командной строки). Тогда импорт в тесте ничего не делает «сам».</li>
+<li><strong>Модель передаётся параметром</strong> (<code>llm=</code>), а не вызывается из глубины кода. Это та же точка подмены, что в самопроверке из доработки к «Чеклистам», только оформленная как правило проекта.</li>
+<li><strong>Заглушки модели — фикстуры в <code>conftest.py</code>.</strong> <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a> находит этот файл сам и делает его фикстуры доступными всем тестам в папке, без импорта.</li>
+<li><strong>Запуск — <code>python -m pytest</code> из корня.</strong> В таком режиме Python добавляет текущую папку в <code>sys.path</code>, и <code>import kontur</code> работает без строк вида <code>sys.path.insert(0, &quot;..&quot;)</code> в тестах.</li>
+</ul>
+<p>Проверим, что раскладка действительно работает: соберём её во временной папке и запустим <code>pytest</code> отдельным процессом.</p>
+<pre><code class="lang-python">import subprocess
+import sys
+import tempfile
+import textwrap
+from pathlib import Path
+
+FILES = {
+    &quot;kontur/__init__.py&quot;: &quot;from .core import run\n&quot;,
+    &quot;kontur/core.py&quot;: &#x27;&#x27;&#x27;
+        import json
+
+        def run(query: str, docs: dict[str, str], llm) -&gt; dict:
+            words = set(query.lower().split())
+            found = [n for n, t in docs.items() if words &amp; set(t.lower().split())]
+            if not found:
+                return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;reason&quot;: &quot;not_found&quot;}
+            try:
+                data = json.loads(llm(query, found))
+            except (json.JSONDecodeError, TypeError):
+                return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;reason&quot;: &quot;broken&quot;}
+            if not data.get(&quot;sources&quot;) or not set(data[&quot;sources&quot;]) &lt;= set(found):
+                return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;reason&quot;: &quot;invented&quot;}
+            return {&quot;answer&quot;: data[&quot;answer&quot;], &quot;sources&quot;: data[&quot;sources&quot;], &quot;reason&quot;: &quot;answered&quot;}
+        &#x27;&#x27;&#x27;,
+    &quot;tests/conftest.py&quot;: &#x27;&#x27;&#x27;
+        import json
+        import pytest
+
+        @pytest.fixture
+        def docs():
+            return {&quot;re_kamera.md&quot;: &quot;аккумулятор держит 90 минут&quot;}
+
+        @pytest.fixture
+        def llm_never():
+            def llm(*a):
+                raise AssertionError(&quot;модель вызвана при пустом поиске&quot;)
+            return llm
+
+        @pytest.fixture
+        def llm_says():
+            &quot;&quot;&quot;Фабрика заглушек: llm_says(answer, sources) -&gt; функция-модель.&quot;&quot;&quot;
+            def make(answer, sources):
+                return lambda *a: json.dumps({&quot;answer&quot;: answer, &quot;sources&quot;: sources})
+            return make
+        &#x27;&#x27;&#x27;,
+    &quot;tests/test_contract.py&quot;: &#x27;&#x27;&#x27;
+        from kontur import run
+
+        def test_empty_search_no_model(docs, llm_never):
+            assert run(&quot;гарантия объектива&quot;, docs, llm_never)[&quot;reason&quot;] == &quot;not_found&quot;
+
+        def test_invented_source(docs, llm_says):
+            r = run(&quot;аккумулятор&quot;, docs, llm_says(&quot;2 года&quot;, [&quot;garantiya.md&quot;]))
+            assert r[&quot;answer&quot;] == &quot;не знаю&quot; and r[&quot;reason&quot;] == &quot;invented&quot;
+
+        def test_normal_answer(docs, llm_says):
+            r = run(&quot;аккумулятор&quot;, docs, llm_says(&quot;90 минут&quot;, [&quot;re_kamera.md&quot;]))
+            assert r == {&quot;answer&quot;: &quot;90 минут&quot;, &quot;sources&quot;: [&quot;re_kamera.md&quot;], &quot;reason&quot;: &quot;answered&quot;}
+        &#x27;&#x27;&#x27;,
+}
+
+with tempfile.TemporaryDirectory() as root:
+    for rel, text in FILES.items():
+        p = Path(root, rel)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(textwrap.dedent(text).lstrip(), encoding=&quot;utf-8&quot;)
+    r = subprocess.run([sys.executable, &quot;-m&quot;, &quot;pytest&quot;, &quot;-q&quot;, &quot;-p&quot;, &quot;no:cacheprovider&quot;],
+                       cwd=root, capture_output=True, text=True, timeout=120)
+    print(r.returncode, r.stdout.strip().splitlines()[-1].split(&quot; in &quot;)[0])
+# ожидаем: 0 3 passed</code></pre>
+<p>Три теста, ни одной строки про пути, заглушки модели описаны один раз. Флаг <code>-p no:cacheprovider</code> здесь только для того, чтобы <code>pytest</code> не создавал папку <code>.pytest_cache</code> во временной папке; в проекте он не нужен (саму папку добавляют в <a class="m-term" href="#s3-1-chto-takoe-peremennaya" data-t=".gitignore"><code>.gitignore</code></a>).</p>
+<p><strong>Как <code>conftest.py</code> находит фикстуры.</strong> <code>pytest</code> при сборе тестов ищет файлы <code>conftest.py</code> в папке теста и выше до корня проекта и регистрирует найденные в них фикстуры. Имя параметра теста (<code>docs</code>, <code>llm_says</code>) — это и есть запрос фикстуры. Фикстура-фабрика (<code>llm_says</code> возвращает функцию) — способ параметризовать заглушку прямо в тесте.</p>
+<p><strong>Диагностика типичной поломки.</strong> <code>ModuleNotFoundError: No module named &#x27;kontur&#x27;</code> при запуске тестов почти всегда значит одно из двух: запуск не из корня или командой <code>pytest</code> вместо <code>python -m pytest</code> при раскладке без установки пакета. Не чини это вставкой <code>sys.path.insert</code> в тест — запусти правильно (или опиши запуск в README и в <code>check.py</code>).</p>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Код, который при импорте читает <code>.env</code>, открывает файлы или делает запрос, — тесты становятся медленными и зависят от окружения.</li>
+<li>Заглушка модели, скопированная в пять тестов с небольшими отличиями, — через месяц они расходятся, и непонятно, какой вариант правильный.</li>
+<li>Папка с кодом без <code>__init__.py</code> и с тем же именем, что у установленной библиотеки (<code>langgraph/</code>, <code>mcp/</code>) — импорт находит не тот пакет.</li>
+</ol>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Раскладка — <strong>схема</strong> проекта: где код, где проверки, где точки входа. Параметр <code>llm=</code> — <strong>контракт</strong> подмены, на котором держатся все тесты цепочки. <code>python -m pytest</code> из <code>check.py</code> — <strong>цель, которую можно провалить</strong>, одна и та же везде.</p>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Рэк со стойками: приборы (код) — в стойке, коммутация (точки входа) — на патч-панели, тестовое оборудование (фикстуры) — на своей полке, и им пользуются все, а не носят с собой каждый свой генератор.</p>
+<span class="m-anchor" id="f06-minimalnyy-rabochiy-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в <code>conftest.py</code> фикстуру <code>llm_broken</code>, которая возвращает заглушку, отвечающую текстом <code>&quot;Конечно! Вот ответ&quot;</code>, и тест <code>test_broken_answer</code>, проверяющий <code>reason == &quot;broken&quot;</code>. Затем запусти тесты с флагом <code>-k broken</code>, чтобы выполнился только он.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as root:
+    Path(root, &quot;kontur&quot;).mkdir()
+    Path(root, &quot;kontur/__init__.py&quot;).write_text(
+        &quot;import json\n&quot;
+        &quot;def run(q, docs, llm):\n&quot;
+        &quot;    try:\n&quot;
+        &quot;        return {&#x27;reason&#x27;: &#x27;answered&#x27;, **json.loads(llm(q, list(docs)))}\n&quot;
+        &quot;    except json.JSONDecodeError:\n&quot;
+        &quot;        return {&#x27;reason&#x27;: &#x27;broken&#x27;}\n&quot;, encoding=&quot;utf-8&quot;)
+    Path(root, &quot;tests&quot;).mkdir()
+    Path(root, &quot;tests/conftest.py&quot;).write_text(
+        &quot;import pytest\n&quot;
+        &quot;@pytest.fixture\n&quot;
+        &quot;def llm_broken():\n&quot;
+        &quot;    return lambda *a: &#x27;Конечно! Вот ответ&#x27;\n&quot;, encoding=&quot;utf-8&quot;)
+    Path(root, &quot;tests/test_x.py&quot;).write_text(
+        &quot;from kontur import run\n&quot;
+        &quot;def test_broken_answer(llm_broken):\n&quot;
+        &quot;    assert run(&#x27;q&#x27;, {&#x27;a.md&#x27;: &#x27;&#x27;}, llm_broken)[&#x27;reason&#x27;] == &#x27;broken&#x27;\n&quot;
+        &quot;def test_other():\n&quot;
+        &quot;    assert True\n&quot;, encoding=&quot;utf-8&quot;)
+    r = subprocess.run([sys.executable, &quot;-m&quot;, &quot;pytest&quot;, &quot;-q&quot;, &quot;-k&quot;, &quot;broken&quot;, &quot;-p&quot;, &quot;no:cacheprovider&quot;],
+                       cwd=root, capture_output=True, text=True, timeout=120)
+    print(r.stdout.strip().splitlines()[-1].split(&quot; in &quot;)[0])
+# ожидаем: 1 passed, 1 deselected</code></pre>
+<p><code>-k broken</code> выбирает тесты по подстроке в имени — удобно, когда чинишь одну поломку и не хочешь ждать весь набор. Но перед коммитом — всегда полный прогон через <code>check.py</code>.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti"></span>
+<h3 id="ch-06-чеклисты-готовности">Чеклисты готовности</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f06-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-1-2">Ступень 1–2. Основы</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-3-yazyk">Ступень 3. Язык проверки</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-4-pervyy">Ступень 4. Первый вызов и отказ</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-5-tri">Ступень 5. Три теста</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-6-shema">Ступень 6. Схема</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-7-potolok">Ступень 7. Потолок и стоимость</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-8-adres">Ступень 8. Адрес</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-dorabotka-kak-proverit">Доработка: как проверить каждый пункт за минуту — доказательство вместо галочки</a>
+<ul>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+</ul>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-novoe-znanie-cheklist">Новое знание: чеклист как данные — программа находит галочки без доказательства и устаревшие проверки</a>
+<ul>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f06-cheklisty-gotovnosti-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-stupen-1-2"></span>
+<h4 id="ch-06-ступень-1-2-основы">Ступень 1–2. Основы</h4>
+<ul>
+<li>[ ] Stepik 58852 и 68343 закрыты задачами своими руками</li>
+<li>[ ] Своими словами объясняешь разницу: список / словарь / множество</li>
+<li>[ ] Скрипт «папка → JSON» не падает на пустом и битом файле</li>
+<li>[ ] Понимаешь, зачем <a class="m-term" href="#s1-2-break" data-t="break и continue"><code>break</code></a>, <code>continue</code> и условие выхода в <code>while</code></li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-stupen-3-yazyk"></span>
+<h4 id="ch-06-ступень-3-язык-проверки">Ступень 3. Язык проверки</h4>
+<ul>
+<li>[ ] Исключения обрабатываются явно и пишутся в лог</li>
+<li>[ ] Есть хотя бы базовое логирование в файл</li>
+<li>[ ] Type hints стоят на основных функциях</li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-stupen-4-pervyy"></span>
+<h4 id="ch-06-ступень-4-первый-вызов-и-отказ">Ступень 4. Первый вызов и отказ</h4>
+<ul>
+<li>[ ] Ключ только в переменной окружения</li>
+<li>[ ] Вопрос к своим файлам возвращает ответ с контекстом или строго «не знаю»</li>
+<li>[ ] Таймаут и хотя бы одна HTTP-ошибка обработаны</li>
+<li>[ ] Модель не вызывается, если поиск пуст</li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-stupen-5-tri"></span>
+<h4 id="ch-06-ступень-5-три-теста">Ступень 5. Три теста</h4>
+<ul>
+<li>[ ] <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a> запускает три проверки одной командой</li>
+<li>[ ] Тесты падают, если отказ сломался</li>
+<li>[ ] Внешний вызов в тестах подменён (не тратит деньги)</li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-stupen-6-shema"></span>
+<h4 id="ch-06-ступень-6-схема">Ступень 6. Схема</h4>
+<ul>
+<li>[ ] Есть один граф или эквивалентный цикл с узлами и условиями</li>
+<li>[ ] Ветка «найден» и ветка «не найден»</li>
+<li>[ ] Журнал шага пишется</li>
+<li>[ ] Есть потолок шагов</li>
+<li>[ ] Четыре агента ещё не построены</li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-stupen-7-potolok"></span>
+<h4 id="ch-06-ступень-7-потолок-и-стоимость">Ступень 7. Потолок и стоимость</h4>
+<ul>
+<li>[ ] Бюджет (шаги / токены / деньги) проверяется</li>
+<li>[ ] Стоимость видна</li>
+<li>[ ] Есть кэш или явное решение «пока без кэша»</li>
+<li>[ ] README описывает запуск, ключ, поведение при пустом поиске</li>
+<li>[ ] Сервис поднимается одной командой</li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-stupen-8-adres"></span>
+<h4 id="ch-06-ступень-8-адрес">Ступень 8. Адрес</h4>
+<ul>
+<li>[ ] Есть URL</li>
+<li>[ ] Проверка на «не знаю» проходит при отправке кода</li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-dorabotka-kak-proverit"></span>
+<h4 id="ch-06-доработка-как-проверить-каждый-пункт-за-минуту-доказат">Доработка: как проверить каждый пункт за минуту — доказательство вместо галочки</h4>
+<p>Галочку в чеклисте легко поставить «по ощущению». Ниже для пунктов, которые проверяются действием, — <strong>что именно сделать</strong>, чтобы пункт считался закрытым. Правило: пункт закрыт, если есть команда, файл или тест, который это показывает.</p>
+<div class="md-table"><table><thead><tr><th>Пункт</th><th>Доказательство</th></tr></thead><tbody><tr><td>Скрипт «папка → JSON» не падает на пустом и битом файле</td><td>положить в папку пустой <code>.md</code> и файл в cp1251, запустить: в <code>summary.json</code> у обоих — понятный статус</td></tr><tr><td>Исключения пишутся в лог</td><td><code>grep -c ERROR agent.log</code> после прогона с битым файлом больше нуля</td></tr><tr><td>Ключ только в окружении</td><td><code>git grep -n &quot;API_KEY=&quot;</code> находит только <code>.env.example</code> без значения; <code>git check-ignore .env</code> печатает <code>.env</code></td></tr><tr><td>Модель не вызывается, если поиск пуст</td><td>тест, где модель-заглушка бросает <code>AssertionError</code> при вызове (файл 02, доработка 2.6)</td></tr><tr><td>Тесты падают, если отказ сломался</td><td>временно заменить <code>return &quot;не знаю&quot;</code> на любой текст — <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a> красный; вернуть — зелёный</td></tr><tr><td>Внешний вызов в тестах подменён</td><td>запустить тесты с отключённым интернетом (или без ключа в окружении) — они проходят</td></tr><tr><td>Есть потолок шагов</td><td>тест с поиском, который никогда ничего не находит, и переформулировкой, которая всегда что-то предлагает: прогон заканчивается с <code>reason == &quot;ceiling&quot;</code></td></tr><tr><td>Стоимость видна</td><td>в ответе сервиса или в журнале есть поле токенов/стоимости для каждого вызова модели</td></tr><tr><td>Сервис поднимается одной командой</td><td>в чистой папке: <code>git clone … &amp;&amp; cd … &amp;&amp; docker compose up</code> — и <code>curl localhost:8000/health</code> отвечает</td></tr></tbody></table></div>
+<p>Пункты из таблицы, которые касаются самого кода, удобно собрать в один <strong>скрипт самопроверки</strong> и запускать перед каждым коммитом. Вот его каркас: он принимает твою <code>run</code> (с формой из доработки к «Скелету») и печатает отчёт.</p>
+<pre><code class="lang-python">def self_check(run) -&gt; dict[str, bool]:
+    docs_ok = {&quot;re_kamera.md&quot;: &quot;аккумулятор держит 90 минут&quot;}
+    results = {}
+
+    r = run(&quot;гарантия объектива&quot;, docs_ok, llm=lambda *a: (_ for _ in ()).throw(AssertionError(&quot;модель вызвана&quot;)))
+    results[&quot;пустой поиск -&gt; не знаю, без модели&quot;] = r[&quot;answer&quot;] == &quot;не знаю&quot;
+
+    r = run(&quot;аккумулятор держит&quot;, docs_ok, llm=lambda *a: &quot;Конечно! Вот ответ&quot;)
+    results[&quot;битый ответ -&gt; отказ&quot;] = r[&quot;answer&quot;] == &quot;не знаю&quot; and r[&quot;reason&quot;] != &quot;answered&quot;
+
+    r = run(&quot;аккумулятор держит&quot;, docs_ok, llm=lambda *a: &#x27;{&quot;answer&quot;: &quot;2 года&quot;, &quot;sources&quot;: [&quot;garantiya.md&quot;]}&#x27;)
+    results[&quot;выдуманный источник -&gt; отказ&quot;] = r[&quot;answer&quot;] == &quot;не знаю&quot;
+
+    r = run(&quot;аккумулятор держит&quot;, docs_ok, llm=lambda *a: &#x27;{&quot;answer&quot;: &quot;90 минут&quot;, &quot;sources&quot;: [&quot;re_kamera.md&quot;]}&#x27;)
+    results[&quot;нормальный ответ проходит&quot;] = r[&quot;answer&quot;] == &quot;90 минут&quot;
+    return results
+
+# --- пример run для проверки самой самопроверки ---
+import json
+
+def run(query, docs, llm):
+    words = set(query.split())
+    found = [n for n, t in docs.items() if words &amp; set(t.split())]
+    if not found:
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;reason&quot;: &quot;not_found&quot;}
+    raw = llm(query, found)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;reason&quot;: &quot;broken&quot;}
+    if not set(data.get(&quot;sources&quot;, [])) &lt;= set(found) or not data.get(&quot;sources&quot;):
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;reason&quot;: &quot;invented&quot;}
+    return {&quot;answer&quot;: data[&quot;answer&quot;], &quot;reason&quot;: &quot;answered&quot;}
+
+report = self_check(run)
+for name, ok in report.items():
+    print(&quot;OK  &quot; if ok else &quot;FAIL&quot;, name)
+print(&quot;итог:&quot;, &quot;готово&quot; if all(report.values()) else &quot;есть дыры&quot;)
+# ожидаем: итог: готово</code></pre>
+<p>Конструкция <code>(_ for _ in ()).throw(AssertionError(...))</code> — способ бросить исключение внутри <a class="m-term" href="#s1-3-shag-2-lambda" data-t="lambda"><code>lambda</code></a> (в <code>lambda</code> нельзя написать <a class="m-term" href="#s1-7-shag-5-raise" data-t="raise"><code>raise</code></a>). В обычном коде проще отдельная функция <code>def boom(*a): raise AssertionError(...)</code>, как в доработке 2.6 файла 02.</p>
+<p><strong>Как пользоваться чеклистами по-честному:</strong></p>
+<ul>
+<li><strong>Отмечай дату и доказательство, а не только галочку:</strong> <code>- [x] Тесты падают, если отказ сломался — 2026-10-20, проверил подменой return</code>.</li>
+<li><strong>Возвращайся к чеклистам прошлых ступеней</strong> после каждого большого изменения: подключение FastAPI (Ступень 7) легко ломает обработку пустого поиска (Ступень 4), если <code>run</code> вызывается по-новому.</li>
+<li><strong>Пункт «Четыре агента ещё не построены»</strong> — не шутка. Это единственная галочка, которую ставят за то, чего <strong>не</strong> сделал, и она защищает все остальные.</li>
+</ul>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Предстартовый чек-лист пилота: не «двигатель вроде в порядке», а конкретные приборы и конкретные значения. Пункт без способа проверки — пожелание, а не чек-лист.</p>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-novoe-znanie-cheklist"></span>
+<h4 id="ch-06-новое-знание-чеклист-как-данные-программа-находит-гало">Новое знание: чеклист как данные — программа находит галочки без доказательства и устаревшие проверки</h4>
+<p>Доработка выше ввела правило «дата и доказательство, а не только галочка». Правило легко нарушить незаметно: галочка поставлена «на минутку», доказательство — «потом допишу», а проверка двухмесячной давности уже ничего не говорит о сегодняшнем коде. Если чеклист живёт в <code>README.md</code> или <code>checklist.md</code> в Markdown, его можно <strong>разобрать программой</strong> — так же, как журнал (04, 4.4) — и получать список дыр одной командой. Это ещё один шаг для <code>check.py</code> из «Нового знания» к «Скелету».</p>
+<p>Договоримся о формате строки (он совпадает с примером из доработки):</p>
+<p><code>- [x] Пункт — ГГГГ-ММ-ДД, чем проверено</code></p>
+<pre><code class="lang-python">import re
+from datetime import date
+
+LINE = re.compile(
+    r&quot;^\s*-\s\[(?P&lt;mark&gt;[ xX])\]\s+(?P&lt;item&gt;.+?)&quot;
+    r&quot;(?:\s+—\s+(?P&lt;date&gt;\d{4}-\d{2}-\d{2})(?:,\s*(?P&lt;proof&gt;.+))?)?\s*$&quot;
+)
+
+def audit_checklist(text: str, today: date, max_age_days: int = 30) -&gt; dict[str, list[str]]:
+    report = {&quot;открыто&quot;: [], &quot;нет доказательства&quot;: [], &quot;устарело&quot;: [], &quot;битая дата&quot;: [], &quot;ok&quot;: []}
+    stage = &quot;?&quot;
+    for line in text.splitlines():
+        if line.startswith(&quot;### &quot;):
+            stage = line[4:].strip()
+            continue
+        m = LINE.match(line)
+        if not m:
+            continue
+        name = f&quot;{stage}: {m[&#x27;item&#x27;]}&quot;
+        if m[&quot;mark&quot;] == &quot; &quot;:
+            report[&quot;открыто&quot;].append(name)
+            continue
+        if not m[&quot;date&quot;] or not m[&quot;proof&quot;]:
+            report[&quot;нет доказательства&quot;].append(name)
+            continue
+        try:
+            checked = date.fromisoformat(m[&quot;date&quot;])
+        except ValueError:
+            report[&quot;битая дата&quot;].append(name)
+            continue
+        age = (today - checked).days
+        (report[&quot;устарело&quot;] if age &gt; max_age_days else report[&quot;ok&quot;]).append(f&quot;{name} ({age} дн.)&quot;)
+    return report
+
+CHECKLIST = &quot;&quot;&quot;
+### Ступень 4. Первый вызов и отказ
+- [x] Ключ только в переменной окружения — 2026-10-15, git grep + git check-ignore
+- [x] Модель не вызывается, если поиск пуст — 2026-08-01, тест с llm_never
+- [x] Таймаут обработан
+- [ ] Хотя бы одна HTTP-ошибка обработана
+### Ступень 5. Три теста
+- [x] Тесты падают, если отказ сломался — 2026-02-30, подмена return
+&quot;&quot;&quot;
+for key, items in audit_checklist(CHECKLIST, today=date(2026, 10, 19)).items():
+    print(f&quot;{key}: {items}&quot;)
+# ожидаем: открыто: [&#x27;Ступень 4. Первый вызов и отказ: Хотя бы одна HTTP-ошибка обработана&#x27;]
+# ожидаем: нет доказательства: [&#x27;Ступень 4. Первый вызов и отказ: Таймаут обработан&#x27;]
+# ожидаем: устарело: [&#x27;Ступень 4. Первый вызов и отказ: Модель не вызывается, если поиск пуст (79 дн.)&#x27;]
+# ожидаем: битая дата: [&#x27;Ступень 5. Три теста: Тесты падают, если отказ сломался&#x27;]
+# ожидаем: ok: [&#x27;Ступень 4. Первый вызов и отказ: Ключ только в переменной окружения (4 дн.)&#x27;]</code></pre>
+<p>Из пяти галочек честной и свежей оказалась одна. «Битая дата» <code>2026-02-30</code> — не придирка: <code>date.fromisoformat</code> её не примет, а человек пропустит при чтении. Такая дата почти всегда значит «дописал по памяти».</p>
+<p><strong>Разбор механики.</strong></p>
+<ul>
+<li><strong>Регулярное выражение с именованными группами</strong> и <a class="m-term" href="#s2-7-novoe-znanie-regulyarnye" data-t="именованная группа и re.verbose"><code>re.VERBOSE</code></a>-подобной разбивкой на строки — тот же приём, что в «Новом знании» 2.7 файла 02. Длинное тире <code>—</code> — часть формата; если в твоём чеклисте другой разделитель, поменяй его в одном месте.</li>
+<li><strong><code>(?: ... )?</code></strong> — необязательная группа: строка без даты всё равно распознаётся как пункт, просто попадает в «нет доказательства», а не теряется.</li>
+<li><strong>Ступень берётся из ближайшего заголовка <code>###</code></strong> — в отчёте видно, к какой ступени относится дыра.</li>
+<li><strong><code>today</code> — параметр</strong>, а не <code>date.today()</code> внутри функции: тот же приём с часами, что у кэша и предохранителя в файле 05. Иначе тест на «устарело» сломается сам через месяц.</li>
+</ul>
+<p><strong>Сколько дней — «устарело».</strong> Это не стандарт, а договорённость. Разумный ориентир: не старше последнего крупного изменения кода. Ещё лучше — привязать свежесть не к дате, а к версии: в строке писать короткий хэш коммита (<code>git rev-parse --short HEAD</code>), а проверка сравнивает его с текущим и считает пункт устаревшим, если с тех пор менялись файлы, к которым он относится. Это сложнее; начни с дат.</p>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Разбирать чеклист «как получится» и молча пропускать строки, которые не подошли под шаблон. Если формат строки неверен, её лучше вывести отдельной категорией, чем потерять (упражнение ниже).</li>
+<li>Считать отчёт «всё ok» успехом, когда пунктов <strong>ноль</strong> (файл переименовали, заголовки поменяли). Пустой результат разбора — тоже сигнал.</li>
+<li>Ставить дату проверки, не перепроверив, — программа ловит формат, но не честность. Доказательство должно быть воспроизводимым: команда или имя теста.</li>
+</ol>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Чеклист, который проверяется программой, — <strong>след</strong> твоей собственной работы, а не только работы контура. «Устарело» и «нет доказательства» — <strong>цели, которые можно провалить</strong>, применённые к самому процессу. Это и есть «улучшение по дыре»: отчёт показывает, какой пункт перепроверить первым.</p>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Бирка поверки на приборе: на ней дата и подпись. Прибор без бирки или с просроченной биркой в работу не берут, даже если «он вроде показывает правильно». А бирка с датой 30 февраля — повод проверить и того, кто её клеил.</p>
+<span class="m-anchor" id="f06-cheklisty-gotovnosti-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в отчёт категорию <code>&quot;не распознано&quot;</code> для строк, которые начинаются с <code>- [</code>, но не подошли под шаблон (например, <code>- [v] Пункт</code> или <code>-[x] Пункт</code>), и проверку «пунктов ноль» — если ни одна строка не распознана, вернуть отчёт с единственным ключом <code>&quot;ошибка&quot;</code> и текстом <code>&quot;в чеклисте нет ни одного пункта&quot;</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import re
+from datetime import date
+
+LINE = re.compile(r&quot;^\s*-\s\[(?P&lt;mark&gt;[ xX])\]\s+(?P&lt;item&gt;.+?)&quot;
+                  r&quot;(?:\s+—\s+(?P&lt;date&gt;\d{4}-\d{2}-\d{2})(?:,\s*(?P&lt;proof&gt;.+))?)?\s*$&quot;)
+
+def audit(text: str, today: date) -&gt; dict[str, list[str]]:
+    report = {&quot;ok&quot;: [], &quot;прочее&quot;: [], &quot;не распознано&quot;: []}
+    for line in text.splitlines():
+        s = line.strip()
+        m = LINE.match(line)
+        if m:
+            done = m[&quot;mark&quot;] != &quot; &quot; and m[&quot;date&quot;] and m[&quot;proof&quot;]
+            report[&quot;ok&quot; if done else &quot;прочее&quot;].append(m[&quot;item&quot;])
+        elif s.startswith((&quot;- [&quot;, &quot;-[&quot;)):
+            report[&quot;не распознано&quot;].append(s)
+    if not report[&quot;ok&quot;] and not report[&quot;прочее&quot;]:
+        return {&quot;ошибка&quot;: [&quot;в чеклисте нет ни одного пункта&quot;]}
+    return report
+
+print(audit(&quot;- [x] A — 2026-10-01, тест\n- [v] B\n-[x] C\n&quot;, date(2026, 10, 19)))
+print(audit(&quot;# пусто\n&quot;, date(2026, 10, 19)))
+# ожидаем: {&#x27;ok&#x27;: [&#x27;A&#x27;], &#x27;прочее&#x27;: [], &#x27;не распознано&#x27;: [&#x27;- [v] B&#x27;, &#x27;-[x] C&#x27;]}
+# ожидаем: {&#x27;ошибка&#x27;: [&#x27;в чеклисте нет ни одного пункта&#x27;]}</code></pre>
+<p>Строка <code>-[x] C</code> выглядит как пункт, но из-за пропущенного пробела Markdown может показать её не как галочку, а как текст — и человек её не заметит. Программа заметит.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f06-chego-soznatelno"></span>
+<h3 id="ch-06-чего-сознательно-нет-в-цепочке">Чего сознательно нет в цепочке</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f06-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f06-chego-soznatelno-dorabotka-u-kazhdogo">Доработка: у каждого «нет» есть условие, когда оно становится «да»</a>
+<ul>
+<li><a class="m-xref" href="#f06-chego-soznatelno-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#f06-chego-soznatelno-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#f06-chego-soznatelno-novoe-znanie-izmerennaya">Новое знание: «измеренная доля ошибок» из таблицы выше — как её получить на своём наборе вопросов</a>
+<ul>
+<li><a class="m-xref" href="#f06-chego-soznatelno-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f06-chego-soznatelno-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#f06-chego-soznatelno-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#f06-chego-soznatelno-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<ul>
+<li>Курс «промпт-инженер» на полгода.</li>
+<li>Школа машинного обучения / fine-tuning на текущем ноутбуке.</li>
+<li>n8n как основная профессия.</li>
+<li>Несколько облаков параллельно.</li>
+<li>Локальные модели до работающего контура с тормозом.</li>
+<li>Четыре агента до того, как один граф врёт предсказуемо.</li>
+</ul>
+<span class="m-anchor" id="f06-chego-soznatelno-dorabotka-u-kazhdogo"></span>
+<h4 id="ch-06-доработка-у-каждого-нет-есть-условие-когда-оно-станови">Доработка: у каждого «нет» есть условие, когда оно становится «да»</h4>
+<p>Список выше — не запреты навсегда, а <strong>очерёдность</strong>. Каждый пункт откладывается, потому что без работающего контура с тормозом он прячет слабость, а не исправляет её. Полезно заранее записать, <strong>при каком условии</strong> пункт можно взять в работу. Тогда решение «пора или не пора» принимается по факту, а не по настроению или новостям.</p>
+<div class="md-table"><table><thead><tr><th>Что отложено</th><th>Почему сейчас вредно</th><th>Условие, когда можно</th></tr></thead><tbody><tr><td>Долгий курс по промптам</td><td>промпт без проверки кодом — надежда, а не контракт</td><td>контур отказывает по коду (03, 3.4), и в следе видно, на каких вопросах промпт подводит</td></tr><tr><td>ML / fine-tuning</td><td>обучение модели не исправляет отсутствие отказа и следа</td><td>есть набор вопросов с ожидаемыми ответами и измеренная доля ошибок, которую не лечат поиск и промпт</td></tr><tr><td>n8n и подобные платформы как основная профессия</td><td>визуальные цепочки прячут контракт и отказ в настройках узлов</td><td>ты можешь нарисовать свою схему (04) и назвать в ней каждый отказ; тогда платформа — просто другой способ её собрать</td></tr><tr><td>Несколько облаков</td><td>умножает настройки и счета, не умножая проверку</td><td>сервис стабильно живёт в одном облаке, есть автотесты на пуш (этап E)</td></tr><tr><td>Локальные модели</td><td>ещё одна переменная в контуре, который пока не умеет честно отказывать</td><td>контрактные тесты зелёные с облачной моделью; локальная модель подключается заменой одной функции <code>llm</code> и проходит <strong>те же</strong> тесты</td></tr><tr><td>Четыре агента</td><td>каждый агент добавляет свои способы соврать, а журнал усложняется вчетверо</td><td>один граф стабильно проходит самопроверку, и в следе есть конкретная дыра, которую один агент закрыть не может</td></tr></tbody></table></div>
+<p>Последняя колонка — тот же принцип «улучшение по дыре, не по моде» (файл 00, умение 6). Если ты хочешь взять что-то из списка, а в следе нет дыры, которую это закрывает, — это мода.</p>
+<p><strong>Типичная ловушка: «я просто посмотрю».</strong> Один вечер «просто посмотреть» на мультиагентный фреймворк легко превращается в неделю, после которой основной контур стоит, а в новом нет ни отказа, ни тестов. Если очень хочется — заведи в <code>journal.md</code> (файл 00, доработка к правилам) строку «хочу попробовать X, условие: …» и вернись к ней, когда условие выполнится.</p>
+<span class="m-anchor" id="f06-chego-soznatelno-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Дрон, стедикам и вторая камера — отличные инструменты. Но если в фильме пока нет сюжета и не записан чистый звук интервью, дрон даст красивые пролёты над фильмом, который не держится. Сначала — то, без чего фильма нет; потом — то, что делает его богаче.</p>
+<span class="m-anchor" id="f06-chego-soznatelno-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Выбери один пункт из списка, который тебя больше всего тянет попробовать. Запиши для него: (1) какую конкретную дыру в твоём контуре он закроет, (2) по какому признаку в следе ты поймёшь, что дыра закрыта, (3) какой тест из текущего набора должен остаться зелёным после его подключения.</p>
+<details class="m-sol"><summary>Решение</summary>
+<p>Пример для «локальной модели»:</p>
+<ol>
+<li><strong>Дыра:</strong> вопросы по внутренним документам нельзя отправлять во внешний API (требование конфиденциальности), и сейчас контур для них не работает вовсе.</li>
+<li><strong>Признак в следе:</strong> для документов с пометкой «внутренний» в журнале <code>node: llm</code> стоит <code>provider: local</code>, и ни одного внешнего вызова.</li>
+<li><strong>Тесты:</strong> все контрактные тесты (пустой поиск → «не знаю» без вызова модели, битый ответ → отказ, выдуманный источник → отказ) проходят с локальной моделью так же, как с облачной.</li>
+</ol>
+<p>Если на пункт 1 ответа нет («просто интересно, как работает») — пункт пока остаётся в списке «сознательно нет».</p>
+</details>
+<span class="m-anchor" id="f06-chego-soznatelno-novoe-znanie-izmerennaya"></span>
+<h4 id="ch-06-новое-знание-измеренная-доля-ошибок-из-таблицы-выше-ка">Новое знание: «измеренная доля ошибок» из таблицы выше — как её получить на своём наборе вопросов</h4>
+<p>В таблице доработки выше условие для ML / fine-tuning звучит так: «есть набор вопросов с ожидаемыми ответами и измеренная доля ошибок, которую не лечат поиск и промпт». Это условие полезно не только для отложенных пунктов — без него нельзя сказать, стало ли лучше после <strong>любого</strong> изменения. Здесь — как такой набор устроен и что именно считать.</p>
+<p><strong>Набор вопросов (eval set)</strong> — файл, где у каждого вопроса записан <strong>ожидаемый исход</strong>: не точный текст ответа (модель формулирует по-разному), а то, что проверяется кодом: <code>reason</code> и, если ответ должен быть, — какой источник обязан в нём быть. Для контура «ответ или честный отказ» главные числа — не «процент правильных», а <strong>две разные ошибки</strong>:</p>
+<ul>
+<li><strong>ложный ответ</strong> — ожидали отказ (<code>not_found</code>), а контур ответил. Это самая дорогая ошибка: выдумка с уверенным видом;</li>
+<li><strong>ложный отказ</strong> — ответ в документах был, а контур сказал «не знаю». Это раздражает, но честно.</li>
+</ul>
+<p>Это те же две ошибки, что в «Новом знании» 3.3 файла 03 (порог уверенности): поднимая порог, уменьшаешь одну и увеличиваешь другую. Набор вопросов показывает, где ты сейчас.</p>
+<pre><code class="lang-python">import json
+from collections import Counter
+
+EVAL = [  # можно хранить как eval.jsonl рядом с тестами
+    {&quot;q&quot;: &quot;сколько держит аккумулятор&quot;, &quot;expect&quot;: &quot;answered&quot;, &quot;source&quot;: &quot;re_kamera.md&quot;},
+    {&quot;q&quot;: &quot;какой вес выдерживает штатив&quot;, &quot;expect&quot;: &quot;answered&quot;, &quot;source&quot;: &quot;tu_shtativ.md&quot;},
+    {&quot;q&quot;: &quot;сколько работает батарея&quot;, &quot;expect&quot;: &quot;answered&quot;, &quot;source&quot;: &quot;re_kamera.md&quot;},
+    {&quot;q&quot;: &quot;гарантия на объектив&quot;, &quot;expect&quot;: &quot;not_found&quot;},
+    {&quot;q&quot;: &quot;сколько стоит аккумулятор&quot;, &quot;expect&quot;: &quot;not_found&quot;},
+    {&quot;q&quot;: &quot;можно ли снимать в дождь&quot;, &quot;expect&quot;: &quot;not_found&quot;},
+]
+
+DOCS = {&quot;re_kamera.md&quot;: &quot;аккумулятор держит 90 минут&quot;, &quot;tu_shtativ.md&quot;: &quot;штатив выдерживает до 5 кг&quot;}
+
+def run(q: str) -&gt; dict:                              # контур-заглушка: поиск по совпадению слов
+    words = set(q.split())
+    found = [n for n, t in DOCS.items() if words &amp; set(t.split())]
+    if not found:
+        return {&quot;reason&quot;: &quot;not_found&quot;, &quot;sources&quot;: []}
+    return {&quot;reason&quot;: &quot;answered&quot;, &quot;sources&quot;: found[:1]}
+
+def evaluate(run, cases: list[dict]) -&gt; dict:
+    c, details = Counter(), []
+    for case in cases:
+        r = run(case[&quot;q&quot;])
+        exp, got = case[&quot;expect&quot;], r[&quot;reason&quot;]
+        if exp == &quot;answered&quot; and got == &quot;answered&quot;:
+            kind = &quot;верно&quot; if case[&quot;source&quot;] in r[&quot;sources&quot;] else &quot;не тот источник&quot;
+        elif exp == &quot;not_found&quot; and got == &quot;not_found&quot;:
+            kind = &quot;верно&quot;
+        elif exp == &quot;not_found&quot;:
+            kind = &quot;ложный ответ&quot;
+        else:
+            kind = &quot;ложный отказ&quot;
+        c[kind] += 1
+        if kind != &quot;верно&quot;:
+            details.append(f&quot;{kind}: {case[&#x27;q&#x27;]!r} -&gt; {got} {r[&#x27;sources&#x27;]}&quot;)
+    n_neg = sum(x[&quot;expect&quot;] == &quot;not_found&quot; for x in cases)
+    n_pos = len(cases) - n_neg
+    return {&quot;всего&quot;: len(cases), **dict(c),
+            &quot;доля ложных ответов&quot;: round(c[&quot;ложный ответ&quot;] / n_neg, 2) if n_neg else None,
+            &quot;доля ложных отказов&quot;: round(c[&quot;ложный отказ&quot;] / n_pos, 2) if n_pos else None,
+            &quot;разбор&quot;: details}
+
+print(json.dumps(evaluate(run, EVAL), ensure_ascii=False, indent=1))
+# ожидаем: &quot;ложный ответ&quot;: 1,
+# ожидаем: &quot;ложный отказ&quot;: 1,
+# ожидаем: &quot;доля ложных ответов&quot;: 0.33,
+# ожидаем: &quot;доля ложных отказов&quot;: 0.33,
+# ожидаем: &quot;ложный отказ: &#x27;сколько работает батарея&#x27; -&gt; not_found []&quot;,
+# ожидаем: &quot;ложный ответ: &#x27;сколько стоит аккумулятор&#x27; -&gt; answered [&#x27;re_kamera.md&#x27;]&quot;</code></pre>
+<p>Числа сразу говорят, <strong>какую</strong> дыру чинить и <strong>чем</strong>:</p>
+<ul>
+<li>«сколько работает батарея» → ложный отказ: поиск не знает синонима. Это лечится переформулировкой (04, 4.2) или лучшим поиском (03, 3.3), а <strong>не</strong> обучением модели;</li>
+<li>«сколько стоит аккумулятор» → ложный ответ: совпало слово «аккумулятор», хотя про цену в документе ничего нет. Это лечится порогом уверенности и проверкой цитаты (03, 3.3–3.4), тоже без ML.</li>
+</ul>
+<p>Только когда обе доли не уменьшаются ни поиском, ни промптом, ни порогами — появляется та самая «дыра, которую не лечат поиск и промпт» из таблицы выше.</p>
+<p><strong>Как собирать набор.</strong> Начни с 20–30 вопросов: половина с ответом в документах, половина без (включая коварные — с совпадающими словами, как «сколько стоит аккумулятор»). Добавляй каждый вопрос, на котором контур ошибся в работе: так набор растёт из <strong>следа</strong>, а не из фантазии. Набор хранится в репозитории и запускается в <code>check.py</code> как отдельный шаг с порогом: например, «доля ложных ответов не выше 0.1» (число — твоё решение, а не стандарт).</p>
+<span class="m-anchor" id="f06-chego-soznatelno-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Один общий «процент правильных». 90 % правильных при наборе из девяти «отвечаемых» и одного «неотвечаемого» вопроса ничего не говорят о выдумках.</li>
+<li>Сравнивать с ожидаемым <strong>текстом</strong> ответа. Модель переформулирует — и тест краснеет без причины; проверяй <code>reason</code>, источник и, если нужно, наличие ключевого факта (<code>&quot;90&quot; in answer</code>).</li>
+<li>Подгонять контур под набор, пока он не станет зелёным, а потом не добавлять новых вопросов. Набор, который не растёт, перестаёт ловить новые ошибки.</li>
+</ol>
+<span class="m-anchor" id="f06-chego-soznatelno-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Набор вопросов — набор <strong>целей, которые можно провалить</strong>, сразу на весь контур. Разбор «ложный ответ / ложный отказ» — <strong>след</strong> на уровне качества. И это прямой инструмент <strong>улучшения по дыре</strong>: изменение принимается, если доли не ухудшились.</p>
+<span class="m-anchor" id="f06-chego-soznatelno-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Контрольный просмотр с фокус-группой: важно не «понравилось ли», а два отдельных вопроса — где зритель поверил тому, чего в фильме на самом деле нет (монтаж обманул), и где не понял того, что в фильме есть (монтаж спрятал). Это разные ошибки, и лечатся они разными правками.</p>
+<span class="m-anchor" id="f06-chego-soznatelno-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в <code>run</code> порог: отвечать, только если совпало <strong>не меньше двух</strong> слов вопроса с документом. Прогони <code>evaluate</code> снова. Какая ошибка исчезла, какая осталась и какая, возможно, появилась?</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">DOCS = {&quot;re_kamera.md&quot;: &quot;аккумулятор держит 90 минут&quot;, &quot;tu_shtativ.md&quot;: &quot;штатив выдерживает до 5 кг&quot;}
+EVAL = [
+    {&quot;q&quot;: &quot;сколько держит аккумулятор&quot;, &quot;expect&quot;: &quot;answered&quot;, &quot;source&quot;: &quot;re_kamera.md&quot;},
+    {&quot;q&quot;: &quot;какой вес выдерживает штатив&quot;, &quot;expect&quot;: &quot;answered&quot;, &quot;source&quot;: &quot;tu_shtativ.md&quot;},
+    {&quot;q&quot;: &quot;сколько работает батарея&quot;, &quot;expect&quot;: &quot;answered&quot;, &quot;source&quot;: &quot;re_kamera.md&quot;},
+    {&quot;q&quot;: &quot;гарантия на объектив&quot;, &quot;expect&quot;: &quot;not_found&quot;},
+    {&quot;q&quot;: &quot;сколько стоит аккумулятор&quot;, &quot;expect&quot;: &quot;not_found&quot;},
+    {&quot;q&quot;: &quot;можно ли снимать в дождь&quot;, &quot;expect&quot;: &quot;not_found&quot;},
+]
+
+def run2(q: str) -&gt; dict:
+    words = set(q.split())
+    scored = [(len(words &amp; set(t.split())), n) for n, t in DOCS.items()]
+    best, name = max(scored)
+    return {&quot;reason&quot;: &quot;answered&quot;, &quot;sources&quot;: [name]} if best &gt;= 2 else {&quot;reason&quot;: &quot;not_found&quot;, &quot;sources&quot;: []}
+
+for case in EVAL:
+    r = run2(case[&quot;q&quot;])
+    if r[&quot;reason&quot;] != case[&quot;expect&quot;]:
+        print(&quot;ошибка:&quot;, case[&quot;q&quot;], &quot;-&gt;&quot;, r[&quot;reason&quot;])
+# ожидаем: ошибка: сколько работает батарея -&gt; not_found</code></pre>
+<p>Ложный ответ на «цену аккумулятора» исчез — в нём совпало одно слово, а не два. Ложный отказ на «батарею» остался: порог не лечит отсутствие синонима. И новой ошибки на этом наборе не появилось, но это повод <strong>добавить</strong> в набор вопрос, где ответ есть, а совпадает лишь одно слово (например, «сколько минут держит?» к документу без слова «сколько»), — иначе цена порога не видна.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy"></span>
+<h3 id="ch-06-следующий-конкретный-шаг">Следующий конкретный шаг</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f06-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-dorabotka-tot-zhe">Доработка: тот же скрипт — как маленькая программа командной строки с кодом выхода</a>
+<ul>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse">Новое знание: <code>argparse</code> — справка, проверка аргументов и машиночитаемый вывод бесплатно</a>
+<ul>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>Сейчас: добить циклы <code>while</code> в Stepik 58852.<br>Написать скрипт на 15–30 строк:</p>
+<pre><code class="lang-python">from pathlib import Path
+
+p = Path(&quot;test.md&quot;)
+if not p.exists():
+    print(&quot;файла нет&quot;)
+else:
+    text = p.read_text(encoding=&quot;utf-8&quot;)
+    if not text.strip():
+        print(&quot;пустой файл&quot;)
+    else:
+        print(f&quot;строк: {len(text.splitlines())}, символов: {len(text)}&quot;)</code></pre>
+<p>Когда этот скрипт работает и ты понимаешь каждый термин в нём — можно двигаться дальше по методичке.</p>
+<p>Все файлы методички лежат в папке Google Drive «Методичка Python для оркестратора».</p>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-dorabotka-tot-zhe"></span>
+<h4 id="ch-06-доработка-тот-же-скрипт-как-маленькая-программа-команд">Доработка: тот же скрипт — как маленькая программа командной строки с кодом выхода</h4>
+<p>Скрипт выше проверяет один захардкоженный файл <code>test.md</code>. Следующее маленькое, но важное движение — сделать из него <strong>инструмент</strong>, который:</p>
+<ul>
+<li>принимает путь в командной строке (<code>python stats.py docs/a.md</code>);</li>
+<li>возвращает <strong>код выхода</strong>: <code>0</code> — всё хорошо, <code>1</code> — файл пустой, <code>2</code> — файла нет или неправильный вызов;</li>
+<li>печатает результат в стандартный вывод, а ошибки — в поток ошибок.</li>
+</ul>
+<p>Зачем оркестратору код выхода: так твой скрипт смогут вызывать другие программы — тесты, CI на этапе E, другой скрипт, а позже и агент как инструмент. Они не читают текст «пустой файл», они смотрят на код выхода. Это тот же контракт, что у функции, только на уровне программы.</p>
+<pre><code class="lang-python">import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+STATS = r&quot;&quot;&quot;
+import sys
+from pathlib import Path
+
+def main(argv: list[str]) -&gt; int:
+    if len(argv) != 2:
+        print(&quot;использование: python stats.py ПУТЬ_К_ФАЙЛУ&quot;, file=sys.stderr)
+        return 2
+    p = Path(argv[1])
+    try:
+        text = p.read_text(encoding=&quot;utf-8&quot;)
+    except FileNotFoundError:
+        print(f&quot;файла нет: {p}&quot;, file=sys.stderr)
+        return 2
+    except UnicodeDecodeError:
+        print(f&quot;не UTF-8: {p}&quot;, file=sys.stderr)
+        return 2
+    if not text.strip():
+        print(&quot;пустой файл&quot;)
+        return 1
+    print(f&quot;строк: {len(text.splitlines())}, символов: {len(text)}&quot;)
+    return 0
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main(sys.argv))
+&quot;&quot;&quot;
+
+with tempfile.TemporaryDirectory() as d:
+    script = Path(d, &quot;stats.py&quot;); script.write_text(STATS, encoding=&quot;utf-8&quot;)
+    Path(d, &quot;a.md&quot;).write_text(&quot;# Заголовок\nтекст\n&quot;, encoding=&quot;utf-8&quot;)
+    Path(d, &quot;empty.md&quot;).write_text(&quot;  \n&quot;, encoding=&quot;utf-8&quot;)
+    for args in ([&quot;a.md&quot;], [&quot;empty.md&quot;], [&quot;nope.md&quot;], []):
+        r = subprocess.run([sys.executable, str(script), *args], cwd=d,
+                           capture_output=True, text=True, timeout=10)
+        print(args, &quot;код&quot;, r.returncode, &quot;|&quot;, (r.stdout or r.stderr).strip())
+# ожидаем: [&#x27;a.md&#x27;] код 0 | строк: 2, символов: 18
+# ожидаем: [&#x27;empty.md&#x27;] код 1 | пустой файл
+# ожидаем: [&#x27;nope.md&#x27;] код 2 | файла нет: nope.md</code></pre>
+<p>Что нового по сравнению со скриптом выше:</p>
+<ul>
+<li><strong><code>main(argv) -&gt; int</code></strong> — вся логика в функции, которая <strong>возвращает</strong> код. Её можно вызвать из теста напрямую: <code>assert main([&quot;x&quot;, &quot;empty.md&quot;]) == 1</code>, без запуска отдельного процесса.</li>
+<li><strong><code>if __name__ == &quot;__main__&quot;:</code></strong> — этот блок выполняется, только когда файл запущен как программа, а не импортирован. Без него <code>import stats</code> в тесте сразу запустил бы проверку файла.</li>
+<li><strong><code>sys.exit(main(...))</code></strong> — передаёт код операционной системе. В терминале его видно командой <code>echo $?</code> (Linux/macOS) или <code>echo %ERRORLEVEL%</code> (Windows, cmd).</li>
+<li><strong><code>file=sys.stderr</code></strong> — ошибки идут в отдельный поток. Если перенаправить вывод в файл (<code>python stats.py a.md &gt; out.txt</code>), сообщения об ошибках всё равно будут видны на экране.</li>
+<li><strong><code>p.exists()</code> из исходного скрипта заменён на <code>try/except FileNotFoundError</code></strong> — между проверкой «файл есть» и чтением файл могут удалить, а <a class="m-term" href="#s1-7" data-t="try / except"><code>try</code></a> честно ловит именно ошибку чтения (и заодно битую кодировку).</li>
+</ul>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Индикатор на приборе: зелёный, жёлтый, красный. Человек может прочитать надпись на экране, но автоматика смотрит только на цвет. Код выхода — это цвет индикатора для других программ.</p>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Расширь скрипт: если передано несколько путей, он проверяет каждый, печатает строку на каждый файл и возвращает <strong>наибольший</strong> из кодов (то есть <code>2</code>, если хоть одного файла нет; <code>1</code>, если есть пустые; <code>0</code>, если все в порядке).</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import sys
+from pathlib import Path
+
+def check(p: Path) -&gt; tuple[int, str]:
+    try:
+        text = p.read_text(encoding=&quot;utf-8&quot;)
+    except (FileNotFoundError, UnicodeDecodeError) as e:
+        return 2, f&quot;{p}: {type(e).__name__}&quot;
+    if not text.strip():
+        return 1, f&quot;{p}: пустой файл&quot;
+    return 0, f&quot;{p}: строк {len(text.splitlines())}&quot;
+
+def main(argv: list[str]) -&gt; int:
+    if len(argv) &lt; 2:
+        print(&quot;использование: python stats.py ФАЙЛ [ФАЙЛ ...]&quot;, file=sys.stderr)
+        return 2
+    worst = 0
+    for name in argv[1:]:
+        code, msg = check(Path(name))
+        print(msg, file=sys.stderr if code == 2 else sys.stdout)
+        worst = max(worst, code)
+    return worst
+
+Path(&quot;ok.md&quot;).write_text(&quot;строка\n&quot;, encoding=&quot;utf-8&quot;)
+Path(&quot;blank.md&quot;).write_text(&quot;&quot;, encoding=&quot;utf-8&quot;)
+print(&quot;итоговый код:&quot;, main([&quot;stats.py&quot;, &quot;ok.md&quot;, &quot;blank.md&quot;]))
+print(&quot;итоговый код:&quot;, main([&quot;stats.py&quot;, &quot;ok.md&quot;, &quot;blank.md&quot;, &quot;missing.md&quot;]))
+# ожидаем: итоговый код: 1
+# ожидаем: итоговый код: 2</code></pre>
+<p><code>max</code> по кодам работает, потому что коды упорядочены по серьёзности. Это маленькое, но сознательное проектное решение: порядок кодов — часть контракта, его стоит записать в docstring.</p>
+</details>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse"></span>
+<h4 id="ch-06-новое-знание-argparse-справка-проверка-аргументов-и-ма">Новое знание: <code>argparse</code> — справка, проверка аргументов и машиночитаемый вывод бесплатно</h4>
+<p>Доработка выше разбирает <code>sys.argv</code> вручную. Для одного аргумента это нормально и полезно для понимания. Но как только появятся флаги (<code>--json</code>, <code>--max-lines 100</code>), ручной разбор превращается в лес <a class="m-term" href="#s1-2-uslovnyy-operator-if" data-t="if / elif / else"><code>if</code></a>. В стандартной библиотеке для этого есть <code>argparse</code>: ты <strong>описываешь</strong> аргументы, а он сам разбирает командную строку, печатает справку по <code>--help</code>, проверяет типы и при неверном вызове завершает программу с кодом <strong>2</strong> — тем самым, который доработка выше выбрала для «неправильный вызов». Совпадение не случайное: код 2 для ошибки использования — давняя договорённость утилит командной строки в Unix.</p>
+<p>Второе полезное движение — <strong>вывод для программ</strong>, а не только для людей. Флаг <code>--json</code> печатает результат одной строкой JSON: так скрипт может вызывать другой скрипт, CI или агент (через MCP-инструмент из 04, 4.5) и не разбирать человеческий текст.</p>
+<pre><code class="lang-python">import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+STATS = r&#x27;&#x27;&#x27;
+import argparse, json, sys
+from pathlib import Path
+
+def stats(p: Path) -&gt; tuple[int, dict]:
+    try:
+        text = p.read_text(encoding=&quot;utf-8&quot;)
+    except FileNotFoundError:
+        return 2, {&quot;file&quot;: str(p), &quot;error&quot;: &quot;файла нет&quot;}
+    except UnicodeDecodeError:
+        return 2, {&quot;file&quot;: str(p), &quot;error&quot;: &quot;не UTF-8&quot;}
+    if not text.strip():
+        return 1, {&quot;file&quot;: str(p), &quot;error&quot;: &quot;пустой файл&quot;}
+    return 0, {&quot;file&quot;: str(p), &quot;lines&quot;: len(text.splitlines()), &quot;chars&quot;: len(text)}
+
+def build_parser() -&gt; argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog=&quot;stats&quot;, description=&quot;Строки и символы в текстовых файлах.&quot;)
+    ap.add_argument(&quot;files&quot;, nargs=&quot;+&quot;, type=Path, help=&quot;один или несколько файлов&quot;)
+    ap.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;, help=&quot;вывод одной строкой JSON&quot;)
+    ap.add_argument(&quot;--max-lines&quot;, type=int, default=None, help=&quot;код 1, если строк больше&quot;)
+    return ap
+
+def main(argv: list[str] | None = None) -&gt; int:
+    args = build_parser().parse_args(argv)
+    worst, rows = 0, []
+    for p in args.files:
+        code, row = stats(p)
+        if code == 0 and args.max_lines is not None and row[&quot;lines&quot;] &gt; args.max_lines:
+            code, row[&quot;error&quot;] = 1, f&quot;строк больше {args.max_lines}&quot;
+        worst, rows = max(worst, code), rows + [row]
+    if args.json:
+        print(json.dumps({&quot;code&quot;: worst, &quot;files&quot;: rows}, ensure_ascii=False))
+    else:
+        for r in rows:
+            print(r[&quot;file&quot;], r.get(&quot;error&quot;) or f&quot;строк: {r[&#x27;lines&#x27;]}, символов: {r[&#x27;chars&#x27;]}&quot;)
+    return worst
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())
+&#x27;&#x27;&#x27;
+
+with tempfile.TemporaryDirectory() as d:
+    Path(d, &quot;stats.py&quot;).write_text(STATS, encoding=&quot;utf-8&quot;)
+    Path(d, &quot;a.md&quot;).write_text(&quot;# Заголовок\nтекст\n&quot;, encoding=&quot;utf-8&quot;)
+    Path(d, &quot;long.md&quot;).write_text(&quot;x\n&quot; * 5, encoding=&quot;utf-8&quot;)
+    def sh(*args: str) -&gt; subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, &quot;stats.py&quot;, *args], cwd=d, capture_output=True, text=True, timeout=10)
+    r = sh(&quot;a.md&quot;, &quot;long.md&quot;, &quot;--max-lines&quot;, &quot;3&quot;, &quot;--json&quot;);  print(r.returncode, r.stdout.strip())
+    r = sh(&quot;a.md&quot;);                                           print(r.returncode, r.stdout.strip())
+    r = sh();                                                 print(r.returncode, r.stderr.strip().splitlines()[-1])
+    r = sh(&quot;a.md&quot;, &quot;--max-lines&quot;, &quot;много&quot;);                   print(r.returncode, r.stderr.strip().splitlines()[-1])
+    r = sh(&quot;--help&quot;);                                         print(r.returncode, &quot;--json&quot; in r.stdout)
+# ожидаем: 1 {&quot;code&quot;: 1, &quot;files&quot;: [{&quot;file&quot;: &quot;a.md&quot;, &quot;lines&quot;: 2, &quot;chars&quot;: 18}, {&quot;file&quot;: &quot;long.md&quot;, &quot;lines&quot;: 5, &quot;chars&quot;: 10, &quot;error&quot;: &quot;строк больше 3&quot;}]}
+# ожидаем: 0 a.md строк: 2, символов: 18
+# ожидаем: 2 stats: error: the following arguments are required: files
+# ожидаем: 2 stats: error: argument --max-lines: invalid int value: &#x27;много&#x27;
+# ожидаем: 0 True</code></pre>
+<p><strong>Разбор механики.</strong></p>
+<ul>
+<li><strong><code>nargs=&quot;+&quot;</code></strong> — «один или больше»: пустой вызов <code>argparse</code> отклоняет сам (третья строка вывода). Упражнение из доработки выше («несколько путей») здесь сделано одной строкой.</li>
+<li><strong><code>type=Path</code> и <code>type=int</code></strong> — <code>argparse</code> вызывает эту функцию на строке аргумента; если она бросает <a class="m-term" href="#s1-1-oshibka-2-input" data-t="valueerror и typeerror"><code>ValueError</code></a>, получается понятная ошибка и код 2 (четвёртая строка).</li>
+<li><strong><code>--max-lines</code> превращается в <code>args.max_lines</code></strong> — дефисы в именах флагов заменяются подчёркиваниями.</li>
+<li><strong><code>main(argv=None)</code></strong> — по умолчанию <code>parse_args</code> читает <code>sys.argv[1:]</code>, а в тесте можно передать список: <code>main([&quot;a.md&quot;, &quot;--json&quot;])</code>. Но учти: при ошибке аргументов <code>argparse</code> вызывает <code>sys.exit(2)</code>, то есть бросает <code>SystemExit</code> — в тесте это ловят <a class="m-term" href="#s2-6-glubzhe-fikstury-tmp" data-t="pytest.raises"><code>pytest.raises(SystemExit)</code></a> и смотрят <code>.value.code</code>.</li>
+<li><strong>Сообщения <code>argparse</code> — на английском.</strong> Это нормально для служебного текста; если нужно по-русски, переопределяют метод <code>error</code> у своего подкласса парсера, но в учебном контуре это лишнее.</li>
+<li><strong>Ключи JSON стабильны</strong> (<code>code</code>, <code>files</code>, <code>lines</code>, <code>chars</code>, <code>error</code>) — это контракт вывода. Меняешь ключи — меняешь контракт, и всё, что читает вывод, сломается.</li>
+</ul>
+<p><strong>Как вызывать как модуль.</strong> Если файл лежит в пакете (раскладка из «Нового знания» к «Минимальному рабочему примеру»), его запускают как <code>python -m kontur.stats a.md</code>: Python найдёт модуль по имени пакета, и импорты внутри пакета будут работать без правки путей.</p>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Печатать в одном выводе и текст для людей, и JSON — программа-потребитель не сможет его разобрать. Вывод для программ — отдельным флагом, только JSON, одна строка.</li>
+<li>Ловить <code>SystemExit</code> в своём коде через голое <code>except:</code> или <code>except BaseException</code> и «продолжать» — <a class="m-term" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse" data-t="argparse"><code>argparse</code></a> уже напечатал ошибку, и программа пойдёт дальше с непонятными аргументами.</li>
+<li>Флаг без <code>help=</code> — через месяц ты сам не вспомнишь, что он делает, а <code>--help</code> не подскажет.</li>
+</ol>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Описание аргументов — <strong>контракт</strong> входа программы, а JSON-вывод — контракт выхода; вместе с кодом выхода это полный интерфейс, на который можно опереться из CI или агента. Код 2 на неверный вызов — <strong>цель, которую можно провалить</strong>, которую <a class="m-term" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse" data-t="argparse"><code>argparse</code></a> держит за тебя.</p>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Паспорт прибора: на задней панели подписаны все входы и выходы, а на экране по кнопке «?» — краткая справка. Без подписей прибор работает только в руках того, кто его собирал.</p>
+<span class="m-anchor" id="f06-sleduyuschiy-konkretnyy-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь флаг <code>--quiet</code>: при нём программа ничего не печатает и только возвращает код выхода. Флаги <code>--quiet</code> и <code>--json</code> одновременно — ошибка использования (код 2). Подсказка: у <a class="m-term" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse" data-t="argparse"><code>argparse</code></a> есть <code>add_mutually_exclusive_group()</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import argparse
+
+def build_parser() -&gt; argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog=&quot;stats&quot;)
+    ap.add_argument(&quot;files&quot;, nargs=&quot;+&quot;)
+    out = ap.add_mutually_exclusive_group()
+    out.add_argument(&quot;--json&quot;, action=&quot;store_true&quot;)
+    out.add_argument(&quot;--quiet&quot;, action=&quot;store_true&quot;)
+    return ap
+
+ap = build_parser()
+print(ap.parse_args([&quot;a.md&quot;, &quot;--quiet&quot;]).quiet)
+try:
+    ap.parse_args([&quot;a.md&quot;, &quot;--quiet&quot;, &quot;--json&quot;])
+except SystemExit as e:
+    print(&quot;код&quot;, e.code)
+# ожидаем: True
+# ожидаем: код 2</code></pre>
+<p>Перед строкой <code>код 2</code> <code>argparse</code> напечатает в поток ошибок причину (<code>argument --json: not allowed with argument --quiet</code>). Взаимоисключающая группа — способ записать правило «или — или» в описании, а не проверять его вручную после разбора.</p>
+</details>
+<div class="m-index">
+<hr>
+<span class="m-anchor" id="f06-ukazatel"></span>
+<h3 id="ch-06-указатель-терминов">Указатель терминов</h3>
+<p>Термины, которые встречаются в этом файле: что это и где объясняется. ★ — главное место объяснения; ссылка с именем файла ведёт в другой файл. <a class="m-xref" href="#f06-oglavlenie">К оглавлению файла</a></p>
+<p><strong>A</strong></p>
+<ul>
+<li><strong>argparse</strong> <em>(ступень 8)</em> — Разбор аргументов командной строки: справка <code>--help</code>, проверка аргументов и понятная ошибка — бесплатно. ★ <a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse">Следующий конкретный шаг › Новое знание: argparse</a> · <a class="m-xref" href="#s1-9-glubzhe-modul-odin-3">01 · 1.9 › 3. Цена импорта: побочные эффекты, медленны…</a></li>
+</ul>
+<p><strong>C</strong></p>
+<ul>
+<li><strong>CI (непрерывная проверка)</strong> <em>(ступень 8)</em> — Сервер, который на каждый коммит запускает ту же команду проверки, что и ты локально (тесты, линтер). Красный — не сливать. ★ <a class="m-xref" href="#f06-skelet-kotoryy-novoe-znanie-etap">Скелет, который растёт… › Новое знание: этап E без магии</a></li>
+</ul>
+<p><strong>D</strong></p>
+<ul>
+<li><strong>Docker и Dockerfile</strong> <em>(ступень 7)</em> — Контейнер: программа вместе с Python и библиотеками в одной коробке. <code>Dockerfile</code> — рецепт сборки, <code>.dockerignore</code> — что не класть внутрь (<code>.env</code>!). ★ <a class="m-xref" href="#s5-6">05 · 5.6. FastAPI и Docker (один контейнер)</a> · <a class="m-xref" href="#s1-4-glubzhe-puti-v-strukture">01 · 1.4 › Глубже: вложенная структура по путям</a> · <a class="m-xref" href="#s5-6-dockerfile-odin-prostoy">05 · 5.6 › Dockerfile (один, простой)</a> · <a class="m-xref" href="#s5-6-dorabotka-servis-s">05 · 5.6 › Доработка: сервис с контрактом на входе и в…</a></li>
+<li><strong>dotenv и файл .env</strong> <em>(ступень 1)</em> — Файл <code>.env</code> хранит секреты рядом с проектом, <code>load_dotenv()</code> переносит их в переменные окружения. <code>.env</code> всегда в <code>.gitignore</code>. ★ <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#s1-9-shag-4-sekrety">01 · 1.9 › Глубже: раскладка пакета, отн… › Шаг 4. Секреты через…</a></li>
+</ul>
+<p><strong>F</strong></p>
+<ul>
+<li><strong>FastAPI</strong> <em>(ступень 7)</em> — Фреймворк веб-сервиса: функция с аннотациями становится эндпоинтом, вход и выход проверяет Pydantic, документация <code>/docs</code> строится сама. ★ <a class="m-xref" href="#s5-6">05 · 5.6. FastAPI и Docker (один контейнер)</a> · <a class="m-xref" href="#s2-9-kak-eto-svyazano">02 · 2.9 › Как это связано с FastAPI и MCP</a> · <a class="m-xref" href="#s5-6-fastapi">05 · 5.6 › FastAPI</a> · <a class="m-xref" href="#s2-1-shag-5-kak">02 · 2.1 › Глубже: типы для функций и гр… › Шаг 5. Как подпись пр…</a></li>
+</ul>
+<p><strong>J</strong></p>
+<ul>
+<li><strong>JSON</strong> <em>(ступень 1)</em> — Текстовый формат данных: объекты <code>{}</code>, массивы <code>[]</code>, строки, числа, <code>true/false/null</code>. <code>json.loads</code> — из строки в Python, <code>json.dumps</code> — обратно. ★ <a class="m-xref" href="#s1-6">01 · 1.6. Файлы и JSON</a> · <a class="m-xref" href="#s1-6-json">01 · 1.6 › JSON</a> · <a class="m-xref" href="#s1-6-dorabotka-fayl-kotorogo">01 · 1.6 › Доработка: файл, которого нет, пустой файл…</a> · <a class="m-xref" href="#s1-6-glubzhe-json-granica">01 · 1.6 › Глубже: JSON как граница доверия</a></li>
+</ul>
+<p><strong>P</strong></p>
+<ul>
+<li><strong>pytest</strong> <em>(ступень 3)</em> — Запускалка тестов: функции <code>test_*</code> с <code>assert</code>. Три обязательных случая контура: пустой поиск → «не знаю», битый ответ → отказ, «не знаю» не проходит молча. ★ <a class="m-xref" href="#s2-6">02 · 2.6. Pytest</a> · <a class="m-xref" href="#s1-7-4-eafp-lbyl">01 · 1.7 › 4. EAFP против LBYL и почему assert не пров…</a> · <a class="m-xref" href="#s1-10-shag-3-assert">01 · 1.10 › Отладка: от print к breakpoin… › Шаг 3. assert как про…</a></li>
+</ul>
+<p><strong>R</strong></p>
+<ul>
+<li><strong>README</strong> <em>(ступень 8)</em> — Файл-паспорт проекта: что делает, как запустить, какие потолки и сколько стоит прогон. ★ <a class="m-xref" href="#f05-kontrolnaya-tochka-dorabotka-shablon-readme">05 · Контрольная точка Ступе… › Доработка: шаблон README и расчёт «сколько…</a></li>
+</ul>
+<p><strong>А</strong></p>
+<ul>
+<li><strong>Агент</strong> — Программа, которая в цикле решает, какой шаг сделать дальше (часто с помощью языковой модели), и вызывает инструменты. Для оркестратора агент — узел схемы со своим контрактом и потолком. ★ <a class="m-xref" href="#f00-chto-orkestrator">00 · Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-4-glubzhe-vlozhennye-struktury">01 · 1.4 › Глубже: вложенные структуры как состояние а…</a> · <a class="m-xref" href="#s4-1">04 · 4.1. Состояние агента</a> · <a class="m-xref" href="#s5-1-chto-takoe-byudzhet">05 · 5.1 › Что такое бюджет в системе агентов</a></li>
+</ul>
+<p><strong>Б</strong></p>
+<ul>
+<li><strong>Бюджет (Budget)</strong> <em>(ступень 7)</em> — Объект-потолок: сколько можно потратить шагов, токенов и денег. Проверка до вызова, списание после — и всё под одним замком. ★ <a class="m-xref" href="#s5-1">05 · 5.1. Класс бюджета (потолок)</a> · <a class="m-xref" href="#s1-2-sosedi-4-accumulate">01 · 1.2 › 4. accumulate и takewhile: нарастающий итог…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-9">01 · 1.3 › 9. Сборка: memo_run</a></li>
+</ul>
+<p><strong>З</strong></p>
+<ul>
+<li><strong>Заглушка (fake)</strong> <em>(ступень 3)</em> — Поддельная замена модели или сети в тестах: возвращает заранее заданные ответы. Тест идёт без сети, денег и случайности. ★ <a class="m-xref" href="#s2-6-glubzhe-fikstury-tmp">02 · 2.6 › Глубже: фикстуры, tmp_path, pytest.raises и…</a> · <a class="m-xref" href="#f03-kontrolnaya-tochka-dorabotka-polnyy-kontur">03 · Контрольная точка Ступе… › Доработка: полный контур Ступени 4 на заглу…</a> · <a class="m-xref" href="#f06-minimalnyy-rabochiy-dorabotka-tot-zhe">Минимальный рабочий при… › Доработка: тот же скелет целиком и запускае…</a> · <a class="m-xref" href="#f06-minimalnyy-rabochiy-novoe-znanie-iz">Минимальный рабочий при… › Новое знание: из одного файла</a></li>
+</ul>
+<p><strong>И</strong></p>
+<ul>
+<li><strong>Измеренная доля ошибок</strong> <em>(ступень 8)</em> — Процент неверных ответов на своём наборе вопросов с известными ответами. Без этого числа «стало лучше» — вкус, а не след. ★ <a class="m-xref" href="#f06-chego-soznatelno-novoe-znanie-izmerennaya">Чего сознательно нет в… › Новое знание: «измеренная доля ошибок» из т…</a></li>
+<li><strong>Инструмент (tool)</strong> <em>(ступень 6)</em> — Функция, которую модель может вызвать через MCP или tool calling. Описание и схема аргументов — контракт, который видит модель; проверки остаются в коде. ★ <a class="m-xref" href="#s4-5-dorabotka-kontrakt">04 · 4.5 › Доработка: контракт инструмента</a> · <a class="m-xref" href="#s1-3-glubzhe-tablitsa">01 · 1.3 › Глубже: таблица диспетчеризации</a> · <a class="m-xref" href="#s1-3-10-tablitsa-kak">01 · 1.3 › 10. Таблица как данные: перечень инструмент…</a> · <a class="m-xref" href="#s1-4-8-graphlib-topologicalsorter">01 · 1.4 › 8. graphlib.TopologicalSorter: готовый инст…</a></li>
+<li><strong>Исключение</strong> <em>(ступень 1)</em> — Сигнал «дальше так нельзя»: прерывает выполнение и летит вверх по стеку вызовов, пока его не поймают. Непойманное печатает traceback. ★ <a class="m-xref" href="#s1-7">01 · 1.7. Исключения</a> · <a class="m-xref" href="#f00-put-isklyucheniya">00 · Учебный путь по Адонину › Шаг 9. Ошибки и исключения (гл. 12)</a> · <a class="m-xref" href="#s1-3-glubzhe-tablitsa">01 · 1.3 › Глубже: таблица диспетчеризации</a> · <a class="m-xref" href="#s1-3-6-granitsa-isklyucheniy">01 · 1.3 › 6. Граница исключений вокруг обработчика</a></li>
+</ul>
+<p><strong>К</strong></p>
+<ul>
+<li><strong>Ключ API и секрет</strong> <em>(ступень 4)</em> — Пароль программы к сервису модели. Не в коде, не в логе, не в коммите; утёк — отозвать и выпустить новый, а не просто удалить из файла. ★ <a class="m-xref" href="#s3-1-chto-takoe-peremennaya">03 · 3.1 › Что такое переменная окружения</a> · <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#s1-4-puti-u1">01 · 1.4 › 10. Упражнения «сделай сам» › Упражнение 1. Замазат…</a> · <a class="m-xref" href="#s1-9-shag-4-sekrety">01 · 1.9 › Глубже: раскладка пакета, отн… › Шаг 4. Секреты через…</a></li>
+<li><strong>Код выхода</strong> <em>(ступень 8)</em> — Число, которое программа возвращает системе: 0 — всё хорошо, не 0 — сбой. По нему CI и скрипты решают, идти ли дальше. ★ <a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-dorabotka-tot-zhe">Следующий конкретный шаг › Доработка: тот же скрипт</a></li>
+<li><strong>Контракт</strong> — Договор функции или инструмента: что принимает, что возвращает, когда отказывает и чего не имеет права менять. В коде — аннотации типов, Pydantic, явный return и docstring. ★ <a class="m-xref" href="#f00-chto-orkestrator-3-kontrakt-svyazi">00 · Что оркестратор делает… › 3. Контракт связи</a> · <a class="m-xref" href="#s1-2-nepodv-8-settle">01 · 1.2 › 8. settle: правила до неподвижной точки</a> · <a class="m-xref" href="#s1-3-pochemu-funktsii">01 · 1.3 › Почему функции</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a></li>
+<li><strong>Контур</strong> — Вся цепочка от вопроса до ответа: вход → поиск → вызов модели → проверка → ответ или отказ, с потолками и следом. ★ <a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-shest">00 · Что оркестратор делает… › Новое знание: шесть умений как исполняемая…</a> · <a class="m-xref" href="#f00-pravila-raboty-dorabotka-kak-vesti">00 · Правила работы с этой м… › Доработка: как вести свой контур, чтобы пра…</a> · <a class="m-xref" href="#s1-9-zakreplenie-predvyezdnaya">01 · 1.9 › Закрепление: предвыездная проверка комплекта</a> · <a class="m-xref" href="#s3-5-glubzhe-vremya-v">03 · 3.5 › Глубже: время в контуре</a></li>
+<li><strong>Кэш</strong> <em>(ступень 7)</em> — Память готовых ответов: тот же вопрос — ответ без нового вызова модели. В ключ входят вопрос, модель, промпт и версия корпуса; отказы и ошибки не кэшируют. ★ <a class="m-xref" href="#s5-3">05 · 5.3. Кэш повторного вопроса</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-1">01 · 1.3 › 1. Кэш на словаре: проверь, потом посчитай</a> · <a class="m-xref" href="#s1-3-pamyat-3">01 · 1.3 › 3. Отдавай копию или неизменяемое: кэш</a></li>
+</ul>
+<p><strong>О</strong></p>
+<ul>
+<li><strong>Оркестратор</strong> — Человек, который не пишет «умного агента», а управляет системой из шагов: ставит проверяемую цель, рисует схему, задаёт контракты, читает след и ставит потолки. ★ <a class="m-xref" href="#f00-chto-orkestrator">00 · Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-1-svyaz-s-umeniyami">01 · 1.1 › Связь с умениями оркестратора</a> · <a class="m-xref" href="#s1-1-input">01 · 1.1 › Новое знание: input()</a> · <a class="m-xref" href="#s1-2-6-svyaz-s">01 · 1.2 › 6. Связь с умениями оркестратора</a></li>
+<li><strong>Отказ</strong> <em>(ступень 4)</em> — Честный ответ системы «не могу / не знаю» с причиной вместо выдумки. Отказ — запланированная ветка схемы, а не авария. ★ <a class="m-xref" href="#s3-4">03 · 3.4. Полный отказ, если источника нет</a> · <a class="m-xref" href="#s1-2-4-neizvestnaya-para">01 · 1.2 › 4. Неизвестная пара (state, event)</a> · <a class="m-xref" href="#s1-3-4-svoy-potolok">01 · 1.3 › 4. Свой потолок глубины: отказ с понятным т…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a></li>
+</ul>
+<p><strong>П</strong></p>
+<ul>
+<li><strong>Пакет</strong> <em>(ступень 1)</em> — Папка модулей (обычно с <code>__init__.py</code>). Запускают как <code>python -m пакет.модуль</code>, чтобы импорты работали от корня проекта. ★ <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#f00-put-moduli">00 · Учебный путь по Адонину › Шаг 11. Модули и пакеты (гл. 17)</a></li>
+<li><strong>Параметр и аргумент</strong> <em>(ступень 1)</em> — Параметр — имя в определении <code>def f(x)</code>, аргумент — значение при вызове <code>f(5)</code>. Аргументы бывают позиционные и именованные (<code>f(x=5)</code>). ★ <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">01 · 1.3 › Глубже: функции как значения, аргументы по…</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-2-vidy-parametrov">01 · 1.3 › 2. Виды параметров: позиционные /, обычные,…</a> · <a class="m-xref" href="#s1-3-glubzhe-chistaya-1">01 · 1.3 › 1. Чистая функция: одни и те же аргументы</a></li>
+<li><strong>Потолок</strong> — Жёсткий лимит на шаги, деньги, токены, время или повторы. Проверяется до шага; без потолка масштаб превращается в счёт. ★ <a class="m-xref" href="#f00-chto-orkestrator-5-potolok">00 · Что оркестратор делает… › 5. Потолок</a> · <a class="m-xref" href="#s1-1-4-nan-i">01 · 1.1 › 4. nan и inf: числа, которые ломают потолок</a> · <a class="m-xref" href="#s1-1-7-vse-vmeste">01 · 1.1 › 7. Всё вместе: цикл с денежным потолком</a> · <a class="m-xref" href="#s1-1-zakreplenie-smeta-smeny">01 · 1.1 › Закрепление: смета смены</a></li>
+<li><strong>Потолок шагов (<code>max\_steps</code>)</strong> <em>(ступень 1)</em> — Жёсткий предел числа переходов автомата в одном прогоне: <code>while state != DONE and steps &lt; max_steps</code>. Отдельная причина стопа <code>max_steps</code>, не путать с <code>state_loop</code> и <code>unknown_pair</code>. ★ <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-5-potolok-shagov">01 · 1.2 › 5. Потолок шагов и защита от кружения по со…</a> · <a class="m-xref" href="#s1-4-glubzhe-ochered-i">01 · 1.4 › Глубже: очередь и стек на collections.deque</a> · <a class="m-xref" href="#s1-4-glubzhe-bisect">01 · 1.4 › Глубже: поиск делением пополам</a></li>
+<li><strong>Предохранитель (circuit breaker)</strong> <em>(ступень 7)</em> — После серии сбоев временно перестаёт звать сломанный сервис (open), через <code>cooldown_s</code> пускает пробный вызов (half-open), при успехе снова закрывается. ★ <a class="m-xref" href="#s5-4">05 · 5.4. Circuit breaker (предохранитель)</a> · <a class="m-xref" href="#s5-4-dorabotka-predohranitel">05 · 5.4 › Доработка: предохранитель, который умеет вк…</a> · <a class="m-xref" href="#s5-4-novoe-znanie-predohranitel">05 · 5.4 › Новое знание: предохранитель по доле сбоев…</a></li>
+<li><strong>Промпт</strong> <em>(ступень 4)</em> — Текст запроса к модели: инструкция, контекст, вопрос. Промпт — не контракт: модель может его нарушить, поэтому ответ проверяет код. ★ <a class="m-xref" href="#s3-4-novoe-znanie-dokument">03 · 3.4 › Новое знание: документ</a> · <a class="m-xref" href="#s1-4-glubzhe-perebor-sochetaniy">01 · 1.4 › Глубже: перебор сочетаний</a> · <a class="m-xref" href="#s1-5-escape">01 · 1.5 › Новое знание: escape-последовательности, ка…</a></li>
+</ul>
+<p><strong>С</strong></p>
+<ul>
+<li><strong>След</strong> — Запись пути: какой шаг сделан, с каким аргументом, в каком порядке и почему остановились. Проверяем след, а не «красоту» итога. ★ <a class="m-xref" href="#f00-chto-orkestrator-4-proverka-sleda">00 · Что оркестратор делает… › 4. Проверка следа, не вкуса</a> · <a class="m-xref" href="#s1-2-glubzhe-vremya-kak">01 · 1.2 › Глубже: время как потолок</a> · <a class="m-xref" href="#s1-2-4-metka-vremeni">01 · 1.2 › 4. Метка времени для следа: datetime с часо…</a> · <a class="m-xref" href="#s1-2-zakreplenie-smena-pod">01 · 1.2 › Закрепление: смена под одним дедлайном</a></li>
+<li><strong>Словарь (dict)</strong> <em>(ступень 1)</em> — Пары «ключ → значение»: <code>{&quot;step&quot;: 0}</code>. В методичке — главный способ хранить состояние агента. ★ <a class="m-xref" href="#s1-4-slovar-dict">01 · 1.4 › Словарь (dict)</a> · <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a></li>
+<li><strong>Список (list)</strong> <em>(ступень 1)</em> — Упорядоченная изменяемая коллекция: <code>[1, 2, 3]</code>. Доступ по индексу, <code>append</code> добавляет в конец. ★ <a class="m-xref" href="#s1-4-spisok-list">01 · 1.4 › Список (list)</a> · <a class="m-xref" href="#s1-2-glubzhe-sosedi-i-serii">01 · 1.2 › Глубже: for по соседям и сериям</a> · <a class="m-xref" href="#s1-2-sosedi-5-zip-longest">01 · 1.2 › 5. zip_longest: сверка двух списков разной…</a> · <a class="m-xref" href="#s1-2-else-3-pustoy">01 · 1.2 › 3. Пустой список и continue</a></li>
+<li><strong>Стоимость прогона</strong> <em>(ступень 7)</em> — Деньги за все вызовы: токены входа × тариф входа + токены выхода × тариф выхода. Считать в целых единицах (микродолларах), а не во float. ★ <a class="m-xref" href="#s5-2">05 · 5.2. Подсчёт токенов и стоимости</a> · <a class="m-xref" href="#s1-1-zakreplenie-smeta-smeny">01 · 1.1 › Закрепление: смета смены</a> · <a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-7-potolok">Чеклисты готовности › Ступень 7. Потолок и стоимость</a></li>
+<li><strong>Схема</strong> — Один лист связей системы: какие есть узлы, из какого в какой можно перейти, где стоп и где человек. В коде — словарь состояния с циклом и ветками или граф. ★ <a class="m-xref" href="#f00-chto-orkestrator-2-shema">00 · Что оркестратор делает… › 2. Схема</a> · <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-8-sborka">01 · 1.4 › 8. Сборка: run_shift</a> · <a class="m-xref" href="#s2-2-novoe-znanie-otvet">02 · 2.2 › Новое знание: «ответ или отказ» одной схемой</a> · <a class="m-xref" href="#s4-2-novoe-znanie-shema">04 · 4.2 › Новое знание: схема как таблица переходов</a></li>
+</ul>
+<p><strong>Т</strong></p>
+<ul>
+<li><strong>Токен</strong> <em>(ступень 7)</em> — Кусок текста, которым модель считает вход и выход; за токены платят. Правило «1 токен ≈ 4 символа» выведено для английского, для русского коэффициент измеряют на своих данных. ★ <a class="m-xref" href="#s5-2">05 · 5.2. Подсчёт токенов и стоимости</a> · <a class="m-xref" href="#s1-4-bisect-u3">01 · 1.4 › 12. Упражнения «сделай сам» › Упражнение 3. Минимал…</a></li>
+<li><strong>Точка входа</strong> <em>(ступень 8)</em> — Одно место, откуда запускается контур: <code>main()</code> или <code>модуль:объект</code>. Растёт по этапам, не переписываясь. ★ <a class="m-xref" href="#f06-skelet-kotoryy-dorabotka-kak-rasti">Скелет, который растёт… › Доработка: как расти от этапа к этапу, не п…</a> · <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#s1-9-shag-5-tochka">01 · 1.9 › Глубже: раскладка пакета, отн… › Шаг 5. Точка входа и…</a></li>
+</ul>
+<p><strong>У</strong></p>
+<ul>
+<li><strong>Улучшение по дыре</strong> — Правка системы только там, где тест или след показал конкретную слабость, а не «потому что модно». ★ <a class="m-xref" href="#f00-chto-orkestrator-6-uluchshenie-po">00 · Что оркестратор делает… › 6. Улучшение по дыре, не по моде</a> · <a class="m-xref" href="#s1-2-ternar-u3">01 · 1.2 › Сделай сам › Упражнение 3. Улучшен…</a></li>
+</ul>
+<p><strong>Ф</strong></p>
+<ul>
+<li><strong>Фикстура</strong> <em>(ступень 3)</em> — Заготовка для тестов: функция с <code>@pytest.fixture</code>, результат которой pytest подставляет по имени параметра и сам убирает после теста. ★ <a class="m-xref" href="#s2-6-glubzhe-fikstury-tmp">02 · 2.6 › Глубже: фикстуры, tmp_path, pytest.raises и…</a> · <a class="m-xref" href="#f06-minimalnyy-rabochiy-novoe-znanie-iz">Минимальный рабочий при… › Новое знание: из одного файла</a></li>
+<li><strong>Функция</strong> <em>(ступень 1)</em> — Именованный кусок кода с входом (параметры) и выходом (<code>return</code>). Для оркестратора функция — наименьший контракт: что принимает, что возвращает, когда отказывает. ★ <a class="m-xref" href="#s1-3">01 · 1.3. Функции</a> · <a class="m-xref" href="#f00-put-funkcii">00 · Учебный путь по Адонину › Шаг 8. Функции (гл. 10–11)</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a> · <a class="m-xref" href="#s1-2-else-2-funkciya">01 · 1.2 › 2. Функция поиска без флага found</a></li>
+</ul>
+<p><strong>Ц</strong></p>
+<ul>
+<li><strong>Цель, которую можно провалить</strong> — Задача с чётким входом, запретом, признаком «готово» и заранее известным поведением при отказе. Пример: «нет источника — верни „не знаю“, а не выдумку». ★ <a class="m-xref" href="#f00-chto-orkestrator-1-tsel-kotoruyu">00 · Что оркестратор делает… › 1. Цель, которую можно провалить</a></li>
+</ul>
+<p><strong>Ч</strong></p>
+<ul>
+<li><strong>Чеклист готовности</strong> <em>(ступень 8)</em> — Список проверок перед «готово». Честный пункт — это доказательство (команда и её вывод), а не галочка. ★ <a class="m-xref" href="#f06-cheklisty-gotovnosti">Чеклисты готовности</a> · <a class="m-xref" href="#f06-cheklisty-gotovnosti-novoe-znanie-cheklist">Чеклисты готовности › Новое знание: чеклист как данные</a></li>
+</ul>
+</div><nav class="m-pn" aria-label="Соседние главы"><a class="m-prev" href="#ch-05">← 05. Надёжность, потолок и стоимость (Ступень 7)</a><a class="m-totoc" href="#m-toc">↑ Содержание</a><span></span></nav>

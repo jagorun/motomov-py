@@ -1,0 +1,1688 @@
+<div class="m-navbox">
+<span class="m-anchor" id="f05-oglavlenie"></span>
+<p><strong>Оглавление файла</strong></p>
+<ul>
+<li><a class="m-xref" href="#s5-1">5.1. Класс бюджета (потолок)</a></li>
+<li><a class="m-xref" href="#s5-2">5.2. Подсчёт токенов и стоимости</a></li>
+<li><a class="m-xref" href="#s5-3">5.3. Кэш повторного вопроса</a></li>
+<li><a class="m-xref" href="#s5-4">5.4. Circuit breaker (предохранитель)</a></li>
+<li><a class="m-xref" href="#s5-5">5.5. Запасной путь</a></li>
+<li><a class="m-xref" href="#s5-6">5.6. FastAPI и Docker (один контейнер)</a></li>
+<li><a class="m-xref" href="#f05-kontrolnaya-tochka">Контрольная точка Ступени 7</a></li>
+<li><a class="m-xref" href="#f05-ukazatel">Указатель терминов</a></li>
+</ul>
+<p>Другие файлы: <a class="m-xref" href="#ch-00">00</a> · <a class="m-xref" href="#ch-01">01</a> · <a class="m-xref" href="#ch-02">02</a> · <a class="m-xref" href="#ch-03">03</a> · <a class="m-xref" href="#ch-04">04</a> · <a class="m-xref" href="#ch-06">06</a><br>Вернуться туда, откуда перешёл по ссылке: кнопка «Назад» браузера или редактора (Alt+← в Windows/Linux, Cmd+[ на Mac). В читалке <code>metodichka-python.html</code> есть кнопка «↩ Вернуться» и поиск по ключевым словам (клавиша <code>/</code>).</p>
+</div>
+<p><strong>Курс:</strong> Stepik «AI Agents PRO: LangGraph, AutoGen и LLMOps в продакшне».<br><strong>Перед оплатой</strong> сверь карточку: курсов с похожим названием несколько.<br><strong>Цель:</strong> масштаб без потери управления. Потолок денег на задачу, кэш, остановка при падении внешнего сервиса, запасной путь, один контейнер, один адрес.</p>
+<hr>
+<span class="m-anchor" id="s5-1"></span>
+<h3 id="ch-05-5-1-класс-бюджета-потолок">5.1. Класс бюджета (потолок)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f05-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s5-1-chto-takoe-byudzhet">Что такое бюджет в системе агентов</a></li>
+<li><a class="m-xref" href="#s5-1-dorabotka-tri-dyry">Доработка: три дыры в <code>Budget</code> — перерасход после разрешения, копейки во <code>float</code> и бюджет без резерва</a>
+<ul>
+<li><a class="m-xref" href="#s5-1-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#s5-1-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s5-1-novoe-znanie-byudzhet">Новое знание: бюджет при параллельных вызовах — проверку и списание нельзя разрывать</a>
+<ul>
+<li><a class="m-xref" href="#s5-1-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s5-1-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s5-1-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-1-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<span class="m-anchor" id="s5-1-chto-takoe-byudzhet"></span>
+<h4 id="ch-05-что-такое-бюджет-в-системе-агентов">Что такое бюджет в системе агентов</h4>
+<p>Бюджет — жёсткие числовые ограничения на одну задачу: максимум шагов, максимум токенов, максимум денег.<br>Без бюджета система может крутиться или сжечь деньги за один «интересный» вопрос.</p>
+<pre><code class="lang-python">from dataclasses import dataclass
+
+@dataclass
+class Budget:
+    max_steps: int = 7
+    max_tokens: int = 4000
+    max_cost_usd: float = 0.10
+    
+    steps: int = 0
+    tokens: int = 0
+    cost: float = 0.0
+    
+    def allow(self, est_tokens: int = 500, est_cost: float = 0.01) -&gt; bool:
+        if self.steps &gt;= self.max_steps:
+            return False
+        if self.tokens + est_tokens &gt; self.max_tokens:
+            return False
+        if self.cost + est_cost &gt; self.max_cost_usd:
+            return False
+        return True
+    
+    def consume(self, tokens: int, cost: float):
+        self.steps += 1
+        self.tokens += tokens
+        self.cost += cost
+    
+    def status(self) -&gt; str:
+        return f&quot;шаги {self.steps}/{self.max_steps}, токены {self.tokens}/{self.max_tokens}, ${self.cost:.4f}&quot;</code></pre>
+<p><strong>Как использовать:</strong></p>
+<pre><code class="lang-python">if not budget.allow():
+    state.answer = &quot;потолок бюджета&quot;
+    state.done = True
+    return
+
+# вызов модели
+result = call_llm(...)
+budget.consume(tokens=result_tokens, cost=calculated_cost)</code></pre>
+<p><strong>Термины:</strong></p>
+<ul>
+<li>Оценка (<code>est_tokens</code>) — примерное количество до вызова.</li>
+<li>Фактическое потребление — после ответа API (многие API возвращают <a class="m-term" href="#s5-2-dorabotka-tsena-iz" data-t="usage — расход в ответе"><code>usage</code></a>).</li>
+</ul>
+<span class="m-anchor" id="s5-1-dorabotka-tri-dyry"></span>
+<h4 id="ch-05-доработка-три-дыры-в-budget-перерасход-после-разрешени">Доработка: три дыры в <code>Budget</code> — перерасход после разрешения, копейки во <code>float</code> и бюджет без резерва</h4>
+<p>Класс выше проверяет потолок <strong>до</strong> вызова по оценке, а списывает <strong>после</strong> — по факту. Между этими моментами и прячутся дыры.</p>
+<p><strong>Дыра 1. Факт больше оценки — потолок пробит.</strong> <code>allow(est_tokens=500)</code> разрешил вызов, модель ответила длинно и потратила 1500 токенов. <code>consume</code> честно списал — и <code>tokens</code> ушёл за <code>max_tokens</code>. Класс этого даже не заметил. Исправление в два шага:</p>
+<ul>
+<li>оценивать <strong>сверху</strong>: не «примерно 500», а «промпт + максимум ответа», где максимум ответа — тот самый <code>max_tokens</code> в запросе к модели (файл 03, 3.2). Тогда факт не может превысить оценку по длине ответа;</li>
+<li>после <code>consume</code> проверять, не пробит ли потолок, и <strong>фиксировать</strong> это в следе — пробитый потолок означает, что оценка врёт и её надо чинить.</li>
+</ul>
+<p><strong>Дыра 2. Деньги во <a class="m-term" href="#s1-1-glubzhe-chisla-v" data-t="float — дробное число"><code>float</code></a>.</strong> <code>0.1 + 0.2 == 0.30000000000000004</code>. На одном вопросе не страшно, но сравнение <code>cost + est &gt; max_cost</code> на границе может дать неожиданный результат, а сумма за тысячу вызовов накопит ошибку. Деньги удобнее считать в целых мелких единицах (например, в миллионных долях доллара) или через <code>decimal.Decimal</code>.</p>
+<p><strong>Дыра 3. Нет причины отказа.</strong> <code>allow()</code> возвращает <code>False</code>, но не говорит, <strong>какой</strong> потолок сработал. В след нужно писать причину.</p>
+<pre><code class="lang-python">from dataclasses import dataclass
+
+MICRO = 1_000_000          # 1 доллар = 1 000 000 микродолларов
+
+@dataclass
+class Budget:
+    max_steps: int = 7
+    max_tokens: int = 4000
+    max_cost_micro: int = 100_000       # $0.10
+    steps: int = 0
+    tokens: int = 0
+    cost_micro: int = 0
+    overruns: int = 0
+
+    def check(self, est_tokens: int, est_cost_micro: int) -&gt; str | None:
+        &quot;&quot;&quot;None — можно; иначе строка с причиной отказа.&quot;&quot;&quot;
+        if self.steps &gt;= self.max_steps:
+            return f&quot;потолок шагов {self.max_steps}&quot;
+        if self.tokens + est_tokens &gt; self.max_tokens:
+            return f&quot;потолок токенов: {self.tokens}+{est_tokens} &gt; {self.max_tokens}&quot;
+        if self.cost_micro + est_cost_micro &gt; self.max_cost_micro:
+            return f&quot;потолок денег: ${(self.cost_micro + est_cost_micro) / MICRO:.4f} &gt; ${self.max_cost_micro / MICRO:.4f}&quot;
+        return None
+
+    def consume(self, tokens: int, cost_micro: int, est_tokens: int) -&gt; None:
+        self.steps += 1
+        self.tokens += tokens
+        self.cost_micro += cost_micro
+        if tokens &gt; est_tokens:
+            self.overruns += 1              # оценка оказалась ниже факта — сигнал в след
+
+    def status(self) -&gt; str:
+        return (f&quot;шаги {self.steps}/{self.max_steps}, токены {self.tokens}/{self.max_tokens}, &quot;
+                f&quot;${self.cost_micro / MICRO:.4f}/${self.max_cost_micro / MICRO:.2f}, перерасходов оценки: {self.overruns}&quot;)
+
+print(0.1 + 0.2 == 0.3, 100_000 + 200_000 == 300_000)
+b = Budget(max_tokens=2000)
+for i in range(4):
+    est = 600                                   # промпт 400 + максимум ответа 200
+    reason = b.check(est, est_cost_micro=30_000)
+    if reason:
+        print(&quot;стоп:&quot;, reason)
+        break
+    b.consume(tokens=550, cost_micro=27_500, est_tokens=est)
+print(b.status())
+# ожидаем: False True
+# ожидаем: стоп: потолок токенов: 1650+600 &gt; 2000
+# ожидаем: шаги 3/7, токены 1650/2000, $0.0825/$0.10, перерасходов оценки: 0</code></pre>
+<p>Цифры в примере (токены и центы) <strong>условные</strong> — для расчёта по своим ценам смотри следующий раздел.</p>
+<p><strong>Где проверять бюджет.</strong> Не только перед вызовом модели. Если граф (файл 04) делает поиск, переформулировку и генерацию, то бюджет проверяется на каждом <strong>дорогом</strong> узле, а <code>max_steps</code> — на каждом узле вообще. И бюджет — один объект на <strong>одну задачу</strong>: создаётся при приходе вопроса и не переиспользуется для следующего (иначе второй вопрос получит остаток первого — та же ошибка, что с общим списком по умолчанию в файле 01).</p>
+<span class="m-anchor" id="s5-1-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Бюджет съёмочного дня: смету проверяют до выезда (оценка), а чеки собирают после (факт). Если чеки систематически больше сметы — плохая смета, и это видно, только если сравнивать. Деньги в смете считают в рублях и копейках, а не «примерно».</p>
+<span class="m-anchor" id="s5-1-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в <code>Budget</code> метод <code>remaining_tokens()</code> и используй его, чтобы <strong>урезать</strong> <code>max_tokens</code> ответа следующего вызова: если промпт 400 токенов, а осталось 500, ответ модели можно ограничить 100 токенами вместо отказа. Отказ — только если остаток меньше 50.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">def answer_limit(remaining: int, prompt_tokens: int, wanted: int = 200, min_useful: int = 50) -&gt; int | None:
+    &quot;&quot;&quot;Сколько токенов разрешить ответу. None — вызывать не стоит.&quot;&quot;&quot;
+    room = remaining - prompt_tokens
+    if room &lt; min_useful:
+        return None
+    return min(wanted, room)
+
+print(answer_limit(remaining=500, prompt_tokens=400))
+print(answer_limit(remaining=430, prompt_tokens=400))
+print(answer_limit(remaining=2000, prompt_tokens=400))
+# ожидаем: 100
+# ожидаем: None
+# ожидаем: 200</code></pre>
+<p>Урезанный ответ — компромисс: он может оборваться на полуслове. Поэтому после такого вызова стоит проверить признак «ответ обрезан по длине», который возвращают многие API (точное поле смотри в документации своего провайдера), и при обрезке считать ответ битым — это честнее, чем показать половину фразы.</p>
+</details>
+<span class="m-anchor" id="s5-1-novoe-znanie-byudzhet"></span>
+<h4 id="ch-05-новое-знание-бюджет-при-параллельных-вызовах-проверку-">Новое знание: бюджет при параллельных вызовах — проверку и списание нельзя разрывать</h4>
+<p><code>Budget</code> из доработки выше честен, пока вызовы идут <strong>по очереди</strong>. Как только контур делает несколько вызовов модели параллельно (потоки, <a class="m-term" href="#s2-9-shag-1-parallelnoe" data-t="asyncio.gather"><code>asyncio.gather</code></a> из 2.9 файла 02, несколько запросов к сервису из 5.6), появляется гонка: два вызова одновременно спрашивают <code>check()</code>, оба видят «осталось 600, оценка 600 — можно», оба выполняются — и потолок пробит вдвое. Это классическая ошибка «проверил, потом сделал» (по-английски её называют check-then-act или TOCTOU — time of check to time of use): между проверкой и действием состояние успел изменить кто-то другой.</p>
+<p><strong>Механизм исправления — резерв.</strong> Проверка и <strong>бронирование</strong> оценки делаются одной неделимой операцией под замком (<code>threading.Lock</code> для потоков); после вызова бронь заменяется фактом. Вызов, которому не хватило, получает отказ сразу, а не после того, как деньги потрачены.</p>
+<pre><code class="lang-python">import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+
+class SharedBudget:
+    def __init__(self, max_tokens: int):
+        self.max_tokens, self.used, self.reserved = max_tokens, 0, 0
+        self._lock = threading.Lock()
+
+    def try_reserve(self, est: int) -&gt; bool:
+        with self._lock:                                  # проверка и бронь — одна операция
+            if self.used + self.reserved + est &gt; self.max_tokens:
+                return False
+            self.reserved += est
+            return True
+
+    def settle(self, est: int, actual: int) -&gt; None:
+        with self._lock:
+            self.reserved -= est
+            self.used += actual
+
+    @contextmanager
+    def call(self, est: int):
+        if not self.try_reserve(est):
+            raise RuntimeError(&quot;потолок токенов: бронь не выдана&quot;)
+        box = {&quot;actual&quot;: est}                             # если вызов упал — списываем оценку
+        try:
+            yield box
+        finally:
+            self.settle(est, box[&quot;actual&quot;])
+
+class NaiveBudget:
+    def __init__(self, max_tokens: int):
+        self.max_tokens, self.used = max_tokens, 0
+    def check(self, est: int) -&gt; bool:
+        return self.used + est &lt;= self.max_tokens
+    def consume(self, actual: int) -&gt; None:
+        self.used += actual
+
+def fake_llm() -&gt; int:
+    time.sleep(0.05)                                      # сеть: окно, в котором и прячется гонка
+    return 550
+
+def naive_worker(b: NaiveBudget) -&gt; str:
+    if not b.check(600):
+        return &quot;отказ&quot;
+    b.consume(fake_llm())
+    return &quot;ok&quot;
+
+def safe_worker(b: SharedBudget) -&gt; str:
+    try:
+        with b.call(est=600) as box:
+            box[&quot;actual&quot;] = fake_llm()
+        return &quot;ok&quot;
+    except RuntimeError:
+        return &quot;отказ&quot;
+
+for name, budget, worker in [(&quot;наивный&quot;, NaiveBudget(2000), naive_worker),
+                             (&quot;с бронью&quot;, SharedBudget(2000), safe_worker)]:
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda _: worker(budget), range(8)))
+    print(f&quot;{name}: ok={results.count(&#x27;ok&#x27;)}, потрачено {budget.used} из {budget.max_tokens}&quot;)
+# ожидаем: наивный: ok=8, потрачено 4400 из 2000
+# ожидаем: с бронью: ok=3, потрачено 1650 из 2000</code></pre>
+<p>Наивный бюджет пропустил все восемь вызовов: каждый проверил, пока никто ещё не списал. Бюджет с бронью выдал ровно три брони по 600 (четвёртая дала бы 2400 &gt; 2000), остальные пять получили отказ <strong>до</strong> вызова.</p>
+<p><strong>Разбор механики.</strong></p>
+<ul>
+<li><strong><code>with self._lock</code></strong> — замок из стандартной библиотеки; внутри блока одновременно находится только один поток. Замок держится микросекунды (арифметика), а <strong>не</strong> на время вызова модели — иначе вызовы перестанут идти параллельно.</li>
+<li><strong><code>finally</code> в <code>call</code></strong> — бронь снимается и при исключении в вызове. Без этого упавший вызов «съел» бы бюджет навсегда (бронь висит, факта нет). Что списывать при сбое — оценку или ноль — решение контура; здесь списывается оценка, потому что провайдер мог успеть посчитать токены.</li>
+<li><strong>Для <code>asyncio</code></strong> нужен не <code>threading.Lock</code>, а <code>asyncio.Lock</code> — или вовсе без замка, если между проверкой и бронью нет <a class="m-term" href="#s2-9" data-t="async / await"><code>await</code></a> (в одном потоке событий код без <code>await</code> не прерывается). Но такая гарантия хрупкая: первый же добавленный <code>await</code> её сломает, поэтому явный замок надёжнее.</li>
+<li><strong>Ограничение параллельности</strong> — отдельный потолок: <a class="m-term" href="#s2-9-shag-3-potolok" data-t="asyncio.semaphore"><code>asyncio.Semaphore(4)</code></a> (или <code>max_workers</code> у пула) задаёт, сколько вызовов модели идёт <strong>одновременно</strong>. Бюджет ограничивает сумму, семафор — пиковую нагрузку и частоту запросов к провайдеру.</li>
+</ul>
+<p><strong>Иерархия бюджетов.</strong> В сервисе бюджетов обычно два уровня: на <strong>вопрос</strong> (как в доработке) и на <strong>сутки/процесс</strong> (сколько всего можно потратить). Вызов должен получить бронь в <strong>обоих</strong>; если суточный кончился, вопрос получает честный отказ, даже если его собственный бюджет полон. Суточный бюджет — общий для всех потоков, поэтому ему бронь с замком нужна в первую очередь.</p>
+<p><strong>Диагностика.</strong> Признак гонки в следе — сумма фактов <strong>больше</strong> потолка при том, что ни один отдельный вызов не превысил оценку. Если <code>overruns == 0</code>, а потолок пробит, ищи параллельные проверки.</p>
+<span class="m-anchor" id="s5-1-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Замок вокруг всего вызова модели — бюджет становится честным, но параллельность пропадает.</li>
+<li>Бронь без <code>finally</code> — после серии сбоев бюджет «кончается» без единого успешного вызова.</li>
+<li>Один <code>Budget</code> на все вопросы в сервисе вместо «на вопрос + общий суточный»: первый длинный вопрос съедает лимит следующих.</li>
+</ol>
+<span class="m-anchor" id="s5-1-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Бронь — это <strong>потолок</strong>, который держится и при параллельной работе. Отказ «бронь не выдана» — <strong>цель, которую можно провалить</strong>, и тест с пулом потоков её проверяет. Разница «оценка/факт» и число отказов по брони — <strong>след</strong>, по которому видно, что потолок работает, а не просто записан.</p>
+<span class="m-anchor" id="s5-1-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Бронь — как запись оборудования на складе: камеру сначала <strong>записывают</strong> на выезд, а потом выдают. Если два оператора одновременно посмотрят на полку «камера есть» и оба поедут — на площадке окажется одна камера на двоих. Журнал выдачи с одним кладовщиком — это и есть замок.</p>
+<span class="m-anchor" id="s5-1-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Сделай двухуровневый бюджет: <code>reserve_both(question_budget, daily_budget, est)</code> выдаёт бронь, только если её дали <strong>оба</strong>; если второй отказал — первая бронь возвращается. Проверь: суточный бюджет 1000, два вопроса со своими бюджетами по 800 и оценкой 600 — второй вопрос должен получить отказ, а его собственный бюджет — остаться нетронутым.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import threading
+
+class SharedBudget:
+    def __init__(self, max_tokens: int):
+        self.max_tokens, self.used, self.reserved = max_tokens, 0, 0
+        self._lock = threading.Lock()
+    def try_reserve(self, est: int) -&gt; bool:
+        with self._lock:
+            if self.used + self.reserved + est &gt; self.max_tokens:
+                return False
+            self.reserved += est
+            return True
+    def release(self, est: int) -&gt; None:
+        with self._lock:
+            self.reserved -= est
+
+def reserve_both(question: SharedBudget, daily: SharedBudget, est: int) -&gt; str | None:
+    if not question.try_reserve(est):
+        return &quot;потолок вопроса&quot;
+    if not daily.try_reserve(est):
+        question.release(est)                    # откат первой брони
+        return &quot;суточный потолок&quot;
+    return None
+
+daily = SharedBudget(1000)
+q1, q2 = SharedBudget(800), SharedBudget(800)
+print(reserve_both(q1, daily, 600), reserve_both(q2, daily, 600))
+print(q2.reserved, daily.reserved)
+# ожидаем: None суточный потолок
+# ожидаем: 0 600</code></pre>
+<p>Порядок важен: сначала маленький (вопрос), потом общий (сутки), и откат при неудаче. Это тот же приём «всё или ничего», что <a class="m-term" href="#s2-8-shag-5-neskolko" data-t="exitstack, suppress, nullcontext"><code>ExitStack</code></a> в 2.8 файла 02 делает для ресурсов.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s5-2"></span>
+<h3 id="ch-05-5-2-подсчёт-токенов-и-стоимости">5.2. Подсчёт токенов и стоимости</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f05-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s5-2-dorabotka-tsena-iz">Доработка: цена из конфига, раздельные тарифы и что делать, если <code>usage</code> не пришёл</a>
+<ul>
+<li><a class="m-xref" href="#s5-2-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-2-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s5-2-novoe-znanie-otsenka">Новое знание: оценка сверху по распределению, а не по среднему, и тариф на закэшированный вход</a>
+<ul>
+<li><a class="m-xref" href="#s5-2-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s5-2-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s5-2-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-2-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>Многие API возвращают в ответе поле <a class="m-term" href="#s5-2-dorabotka-tsena-iz" data-t="usage — расход в ответе"><code>usage</code></a>:</p>
+<pre><code class="lang-python">usage = raw.get(&quot;usage&quot;, {})
+prompt_tokens = usage.get(&quot;prompt_tokens&quot;, 0)
+completion_tokens = usage.get(&quot;completion_tokens&quot;, 0)
+total = prompt_tokens + completion_tokens</code></pre>
+<p>Стоимость можно считать по прайсу модели (хранить в конфиге).<br>Для оценки до вызова можно использовать библиотеку <code>tiktoken</code> (для моделей OpenAI) или грубую оценку «1 токен ≈ 4 символа». (Исправлено 19.10.2026: правило «≈ 4 символа» выведено для английского текста; для русского текста токенов на тот же объём обычно заметно больше, поэтому коэффициент лучше измерить на своих данных — см. доработку ниже.)</p>
+<span class="m-anchor" id="s5-2-dorabotka-tsena-iz"></span>
+<h4 id="ch-05-доработка-цена-из-конфига-раздельные-тарифы-и-что-дела">Доработка: цена из конфига, раздельные тарифы и что делать, если <code>usage</code> не пришёл</h4>
+<p><strong>1. Вход и выход обычно стоят по-разному.</strong> У большинства провайдеров цена токенов запроса (prompt/input) и ответа (completion/output) отличается, и часто ответ дороже. Цены указывают за <strong>миллион</strong> (иногда за тысячу) токенов и регулярно меняют. Поэтому:</p>
+<ul>
+<li>цены <strong>не пишутся в коде</strong>, а лежат в конфиге с датой, когда их сверили с прайсом;</li>
+<li>в конфиге — единица (<code>per_million</code>), чтобы не ошибиться в 1000 раз;</li>
+<li>если модели в конфиге нет — это ошибка, а не «бесплатно».</li>
+</ul>
+<p>Цифры ниже — <strong>условные, для примера</strong>, не цены какой-либо реальной модели. Реальные смотри на странице цен своего провайдера.</p>
+<pre><code class="lang-python">import json
+
+PRICES_JSON = &quot;&quot;&quot;
+{
+  &quot;checked&quot;: &quot;2026-10-12&quot;,
+  &quot;unit&quot;: &quot;usd_per_million_tokens&quot;,
+  &quot;models&quot;: {
+    &quot;model-small&quot;: {&quot;input&quot;: 0.20, &quot;output&quot;: 0.80},
+    &quot;model-large&quot;: {&quot;input&quot;: 3.00, &quot;output&quot;: 12.00}
+  }
+}
+&quot;&quot;&quot;
+PRICES = json.loads(PRICES_JSON)
+
+def cost_micro(model: str, usage: dict | None, prices: dict = PRICES) -&gt; tuple[int, str]:
+    &quot;&quot;&quot;Стоимость в микродолларах и пометка, насколько ей можно верить.&quot;&quot;&quot;
+    try:
+        p = prices[&quot;models&quot;][model]
+    except KeyError:
+        raise ValueError(f&quot;нет цены для модели {model!r} — добавь в конфиг&quot;) from None
+    usage = usage or {}
+    pin, pout = usage.get(&quot;prompt_tokens&quot;), usage.get(&quot;completion_tokens&quot;)
+    if pin is None or pout is None:
+        return 0, &quot;usage нет — стоимость неизвестна&quot;
+    # usd_per_million * tokens / 1e6 * 1e6 микродолларов = usd_per_million * tokens
+    return round(p[&quot;input&quot;] * pin + p[&quot;output&quot;] * pout), &quot;по usage&quot;
+
+raw = {&quot;usage&quot;: {&quot;prompt_tokens&quot;: 1200, &quot;completion_tokens&quot;: 300}}
+c, note = cost_micro(&quot;model-small&quot;, raw.get(&quot;usage&quot;))
+print(c, f&quot;${c / 1e6:.6f}&quot;, note)
+print(cost_micro(&quot;model-large&quot;, raw[&quot;usage&quot;])[0] / cost_micro(&quot;model-small&quot;, raw[&quot;usage&quot;])[0])
+print(cost_micro(&quot;model-small&quot;, None))
+try:
+    cost_micro(&quot;model-new&quot;, raw[&quot;usage&quot;])
+except ValueError as e:
+    print(e)
+# ожидаем: 480 $0.000480 по usage
+# ожидаем: 15.0
+# ожидаем: (0, &#x27;usage нет — стоимость неизвестна&#x27;)</code></pre>
+<p>Обрати внимание на строку с <code>15.0</code>: при условных ценах выше «большая» модель на том же вопросе дороже в 15 раз. Соотношение у реальных моделей своё, но порядок различий между «маленькими» и «большими» бывает именно таким — поэтому выбор модели для шага сильнее влияет на счёт, чем любая оптимизация промпта.</p>
+<p><strong>2. <code>usage</code> может не прийти.</strong> При обрыве соединения, при потоковой передаче ответа (у некоторых API <code>usage</code> в потоке надо запрашивать отдельно) или у другого провайдера с иными именами полей. Нельзя молча записать 0 — это занизит расходы. Варианты: записать «стоимость неизвестна» и считать по <strong>оценке</strong> сверху (её можно взять из <code>Budget.check</code>), и отметить это в следе.</p>
+<p><strong>3. Оценка до вызова.</strong> Грубое правило «1 токен ≈ 4 символа» выведено в основном для английского текста. Для русского текста токенов на тот же объём символов обычно <strong>больше</strong> (насколько — зависит от токенизатора модели), так что правило занижает оценку. Надёжный путь — посчитать на своих данных: отправь несколько типичных промптов, возьми <code>usage.prompt_tokens</code> из ответа и подели на длину текста. Получишь свой коэффициент «символов на токен» для своего языка и своей модели.</p>
+<pre><code class="lang-python">def calibrate(samples: list[tuple[str, int]]) -&gt; float:
+    &quot;&quot;&quot;samples: (текст промпта, prompt_tokens из usage). Возвращает символов на токен.&quot;&quot;&quot;
+    chars = sum(len(t) for t, _ in samples)
+    toks = sum(n for _, n in samples)
+    return chars / toks
+
+def estimate_tokens(text: str, chars_per_token: float, safety: float = 1.2) -&gt; int:
+    return int(len(text) / chars_per_token * safety) + 1     # с запасом сверху
+
+# числа токенов ниже — выдуманные, для демонстрации механики
+cpt = calibrate([(&quot;а&quot; * 1000, 400), (&quot;б&quot; * 2000, 760)])
+print(round(cpt, 2), estimate_tokens(&quot;в&quot; * 500, cpt))
+# ожидаем: 2.59 233</code></pre>
+<span class="m-anchor" id="s5-2-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Аренда оборудования: камера и свет посчитаны по разным ставкам, а ставки меняются каждый сезон. Прайс держат в отдельной таблице с датой, а не по памяти — и если позиции нет в прайсе, её не записывают «за ноль», а уточняют.</p>
+<span class="m-anchor" id="s5-2-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Напиши <code>run_cost_report(calls)</code>, которая по списку вызовов (модель + usage) возвращает общую стоимость в долларах и число вызовов с неизвестной стоимостью.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">PRICES = {&quot;models&quot;: {&quot;model-small&quot;: {&quot;input&quot;: 0.20, &quot;output&quot;: 0.80}}}   # условные цены
+
+def run_cost_report(calls: list[dict]) -&gt; tuple[float, int]:
+    total, unknown = 0, 0
+    for c in calls:
+        p = PRICES[&quot;models&quot;][c[&quot;model&quot;]]
+        u = c.get(&quot;usage&quot;)
+        if not u:
+            unknown += 1
+            continue
+        total += p[&quot;input&quot;] * u[&quot;prompt_tokens&quot;] + p[&quot;output&quot;] * u[&quot;completion_tokens&quot;]
+    return round(total) / 1e6, unknown
+
+calls = [{&quot;model&quot;: &quot;model-small&quot;, &quot;usage&quot;: {&quot;prompt_tokens&quot;: 1000, &quot;completion_tokens&quot;: 250}},
+         {&quot;model&quot;: &quot;model-small&quot;, &quot;usage&quot;: None},
+         {&quot;model&quot;: &quot;model-small&quot;, &quot;usage&quot;: {&quot;prompt_tokens&quot;: 500, &quot;completion_tokens&quot;: 100}}]
+print(run_cost_report(calls))
+# ожидаем: (0.00058, 1)</code></pre>
+<p>Отчёт «$0.00058, но 1 вызов без данных» честнее, чем «$0.00058»: он говорит, что реальная сумма больше.</p>
+</details>
+<span class="m-anchor" id="s5-2-novoe-znanie-otsenka"></span>
+<h4 id="ch-05-новое-знание-оценка-сверху-по-распределению-а-не-по-ср">Новое знание: оценка сверху по распределению, а не по среднему, и тариф на закэшированный вход</h4>
+<p>Доработка выше считает коэффициент «символов на токен» <strong>средним</strong> по выборке. Для бюджета среднее — опасная оценка: потолок проверяется на <strong>каждом</strong> вызове, и в половине случаев факт окажется больше среднего. Оценка сверху должна быть оценкой <strong>по хвосту</strong>: «в 95 % случаев токенов не больше вот столько». В стандартной библиотеке для этого есть <code>statistics.quantiles</code>.</p>
+<p>Та же логика — для длины <strong>ответа</strong>. <code>max_tokens</code> ответа часто ставят «с потолка». Если взять из журнала распределение <code>completion_tokens</code> (5.2 выше, <a class="m-term" href="#s5-2-dorabotka-tsena-iz" data-t="usage — расход в ответе"><code>usage</code></a>), можно поставить лимит чуть выше 95-го процентиля: ответы почти никогда не обрежутся, а оценка для <code>Budget.check</code> станет честной и не завышенной в разы.</p>
+<pre><code class="lang-python">import statistics
+
+# из журнала: (символов в промпте, prompt_tokens, completion_tokens) — числа условные
+calls = [(1200, 470, 120), (900, 330, 95), (2500, 1010, 180), (1100, 420, 140), (1800, 760, 210),
+         (950, 340, 60), (3000, 1300, 230), (1300, 520, 150), (1000, 400, 110), (2100, 880, 400)]
+
+tokens_per_char = [t / c for c, t, _ in calls]
+mean = statistics.fmean(tokens_per_char)
+p95 = statistics.quantiles(tokens_per_char, n=20, method=&quot;inclusive&quot;)[-1]   # 19 точек, последняя — 95-й процентиль
+out = [o for *_, o in calls]
+out_p90 = statistics.quantiles(out, n=10, method=&quot;inclusive&quot;)[-1]
+
+def estimate(chars: int, k: float) -&gt; int:
+    return int(chars * k) + 1
+
+misses_mean = sum(estimate(c, mean) &lt; t for c, t, _ in calls)
+misses_p95 = sum(estimate(c, p95) &lt; t for c, t, _ in calls)
+print(f&quot;токенов на символ: среднее {mean:.3f}, 95-й процентиль {p95:.3f}&quot;)
+print(f&quot;оценка ниже факта: по среднему {misses_mean} из 10, по p95 {misses_p95} из 10&quot;)
+print(f&quot;ответ: медиана {statistics.median(out)}, p90 {out_p90:.0f}, максимум {max(out)}&quot;)
+# ожидаем: токенов на символ: среднее 0.398, 95-й процентиль 0.428
+# ожидаем: оценка ниже факта: по среднему 6 из 10, по p95 1 из 10
+# ожидаем: ответ: медиана 145.0, p90 247, максимум 400</code></pre>
+<p>Оценка по среднему ошиблась вниз в шести вызовах из десяти — примерно то, что и обещает среднее. Оценка по 95-му процентилю ошиблась в одном: на десяти точках процентиль интерполируется между двумя верхними значениями, и самый «плотный» вызов оказывается чуть выше него. Это нормально — 95-й процентиль по определению оставляет хвост, и для хвоста есть проверка «перерасход оценки» из 5.1. По ответам видно ещё одно: один ответ в 400 токенов при медиане 145 — выброс. Лимит ответа по максимуму раздул бы оценку каждого вызова почти втрое; лимит около p90 с небольшим запасом — разумный компромисс, а сам выброс стоит открыть в журнале: возможно, это тот самый вопрос, на котором модель «растекается».</p>
+<p><strong>Мелочи <code>statistics.quantiles</code>.</strong> Функция возвращает <code>n - 1</code> точек разбиения; <code>n=20</code> даёт 5 %, 10 %, …, 95 %. Параметр <code>method=&quot;inclusive&quot;</code> считает процентили внутри диапазона данных (по умолчанию <code>&quot;exclusive&quot;</code>, и на маленькой выборке он может выйти <strong>за</strong> максимум). На выборке меньше 20–30 вызовов процентиль — грубая прикидка: собирай журнал и пересчитывай.</p>
+<p><strong>Закэшированный вход — отдельная строка в тарифе.</strong> Многие провайдеры умеют повторно использовать одинаковое <strong>начало</strong> промпта (длинную системную инструкцию, тот же набор документов) и берут за такие входные токены меньше. Как это называется, включается ли само, какой минимальный размер префикса и какая скидка — у каждого провайдера своё; в ответах OpenAI-совместимых API число таких токенов обычно приходит внутри <code>usage</code> (например, в <code>prompt_tokens_details.cached_tokens</code>), но имя поля и сама возможность — <strong>проверяй в документации своего провайдера</strong>. Для расчёта это значит: в конфиге цен нужна третья ставка, а формула — три слагаемых. Цифры ниже — <strong>условные</strong>.</p>
+<pre><code class="lang-python">PRICES = {&quot;model-small&quot;: {&quot;input&quot;: 0.20, &quot;cached_input&quot;: 0.05, &quot;output&quot;: 0.80}}   # $ за 1M, условные
+
+def cost_micro(model: str, usage: dict) -&gt; int:
+    p = PRICES[model]
+    cached = (usage.get(&quot;prompt_tokens_details&quot;) or {}).get(&quot;cached_tokens&quot;, 0)
+    fresh = usage[&quot;prompt_tokens&quot;] - cached
+    return round(p[&quot;input&quot;] * fresh + p.get(&quot;cached_input&quot;, p[&quot;input&quot;]) * cached + p[&quot;output&quot;] * usage[&quot;completion_tokens&quot;])
+
+first = {&quot;prompt_tokens&quot;: 3000, &quot;completion_tokens&quot;: 150}
+again = {&quot;prompt_tokens&quot;: 3000, &quot;completion_tokens&quot;: 150, &quot;prompt_tokens_details&quot;: {&quot;cached_tokens&quot;: 2560}}
+print(cost_micro(&quot;model-small&quot;, first), cost_micro(&quot;model-small&quot;, again))
+# ожидаем: 720 336</code></pre>
+<p>Отсюда практический приём, который не зависит от провайдера: <strong>постоянная часть промпта — в начале, переменная — в конце.</strong> Системная инструкция и правила отказа идут первыми, вопрос пользователя — последним. Тогда начало одинаково у всех вызовов, и скидка (если провайдер её даёт) срабатывает; если не даёт — порядок ничего не портит. Если же вставлять дату или номер прогона в первую строку промпта, начало каждый раз разное, и скидки не будет.</p>
+<span class="m-anchor" id="s5-2-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Оценка по среднему в <code>Budget.check</code> — потолок систематически пробивается в половине вызовов.</li>
+<li>Лимит ответа по максимуму из журнала — один выброс делает каждую оценку дорогой и заставляет отказывать там, где денег хватало.</li>
+<li>Считать закэшированные токены по полной ставке (переоценка — терпимо) или вовсе не считать (недооценка — плохо): это всё ещё входные токены.</li>
+<li>Переменная строка (время, <code>run_id</code>) в самом начале промпта.</li>
+</ol>
+<span class="m-anchor" id="s5-2-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Процентиль — честный <strong>потолок</strong>: он говорит не «обычно хватит», а «хватит в 95 % случаев, а остальное поймает проверка перерасхода». Пересчёт по журналу — <strong>улучшение по дыре</strong>: оценка меняется, когда след показывает, что она врёт.</p>
+<span class="m-anchor" id="s5-2-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Кабель на выезд берут не по средней длине прошлых площадок, а с запасом на «длинные» — по самым дальним, кроме совсем исключительных. А на исключительный случай есть отдельная катушка (проверка перерасхода), а не тройной запас кабеля на каждом выезде.</p>
+<span class="m-anchor" id="s5-2-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Напиши <code>suggest_limits(calls, q=0.95, margin=1.1)</code>, которая по журналу вызовов возвращает словарь <code>{&quot;tokens_per_char&quot;: ..., &quot;max_answer&quot;: ...}</code>: коэффициент — <code>q</code>-процентиль токенов на символ, лимит ответа — <code>q</code>-процентиль <code>completion_tokens</code>, умноженный на <code>margin</code> и округлённый вверх до десятков. Проверь на <code>calls</code> из примера.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import math
+import statistics
+
+calls = [(1200, 470, 120), (900, 330, 95), (2500, 1010, 180), (1100, 420, 140), (1800, 760, 210),
+         (950, 340, 60), (3000, 1300, 230), (1300, 520, 150), (1000, 400, 110), (2100, 880, 400)]
+
+def pct(values: list[float], q: float) -&gt; float:
+    cuts = statistics.quantiles(values, n=100, method=&quot;inclusive&quot;)
+    return cuts[round(q * 100) - 1]
+
+def suggest_limits(calls, q: float = 0.95, margin: float = 1.1) -&gt; dict:
+    k = pct([t / c for c, t, _ in calls], q)
+    ans = pct([o for *_, o in calls], q) * margin
+    return {&quot;tokens_per_char&quot;: round(k, 3), &quot;max_answer&quot;: math.ceil(ans / 10) * 10}
+
+print(suggest_limits(calls))
+print(suggest_limits(calls, q=0.8))
+# ожидаем: {&#x27;tokens_per_char&#x27;: 0.428, &#x27;max_answer&#x27;: 360}
+# ожидаем: {&#x27;tokens_per_char&#x27;: 0.42, &#x27;max_answer&#x27;: 240}</code></pre>
+<p>На 95-м процентиле выброс в 400 токенов ещё заметно тянет лимит вверх; на 80-м — нет. Какой процентиль брать — решение о том, сколько обрезанных ответов ты готов терпеть; его записывают в README рядом с ценами.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s5-3"></span>
+<h3 id="ch-05-5-3-кэш-повторного-вопроса">5.3. Кэш повторного вопроса</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f05-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s5-3-dorabotka-chto-vhodit">Доработка: что входит в ключ кэша, когда кэш врёт и что в него не класть</a>
+<ul>
+<li><a class="m-xref" href="#s5-3-oshibka-1-klyuch">Ошибка 1. Ключ — только вопрос</a></li>
+<li><a class="m-xref" href="#s5-3-oshibka-2-keshirovat">Ошибка 2. Кэшировать ошибки</a></li>
+<li><a class="m-xref" href="#s5-3-oshibka-3-kesh">Ошибка 3. Кэш без срока</a></li>
+<li><a class="m-xref" href="#s5-3-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#s5-3-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s5-3-novoe-znanie-kesh">Новое знание: кэш с границей по размеру и защита от «толпы» на один и тот же промах</a>
+<ul>
+<li><a class="m-xref" href="#s5-3-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s5-3-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s5-3-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-3-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>Если тот же вопрос уже задавали и ответ был «не знаю» или уверенный — не звать модель снова.</p>
+<pre><code class="lang-python">import hashlib
+import json
+from pathlib import Path
+
+CACHE_FILE = Path(&quot;cache.json&quot;)
+
+def load_cache() -&gt; dict:
+    if CACHE_FILE.exists():
+        return json.loads(CACHE_FILE.read_text(encoding=&quot;utf-8&quot;))
+    return {}
+
+def save_cache(cache: dict):
+    CACHE_FILE.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding=&quot;utf-8&quot;)
+
+def cache_key(query: str) -&gt; str:
+    return hashlib.md5(query.strip().lower().encode()).hexdigest()
+
+# использование
+cache = load_cache()
+key = cache_key(query)
+if key in cache:
+    log.info(&quot;Ответ из кэша&quot;)
+    return cache[key]
+
+# ... обычная работа ...
+cache[key] = answer
+save_cache(cache)</code></pre>
+<span class="m-anchor" id="s5-3-dorabotka-chto-vhodit"></span>
+<h4 id="ch-05-доработка-что-входит-в-ключ-кэша-когда-кэш-врёт-и-что-">Доработка: что входит в ключ кэша, когда кэш врёт и что в него не класть</h4>
+<p>Кэш выше сохраняет ответ по ключу «вопрос в нижнем регистре». Это экономит деньги, но создаёт новый способ соврать: <strong>ответить старым ответом на новую ситуацию</strong>.</p>
+<span class="m-anchor" id="s5-3-oshibka-1-klyuch"></span>
+<p><strong>Ошибка 1. Ключ — только вопрос.</strong> Ответ зависит не только от вопроса, но и от:</p>
+<ul>
+<li><strong>корпуса документов</strong> — добавил новый файл, а кэш продолжает отвечать «не знаю», сохранённое вчера;</li>
+<li><strong>модели</strong> — сменил модель на другую, а ответы остались от старой;</li>
+<li><strong>версии промпта</strong> — исправил системную фразу (файл 03, 3.2), а в кэше ответы по старой.</li>
+</ul>
+<p>Всё, от чего зависит ответ, должно входить в ключ.</p>
+<span class="m-anchor" id="s5-3-oshibka-2-keshirovat"></span>
+<p><strong>Ошибка 2. Кэшировать ошибки.</strong> Таймаут или «отказ: модель недоступна» нельзя класть в кэш — иначе временный сбой станет постоянным ответом. Кэшируем только <strong>настоящие исходы</strong>: ответ с источником или честное «не знаю» по найденному (не найденному) материалу.</p>
+<span class="m-anchor" id="s5-3-oshibka-3-kesh"></span>
+<p><strong>Ошибка 3. Кэш без срока.</strong> Даже с версией корпуса полезен срок жизни записи (TTL), особенно для «не знаю».</p>
+<pre><code class="lang-python">import hashlib
+import json
+import time
+
+def corpus_version(docs: dict[str, str]) -&gt; str:
+    &quot;&quot;&quot;Отпечаток базы: меняется, если изменился любой файл или их набор.&quot;&quot;&quot;
+    h = hashlib.sha256()
+    for name in sorted(docs):
+        h.update(name.encode()); h.update(b&quot;\0&quot;); h.update(docs[name].encode()); h.update(b&quot;\0&quot;)
+    return h.hexdigest()[:12]
+
+def cache_key(query: str, model: str, prompt_version: str, corpus: str) -&gt; str:
+    norm = &quot; &quot;.join(query.lower().split())                 # регистр и лишние пробелы не важны
+    payload = json.dumps([norm, model, prompt_version, corpus], ensure_ascii=False)
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+CACHEABLE = {&quot;answered&quot;, &quot;not_found&quot;}
+
+class Cache:
+    def __init__(self, ttl_s: float = 7 * 24 * 3600, clock=time.time):
+        self.data: dict[str, dict] = {}
+        self.ttl_s, self.clock = ttl_s, clock
+
+    def get(self, key: str) -&gt; dict | None:
+        item = self.data.get(key)
+        if item is None:
+            return None
+        if self.clock() - item[&quot;at&quot;] &gt; self.ttl_s:
+            del self.data[key]                              # протухло
+            return None
+        return item[&quot;result&quot;]
+
+    def put(self, key: str, result: dict) -&gt; bool:
+        if result.get(&quot;reason&quot;) not in CACHEABLE:
+            return False                                    # ошибки не кэшируем
+        self.data[key] = {&quot;at&quot;: self.clock(), &quot;result&quot;: result}
+        return True
+
+now = [1000.0]
+cache = Cache(ttl_s=60, clock=lambda: now[0])
+docs = {&quot;re_kamera.md&quot;: &quot;Аккумулятор держит 90 минут.&quot;}
+
+k1 = cache_key(&quot;Гарантия?&quot;, &quot;model-small&quot;, &quot;p1&quot;, corpus_version(docs))
+print(cache.put(k1, {&quot;answer&quot;: &quot;не знаю&quot;, &quot;reason&quot;: &quot;not_found&quot;}))
+print(cache.put(k1, {&quot;answer&quot;: &quot;отказ&quot;, &quot;reason&quot;: &quot;timeout&quot;}))          # не положится
+print(cache.get(cache_key(&quot;  гарантия?  &quot;, &quot;model-small&quot;, &quot;p1&quot;, corpus_version(docs))))
+
+docs[&quot;garantiya.md&quot;] = &quot;Гарантия 2 года.&quot;                                # база изменилась
+k2 = cache_key(&quot;Гарантия?&quot;, &quot;model-small&quot;, &quot;p1&quot;, corpus_version(docs))
+print(cache.get(k2))                                                     # старое «не знаю» не всплывёт
+now[0] += 61
+print(cache.get(k1))                                                     # срок истёк
+# ожидаем: True
+# ожидаем: False
+# ожидаем: {&#x27;answer&#x27;: &#x27;не знаю&#x27;, &#x27;reason&#x27;: &#x27;not_found&#x27;}</code></pre>
+<p>Пояснения:</p>
+<ul>
+<li><strong><code>md5</code> против <code>sha256</code>.</strong> Для ключа кэша <code>md5</code> из раздела выше работает (это не защита паролей), но <code>sha256</code> не медленнее заметно и не вызывает вопросов у проверяющих инструментов безопасности. Главное — не функция хэша, а <strong>что</strong> в него входит.</li>
+<li><strong>Нормализация <code>&quot; &quot;.join(query.lower().split())</code></strong> убирает лишние пробелы. Не увлекайся: если нормализовать слишком сильно (выкинуть все знаки, слова «не»…), разные вопросы получат один ключ. «Можно ли снимать в дождь» и «нельзя ли снимать в дождь» — не один вопрос.</li>
+<li><strong>Сохранение на диск</strong> — по приёму «временный файл → замена» из доработки 1.6 (файл 01), иначе обрыв посреди <code>write_text</code> оставит битый <code>cache.json</code>, и <code>load_cache</code> упадёт на <code>json.loads</code> при следующем запуске.</li>
+<li><strong>В след пишем «из кэша»</strong> и возраст записи — иначе при проверке не понять, почему модель «не вызывалась».</li>
+</ul>
+<span class="m-anchor" id="s5-3-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Кэш — это готовые подсъёмки из архива. Ими можно закрыть сцену, если с тех пор ничего не изменилось. Но если на площадке поменяли декорации (корпус) или камеру (модель), старые кадры встанут в монтаж с видимым швом.</p>
+<span class="m-anchor" id="s5-3-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в <code>Cache</code> счётчики <code>hits</code> и <code>misses</code> и метод <code>hit_rate()</code>. Почему низкий процент попаданий — не всегда плохо, а очень высокий — повод проверить ключ?</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">class CountingCache:
+    def __init__(self):
+        self.data, self.hits, self.misses = {}, 0, 0
+
+    def get(self, key):
+        if key in self.data:
+            self.hits += 1
+            return self.data[key]
+        self.misses += 1
+        return None
+
+    def hit_rate(self) -&gt; float:
+        total = self.hits + self.misses
+        return self.hits / total if total else 0.0
+
+c = CountingCache()
+c.data[&quot;k&quot;] = &quot;ответ&quot;
+for k in [&quot;k&quot;, &quot;x&quot;, &quot;k&quot;, &quot;y&quot;]:
+    c.get(k)
+print(c.hit_rate())
+# ожидаем: 0.5</code></pre>
+<p>Низкий процент попаданий нормален, если вопросы действительно разные — кэш просто не помогает, но и не вредит. Подозрительно высокий (например, 95% при живых пользователях) часто значит, что ключ слишком грубый и разные вопросы склеиваются в один — тогда пользователи получают чужие ответы.</p>
+</details>
+<span class="m-anchor" id="s5-3-novoe-znanie-kesh"></span>
+<h4 id="ch-05-новое-знание-кэш-с-границей-по-размеру-и-защита-от-тол">Новое знание: кэш с границей по размеру и защита от «толпы» на один и тот же промах</h4>
+<p>У кэша из доработки выше есть срок жизни, но нет <strong>размера</strong>: словарь <code>data</code> растёт, пока не кончится память процесса. И есть вторая дыра, которая видна только в сервисе (5.6): когда популярный вопрос впервые приходит от десяти пользователей одновременно, все десять получают промах (<code>miss</code>), и все десять зовут модель за одним и тем же ответом. Это называют «толпой на промах» (по-английски cache stampede или thundering herd).</p>
+<p><strong>Граница по размеру — LRU.</strong> Самая распространённая политика: когда места нет, выбросить запись, которую <strong>дольше всех не использовали</strong> (least recently used). В стандартной библиотеке её удобно строить на <code>collections.OrderedDict</code>: <code>move_to_end(key)</code> при каждом обращении и <a class="m-term" href="#s1-4-glubzhe-pravka-pri-obhode-4" data-t="dict.popitem — снять последнюю пару"><code>popitem(last=False)</code></a> для самой старой. (Для <strong>функций</strong> есть готовый <a class="m-term" href="#s1-3-novoe-znanie-functools" data-t="functools.lru_cache"><code>functools.lru_cache</code></a> — он разобран в «Новом знании» 1.3 файла 01; но у него нет срока жизни и правила «ошибки не кэшируем», поэтому для ответов контура нужен свой класс.)</p>
+<p><strong>Защита от толпы — «один летит, остальные ждут».</strong> На каждый ключ заводится замок: первый, кто промахнулся, берёт замок и зовёт модель; остальные ждут на том же замке и после него <strong>снова смотрят в кэш</strong> — ответ уже там. Приём называют single-flight.</p>
+<pre><code class="lang-python">import threading
+import time
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+
+class LRUCache:
+    def __init__(self, max_items: int):
+        self.max_items = max_items
+        self.data: OrderedDict[str, dict] = OrderedDict()
+        self.evicted = 0
+        self._lock = threading.Lock()                  # защищает сам словарь
+        self._key_locks: dict[str, threading.Lock] = {}
+
+    def get(self, key: str) -&gt; dict | None:
+        with self._lock:
+            if key not in self.data:
+                return None
+            self.data.move_to_end(key)                 # свежее использование — в конец
+            return self.data[key]
+
+    def put(self, key: str, value: dict) -&gt; None:
+        with self._lock:
+            self.data[key] = value
+            self.data.move_to_end(key)
+            while len(self.data) &gt; self.max_items:
+                self.data.popitem(last=False)          # самая давно не использованная
+                self.evicted += 1
+
+    def get_or_compute(self, key: str, compute) -&gt; tuple[dict, str]:
+        if (hit := self.get(key)) is not None:
+            return hit, &quot;hit&quot;
+        with self._lock:
+            key_lock = self._key_locks.setdefault(key, threading.Lock())
+        with key_lock:                                 # летит только один
+            if (hit := self.get(key)) is not None:
+                return hit, &quot;hit после ожидания&quot;
+            value = compute()
+            self.put(key, value)
+            return value, &quot;miss&quot;
+
+c = LRUCache(max_items=2)
+c.put(&quot;a&quot;, {&quot;answer&quot;: 1}); c.put(&quot;b&quot;, {&quot;answer&quot;: 2})
+c.get(&quot;a&quot;)                                             # «a» стал свежим
+c.put(&quot;c&quot;, {&quot;answer&quot;: 3})                              # выбросится «b», а не «a»
+print(list(c.data), c.evicted)
+
+model_calls = []
+def slow_model() -&gt; dict:
+    model_calls.append(1)
+    time.sleep(0.1)
+    return {&quot;answer&quot;: &quot;90 минут&quot;, &quot;reason&quot;: &quot;answered&quot;}
+
+cache = LRUCache(max_items=100)
+with ThreadPoolExecutor(max_workers=10) as pool:
+    outcomes = list(pool.map(lambda _: cache.get_or_compute(&quot;аккумулятор&quot;, slow_model)[1], range(10)))
+print(len(model_calls), sorted(set(outcomes)))
+# ожидаем: [&#x27;a&#x27;, &#x27;c&#x27;] 1
+# ожидаем: 1 [&#x27;hit после ожидания&#x27;, &#x27;miss&#x27;]</code></pre>
+<p>Десять одновременных запросов — один вызов модели. Без <code>key_lock</code> их было бы десять (проверь: замени <code>with key_lock:</code> на <code>if True:</code>).</p>
+<p><strong>Разбор механики.</strong></p>
+<ul>
+<li><strong>Два уровня замков.</strong> Общий <code>_lock</code> держится микросекунды и защищает словарь. Замок ключа держится всё время вызова модели, но блокирует только тех, кто ждёт <strong>тот же</strong> ключ: другие вопросы идут параллельно.</li>
+<li><strong>Повторная проверка после ожидания</strong> (<code>hit после ожидания</code>) — суть приёма. Без неё ждущие просто дождались бы очереди и позвали модель по одному.</li>
+<li><strong>Если <code>compute</code> упал</strong>, замок ключа отпускается (<code>with</code>), ничего не кладётся, и следующий ждущий попробует сам — ошибки не кэшируются, как и требует доработка выше. Но это значит, что при лежащей модели толпа превращается в очередь из таймаутов: здесь и нужен предохранитель (5.4).</li>
+<li><strong>Словарь <code>_key_locks</code> растёт</strong> вместе с числом разных ключей. Для учебного контура это терпимо; в сервисе замки удаляют после вычисления или ограничивают так же, как сам кэш.</li>
+</ul>
+<p><strong>Что выбирать: размер, срок или оба.</strong> Срок жизни отвечает на вопрос «когда ответ устаревает», размер — «сколько памяти не жалко». Это разные потолки, и в сервисе нужны оба. Размер подбирают по журналу: сколько <strong>разных</strong> ключей приходит за срок жизни записи и какой процент попаданий (упражнение в доработке выше) получается при данном размере.</p>
+<span class="m-anchor" id="s5-3-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li><code>dict</code> без границы как кэш в долгоживущем процессе — утечка памяти, которая проявляется через неделю работы.</li>
+<li>Один общий замок на <strong>весь</strong> вызов модели — толпы нет, но и параллельности нет: все вопросы идут по одному.</li>
+<li>Политика «выбросить самую старую по времени записи» вместо «самую давно <strong>использованную»</strong> — популярный ответ вылетает из кэша только потому, что его положили давно.</li>
+</ol>
+<span class="m-anchor" id="s5-3-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Размер кэша — ещё один <strong>потолок</strong>, на этот раз на память. Single-flight — <strong>контракт</strong>: «на один ключ — не больше одного вызова модели одновременно», и тест с пулом потоков его проверяет. Счётчики <code>evicted</code> и «hit после ожидания» — <strong>след</strong>: по ним видно, хватает ли размера и бывает ли толпа.</p>
+<span class="m-anchor" id="s5-3-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> LRU — полка с ограниченным местом у монтажного стола: туда ставят диски, с которыми работали недавно, а давно не нужные уносят в архив. Single-flight — когда десять человек просят из архива одну и ту же запись: за ней идёт один, остальные ждут у стола, а не бегут в архив вдесятером.</p>
+<span class="m-anchor" id="s5-3-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в <code>LRUCache</code> срок жизни: <code>put</code> запоминает время (<code>clock()</code>), <code>get</code> выбрасывает протухшую запись и считает её промахом. Часы передаются в конструктор, как в доработке выше. Проверь: запись живёт 60 секунд, на 61-й <code>get</code> возвращает <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a>, а <code>len(data)</code> уменьшается.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from collections import OrderedDict
+
+class TTLLRUCache:
+    def __init__(self, max_items: int, ttl_s: float, clock):
+        self.max_items, self.ttl_s, self.clock = max_items, ttl_s, clock
+        self.data: OrderedDict[str, tuple[float, dict]] = OrderedDict()
+
+    def get(self, key: str) -&gt; dict | None:
+        item = self.data.get(key)
+        if item is None:
+            return None
+        at, value = item
+        if self.clock() - at &gt; self.ttl_s:
+            del self.data[key]
+            return None
+        self.data.move_to_end(key)
+        return value
+
+    def put(self, key: str, value: dict) -&gt; None:
+        self.data[key] = (self.clock(), value)
+        self.data.move_to_end(key)
+        while len(self.data) &gt; self.max_items:
+            self.data.popitem(last=False)
+
+now = [0.0]
+c = TTLLRUCache(max_items=10, ttl_s=60, clock=lambda: now[0])
+c.put(&quot;k&quot;, {&quot;answer&quot;: &quot;90 минут&quot;})
+now[0] = 60; print(c.get(&quot;k&quot;))
+now[0] = 61; print(c.get(&quot;k&quot;), len(c.data))
+# ожидаем: {&#x27;answer&#x27;: &#x27;90 минут&#x27;}
+# ожидаем: None 0</code></pre>
+<p>Обрати внимание, что <code>get</code> не продлевает срок жизни — продлевает только «свежесть» для LRU. Если продлевать срок при каждом чтении, популярный ответ не устареет никогда, даже когда изменились документы (поэтому версия корпуса в ключе из доработки выше всё равно нужна).</p>
+</details>
+<hr>
+<span class="m-anchor" id="s5-4"></span>
+<h3 id="ch-05-5-4-circuit-breaker-предохранитель">5.4. Circuit breaker (предохранитель)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f05-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s5-4-dorabotka-predohranitel">Доработка: предохранитель, который умеет включаться обратно</a>
+<ul>
+<li><a class="m-xref" href="#s5-4-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-4-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s5-4-novoe-znanie-predohranitel">Новое знание: предохранитель по доле сбоев в окне и отдельный предохранитель на каждого провайдера</a>
+<ul>
+<li><a class="m-xref" href="#s5-4-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s5-4-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s5-4-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-4-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>Если внешний сервис падает подряд N раз — останавливаемся, а не долбим его дальше.</p>
+<pre><code class="lang-python"># Исправлено 12.10.2026: раньше открытый предохранитель не закрывался никогда
+# (allow() == False -&gt; вызовов нет -&gt; record_success() не наступит). Теперь после
+# паузы cooldown_s пропускается пробный вызов: успех сбрасывает счётчик и закрывает.
+import time
+
+class CircuitBreaker:
+    def __init__(self, max_failures: int = 3, cooldown_s: float = 30.0):
+        self.max_failures = max_failures
+        self.cooldown_s = cooldown_s
+        self.failures = 0
+        self.open = False
+        self.opened_at = 0.0
+    
+    def record_success(self):
+        self.failures = 0
+        self.open = False
+    
+    def record_failure(self):
+        self.failures += 1
+        if self.failures &gt;= self.max_failures:
+            self.open = True
+            self.opened_at = time.monotonic()   # неудачный пробный вызов снова начинает паузу
+            log.error(&quot;Circuit breaker открыт&quot;)
+    
+    def allow(self) -&gt; bool:
+        if not self.open:
+            return True
+        return time.monotonic() - self.opened_at &gt;= self.cooldown_s   # пробный вызов после паузы</code></pre>
+<span class="m-anchor" id="s5-4-dorabotka-predohranitel"></span>
+<h4 id="ch-05-доработка-предохранитель-который-умеет-включаться-обра">Доработка: предохранитель, который умеет включаться обратно</h4>
+<p>В исходной версии <code>CircuitBreaker</code> выше была скрытая ловушка: после открытия он <strong>никогда не закрывался сам</strong>. <code>allow()</code> возвращал <code>False</code>, вызовов больше не было, значит, не наступал и <code>record_success()</code> — единственный способ сбросить <code>open</code>. Сервис провайдера давно ожил, а контур до перезапуска отвечал «модель недоступна». Теперь это исправлено минимальной правкой (пауза <code>cooldown_s</code> и пробный вызов после неё). Ниже — полная схема с тремя явными состояниями и журналом переключений: она нагляднее и пропускает после паузы ровно один пробный вызов.</p>
+<p>Классическая схема предохранителя — три состояния:</p>
+<ul>
+<li><strong>closed</strong> (замкнут) — вызовы идут, неудачи считаются;</li>
+<li><strong>open</strong> (разомкнут) — вызовы не идут, ждём <code>cooldown</code> секунд;</li>
+<li><strong>half-open</strong> (пробный) — после паузы пропускаем <strong>один</strong> пробный вызов: успех → closed, неудача → снова open на следующую паузу.</li>
+</ul>
+<pre><code class="lang-python">import time
+
+class CircuitBreaker:
+    def __init__(self, max_failures: int = 3, cooldown_s: float = 30.0, clock=time.monotonic):
+        self.max_failures, self.cooldown_s, self.clock = max_failures, cooldown_s, clock
+        self.failures = 0
+        self.state = &quot;closed&quot;
+        self.opened_at = 0.0
+        self.events: list[str] = []          # след переключений
+
+    def allow(self) -&gt; bool:
+        if self.state == &quot;open&quot; and self.clock() - self.opened_at &gt;= self.cooldown_s:
+            self._set(&quot;half-open&quot;)
+        if self.state == &quot;half-open&quot;:
+            return True                      # пробный вызов
+        return self.state == &quot;closed&quot;
+
+    def record_success(self) -&gt; None:
+        self.failures = 0
+        if self.state != &quot;closed&quot;:
+            self._set(&quot;closed&quot;)
+
+    def record_failure(self) -&gt; None:
+        self.failures += 1
+        if self.state == &quot;half-open&quot; or self.failures &gt;= self.max_failures:
+            self.opened_at = self.clock()
+            self._set(&quot;open&quot;)
+
+    def _set(self, new: str) -&gt; None:
+        self.events.append(f&quot;{self.state} -&gt; {new}&quot;)
+        self.state = new
+
+now = [0.0]
+br = CircuitBreaker(max_failures=2, cooldown_s=30, clock=lambda: now[0])
+service_ok = False
+
+def call() -&gt; str:
+    if not br.allow():
+        return &quot;пропуск: предохранитель открыт&quot;
+    if service_ok:
+        br.record_success(); return &quot;ok&quot;
+    br.record_failure(); return &quot;сбой&quot;
+
+print([call() for _ in range(3)])        # 2 сбоя -&gt; открыт, третий даже не звонит
+now[0] = 31; print(call())               # пробный вызов — снова сбой -&gt; open
+now[0] = 62; service_ok = True
+print(call(), br.state)                  # пробный успешен -&gt; closed
+print(br.events)
+# ожидаем: [&#x27;сбой&#x27;, &#x27;сбой&#x27;, &#x27;пропуск: предохранитель открыт&#x27;]
+# ожидаем: ok closed
+# ожидаем: [&#x27;closed -&gt; open&#x27;, &#x27;open -&gt; half-open&#x27;, &#x27;half-open -&gt; open&#x27;, &#x27;open -&gt; half-open&#x27;, &#x27;half-open -&gt; closed&#x27;]</code></pre>
+<p><strong>Как предохранитель сочетается с повтором (файл 03, 3.5):</strong> повтор работает <strong>внутри</strong> одного вопроса и лечит короткие сбои. Предохранитель работает <strong>между</strong> вопросами: если провайдер лежит, нет смысла каждому следующему вопросу заново проходить три попытки с паузами. Порядок: сначала <code>breaker.allow()</code>, потом <code>call_with_retry</code>, и <strong>одна</strong> запись в предохранитель по итогу всех попыток (а не по каждой попытке, иначе он откроется от одного вопроса).</p>
+<p><strong>Что считать неудачей.</strong> Только сбои сервиса: таймауты, 5xx, 429. Ошибка <code>400</code> из-за твоего битого запроса или <code>401</code> из-за ключа — не повод отключать сервис для всех; это ошибка твоего кода или настроек, и она должна быть видна как таковая.</p>
+<span class="m-anchor" id="s5-4-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Автомат в щитке после срабатывания не включают сразу обратно — ждут, остывает ли линия, и включают один раз «на пробу». Выбило снова — значит, неисправность не ушла. А автомат, который после срабатывания можно включить только заменой щитка, — это <code>CircuitBreaker</code> из исходной версии раздела (до исправления 12.10.2026).</p>
+<span class="m-anchor" id="s5-4-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Посчитай по примеру: сколько реальных обращений к сервису было сделано за весь сценарий и сколько было бы без предохранителя, если бы каждый из пяти вызовов <code>call()</code> ходил в сервис?</p>
+<details class="m-sol"><summary>Решение</summary>
+<p>Реальных обращений — 4: два сбоя в начале, пробный сбой на 31-й секунде и пробный успех на 62-й. Третий вызов был отсечён. Без предохранителя было бы 5. В сценарии с часом простоя провайдера и вопросом раз в секунду разница — 3600 обращений против примерно 120 (по одному пробному раз в 30 секунд).</p>
+<pre><code class="lang-python">print(3600 // 30)
+# ожидаем: 120</code></pre>
+</details>
+<span class="m-anchor" id="s5-4-novoe-znanie-predohranitel"></span>
+<h4 id="ch-05-новое-знание-предохранитель-по-доле-сбоев-в-окне-и-отд">Новое знание: предохранитель по доле сбоев в окне и отдельный предохранитель на каждого провайдера</h4>
+<p>Предохранитель из доработки выше считает <strong>подряд идущие</strong> сбои. У этого счётчика две слабости. Первая: при «мигающем» провайдере (сбой, успех, сбой, сбой, успех…) счётчик постоянно сбрасывается, и предохранитель не откроется никогда, хотя половина вызовов падает. Вторая: при очень малом потоке три сбоя подряд могут растянуться на час и открыть предохранитель по устаревшим данным. Распространённое решение — считать <strong>долю</strong> сбоев в <strong>скользящем окне</strong> времени и не принимать решения, пока в окне слишком мало вызовов.</p>
+<pre><code class="lang-python">import time
+from collections import deque
+
+class RateBreaker:
+    &quot;&quot;&quot;Открывается, если за последние window_s секунд было &gt;= min_calls вызовов и доля сбоев &gt;= threshold.&quot;&quot;&quot;
+    def __init__(self, window_s=60.0, min_calls=5, threshold=0.5, cooldown_s=30.0, clock=time.monotonic):
+        self.window_s, self.min_calls, self.threshold = window_s, min_calls, threshold
+        self.cooldown_s, self.clock = cooldown_s, clock
+        self.calls: deque[tuple[float, bool]] = deque()        # (время, успех?)
+        self.state, self.opened_at = &quot;closed&quot;, 0.0
+
+    def _trim(self) -&gt; None:
+        edge = self.clock() - self.window_s
+        while self.calls and self.calls[0][0] &lt; edge:
+            self.calls.popleft()
+
+    def failure_rate(self) -&gt; tuple[float, int]:
+        self._trim()
+        n = len(self.calls)
+        return (sum(not ok for _, ok in self.calls) / n if n else 0.0), n
+
+    def allow(self) -&gt; bool:
+        if self.state == &quot;open&quot; and self.clock() - self.opened_at &gt;= self.cooldown_s:
+            self.state = &quot;half-open&quot;
+        return self.state != &quot;open&quot;
+
+    def record(self, ok: bool) -&gt; None:
+        if self.state == &quot;half-open&quot;:
+            self.state = &quot;closed&quot; if ok else &quot;open&quot;
+            self.opened_at = self.clock()
+            self.calls.clear()                                  # после пробы — окно с нуля
+            return
+        self.calls.append((self.clock(), ok))
+        rate, n = self.failure_rate()
+        if n &gt;= self.min_calls and rate &gt;= self.threshold:
+            self.state, self.opened_at = &quot;open&quot;, self.clock()
+
+now = [0.0]
+blinking = [False, True, False, False, True, False, True, False]   # «мигающий» провайдер: 5 сбоев из 8
+rb = RateBreaker(clock=lambda: now[0])
+consecutive, worst = 0, 0
+for i, ok in enumerate(blinking):
+    now[0] = i
+    if rb.allow():
+        rb.record(ok)
+    consecutive = 0 if ok else consecutive + 1
+    worst = max(worst, consecutive)
+print(&quot;подряд максимум:&quot;, worst, &quot;| окно:&quot;, rb.state, rb.failure_rate())
+
+slow = RateBreaker(clock=lambda: now[0])
+for t in (0, 1200, 2400):                                       # три сбоя за 40 минут
+    now[0] = t
+    slow.record(False)
+print(&quot;редкие сбои:&quot;, slow.state, slow.failure_rate())
+# ожидаем: подряд максимум: 2 | окно: open (0.6, 5)
+# ожидаем: редкие сбои: closed (1.0, 1)</code></pre>
+<p>Предохранитель «три подряд» на мигающем провайдере не открылся бы (максимум два сбоя подряд), а предохранитель по доле открылся на пятом вызове: в окне было 3 сбоя из 5. На редких сбоях — наоборот: в окне в 60 секунд каждый раз оказывается один вызов, решение не принимается.</p>
+<p><strong>Какие числа ставить.</strong> <code>window_s</code>, <code>min_calls</code>, <code>threshold</code> — настройки, а не стандарт: их подбирают по журналу (сколько вызовов в минуту у твоего контура, какая доля сбоев обычна в хорошие дни). Правило: <code>min_calls</code> должен быть таким, чтобы окно набиралось за <strong>часть</strong> <code>window_s</code> при обычной нагрузке; иначе предохранитель не принимает решений вообще.</p>
+<p><strong>Отдельный предохранитель на каждую зависимость.</strong> У основной и запасной модели (5.5) — <strong>разные</strong> провайдеры или хотя бы разные модели, и они ломаются независимо. Один общий предохранитель отключил бы запасную модель из-за сбоев основной — и лестница запасных путей перестала бы работать именно тогда, когда нужна. Поэтому предохранители хранят словарём: <code>breakers = {&quot;primary&quot;: RateBreaker(), &quot;backup&quot;: RateBreaker()}</code>, а перед каждой ступенькой спрашивают <strong>её</strong> предохранитель. Тот же принцип изоляции называют «переборками» (bulkhead): сбой в одном отсеке не топит остальные.</p>
+<p><strong>Диагностика.</strong> Пиши в след не только переключения, но и <code>failure_rate()</code> в момент решения: «открыт при 3/5 сбоев за 60 с» объясняет срабатывание, а просто «open» — нет. Если предохранитель открывается каждый день в одно и то же время — это не случайность, а нагрузка (у провайдера или у тебя).</p>
+<span class="m-anchor" id="s5-4-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Считать долю без <code>min_calls</code>: первый же вызов-сбой даёт долю 100 % и открывает предохранитель.</li>
+<li>Окно без чистки старых записей (<code>_trim</code>) — <a class="m-term" href="#s1-2-zakreplenie-ochered-dubley" data-t="deque"><code>deque</code></a> растёт, а доля считается «за всю жизнь процесса».</li>
+<li>Записывать в предохранитель ошибки своего кода (<code>400</code>, <code>401</code>, <a class="m-term" href="#s2-2" data-t="validationerror"><code>ValidationError</code></a>) — об этом сказано в доработке выше, и при подсчёте доли это особенно опасно: битый запрос в цикле откроет предохранитель для всех вопросов.</li>
+</ol>
+<span class="m-anchor" id="s5-4-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Доля в окне — <strong>потолок</strong>, у которого есть явный порог и минимальный объём данных для решения: та же мысль, что «отказ при слабом поиске» в 03, 3.4. Отдельные предохранители — <strong>схема</strong> изоляции: какая поломка что выключает. Доля сбоев в момент решения — <strong>след</strong>.</p>
+<span class="m-anchor" id="s5-4-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Автомат по току срабатывает от одного большого скачка; а вот дифференциальная защита смотрит на картину за период и не реагирует на одиночный «щелчок». И у каждой линии в щитке — свой автомат: короткое замыкание в розетках не выключает свет.</p>
+<span class="m-anchor" id="s5-4-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Напиши <code>pick_model(breakers, order)</code> — возвращает имя первой модели из <code>order</code>, чей предохранитель разрешает вызов, или <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a>. Смоделируй: у <code>primary</code> за 10 секунд 4 сбоя из 5 вызовов, у <code>backup</code> — все успешны. Покажи, что выбирается <code>backup</code>, а после паузы <code>cooldown_s</code> снова пробуется <code>primary</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from collections import deque
+
+class RateBreaker:
+    def __init__(self, clock, window_s=60.0, min_calls=5, threshold=0.5, cooldown_s=30.0):
+        self.clock, self.window_s, self.min_calls = clock, window_s, min_calls
+        self.threshold, self.cooldown_s = threshold, cooldown_s
+        self.calls, self.state, self.opened_at = deque(), &quot;closed&quot;, 0.0
+    def allow(self) -&gt; bool:
+        if self.state == &quot;open&quot; and self.clock() - self.opened_at &gt;= self.cooldown_s:
+            self.state = &quot;half-open&quot;
+        return self.state != &quot;open&quot;
+    def record(self, ok: bool) -&gt; None:
+        self.calls.append((self.clock(), ok))
+        while self.calls[0][0] &lt; self.clock() - self.window_s:
+            self.calls.popleft()
+        fails = sum(not o for _, o in self.calls)
+        if len(self.calls) &gt;= self.min_calls and fails / len(self.calls) &gt;= self.threshold:
+            self.state, self.opened_at = &quot;open&quot;, self.clock()
+
+def pick_model(breakers: dict, order: list[str]) -&gt; str | None:
+    return next((name for name in order if breakers[name].allow()), None)
+
+now = [0.0]
+breakers = {&quot;primary&quot;: RateBreaker(lambda: now[0]), &quot;backup&quot;: RateBreaker(lambda: now[0])}
+for t, ok in enumerate([False, True, False, False, False]):
+    now[0] = t * 2
+    breakers[&quot;primary&quot;].record(ok)
+    breakers[&quot;backup&quot;].record(True)
+print(pick_model(breakers, [&quot;primary&quot;, &quot;backup&quot;]), breakers[&quot;backup&quot;].state)
+now[0] = 8 + 30
+print(pick_model(breakers, [&quot;primary&quot;, &quot;backup&quot;]), breakers[&quot;primary&quot;].state)
+# ожидаем: backup closed
+# ожидаем: primary half-open</code></pre>
+<p>Сбои основной модели не тронули предохранитель запасной: она продолжает отвечать, пока основная «остывает». После паузы основная получает один пробный вызов — по нему и решится, вернуться к ней или открыть снова.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s5-5"></span>
+<h3 id="ch-05-5-5-запасной-путь">5.5. Запасной путь</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f05-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s5-5-dorabotka-tsepochka-zapasnyh">Доработка: цепочка запасных путей, у которой тоже есть потолок</a>
+<ul>
+<li><a class="m-xref" href="#s5-5-analogiya-iz-zhizni">Аналогия из жизни документалиста</a></li>
+<li><a class="m-xref" href="#s5-5-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s5-5-novoe-znanie-proverka">Новое знание: проверка лестницы внедрением сбоев — каждая ступенька должна сработать хотя бы в тесте</a>
+<ul>
+<li><a class="m-xref" href="#s5-5-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s5-5-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s5-5-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-5-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<p>Если поиск пуст — не звать дорогую модель «на всякий случай».<br>Если модель недоступна — вернуть честный отказ, а не пытаться бесконечно.</p>
+<p>Это уже заложено в предыдущих ступенях, здесь просто закрепляется как правило.</p>
+<span class="m-anchor" id="s5-5-dorabotka-tsepochka-zapasnyh"></span>
+<h4 id="ch-05-доработка-цепочка-запасных-путей-у-которой-тоже-есть-п">Доработка: цепочка запасных путей, у которой тоже есть потолок</h4>
+<p>«Запасной путь» — это не «попробовать что-нибудь ещё», а <strong>заранее записанная лестница</strong>: в каком порядке и при каких условиях пробуем варианты, и где лестница кончается честным отказом. Каждая ступенька помечается в ответе, чтобы пользователь и след видели, откуда пришёл ответ.</p>
+<p>Типичная лестница для вопроса к документам:</p>
+<ol>
+<li><strong>кэш</strong> (5.3) — если есть свежий ответ, модель не нужна;</li>
+<li><strong>основная модель</strong> — если предохранитель (5.4) замкнут и бюджет (5.1) позволяет;</li>
+<li><strong>запасная, обычно более дешёвая модель</strong> — если основная недоступна, <strong>с теми же источниками и той же проверкой</strong> (файл 03, 3.4);</li>
+<li><strong>выдача найденного фрагмента без генерации</strong> — «вот что есть в документе X», без пересказа;</li>
+<li><strong>честный отказ</strong> с причиной.</li>
+</ol>
+<pre><code class="lang-python">def answer_with_fallback(q: str, found: list[dict], cache: dict, primary, backup) -&gt; dict:
+    trail = []
+    if q in cache:
+        return {**cache[q], &quot;via&quot;: &quot;cache&quot;, &quot;trail&quot;: [&quot;cache: hit&quot;]}
+    trail.append(&quot;cache: miss&quot;)
+    if not found:
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;via&quot;: &quot;refuse&quot;, &quot;trail&quot;: trail + [&quot;поиск пуст: модели не зовём&quot;]}
+    for name, model in ((&quot;primary&quot;, primary), (&quot;backup&quot;, backup)):
+        try:
+            text = model(q, found)
+        except TimeoutError as e:
+            trail.append(f&quot;{name}: {e}&quot;)
+            continue
+        trail.append(f&quot;{name}: ok&quot;)
+        return {&quot;answer&quot;: text, &quot;via&quot;: name, &quot;trail&quot;: trail}
+    top = found[0]
+    return {&quot;answer&quot;: f&quot;Модель недоступна. Фрагмент из {top[&#x27;file&#x27;]}: «{top[&#x27;text&#x27;]}»&quot;,
+            &quot;via&quot;: &quot;fragment&quot;, &quot;trail&quot;: trail + [&quot;показан фрагмент без генерации&quot;]}
+
+def down(q, f):
+    raise TimeoutError(&quot;таймаут&quot;)
+
+def cheap(q, f):
+    return f&quot;90 минут (по {f[0][&#x27;file&#x27;]})&quot;     # заглушка запасной модели
+
+found = [{&quot;file&quot;: &quot;re_kamera.md&quot;, &quot;text&quot;: &quot;Аккумулятор держит 90 минут.&quot;}]
+for primary, backup in ((cheap, down), (down, cheap), (down, down)):
+    r = answer_with_fallback(&quot;сколько держит аккумулятор&quot;, found, {}, primary, backup)
+    print(r[&quot;via&quot;].ljust(8), r[&quot;answer&quot;])
+print(answer_with_fallback(&quot;гарантия&quot;, [], {}, cheap, cheap)[&quot;trail&quot;])
+# ожидаем: primary  90 минут (по re_kamera.md)
+# ожидаем: backup   90 минут (по re_kamera.md)
+# ожидаем: fragment Модель недоступна. Фрагмент из re_kamera.md: «Аккумулятор держит 90 минут.»
+# ожидаем: [&#x27;cache: miss&#x27;, &#x27;поиск пуст: модели не зовём&#x27;]</code></pre>
+<p><strong>Правила запасного пути:</strong></p>
+<ul>
+<li><strong>Запасной путь не ослабляет контракт.</strong> Запасная модель получает те же источники и проходит ту же проверку «источник не выдуман». Самая частая ошибка — при недоступности основной модели позвать другую <strong>без контекста</strong> «чтобы хоть что-то ответить». Это нарушение главного правила методички, просто спрятанное в обработчике ошибок.</li>
+<li><strong>Пустой поиск — не повод для запасного пути.</strong> «Не нашли» — это нормальный исход, а не сбой. Запасной путь нужен, когда <strong>сломан инструмент</strong>, а не когда <strong>нет данных</strong>.</li>
+<li><strong>У лестницы конечное число ступенек.</strong> Цикл <code>for</code> по фиксированному списку — уже потолок. Не делай «пробовать модели, пока какая-нибудь не ответит» по списку, который пополняется сам.</li>
+<li><strong><code>via</code> в ответе</strong> — пользователь должен видеть, что ответ дала запасная модель или что показан сырой фрагмент. Это часть честности, а не техническая деталь.</li>
+</ul>
+<span class="m-anchor" id="s5-5-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни документалиста.</strong> Если не приехал основной звукорежиссёр, пишут звук на накамерный микрофон — но в монтажном листе отмечают «звук: накамерный», чтобы на сведении не удивлялись. И никто не «дописывает» реплики, которых никто не записал.</p>
+<span class="m-anchor" id="s5-5-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в <code>answer_with_fallback</code> параметр <code>budget_ok: callable</code>, который проверяется перед каждой моделью; если бюджет не позволяет — модель пропускается с записью в <code>trail</code>. Проверь сценарий: основная модель недоступна, а на запасную не хватает бюджета.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">def try_models(q, found, models, budget_ok):
+    trail = []
+    for name, model in models:
+        if not budget_ok(name):
+            trail.append(f&quot;{name}: пропуск, бюджет&quot;)
+            continue
+        try:
+            return {&quot;answer&quot;: model(q, found), &quot;via&quot;: name, &quot;trail&quot;: trail + [f&quot;{name}: ok&quot;]}
+        except TimeoutError:
+            trail.append(f&quot;{name}: таймаут&quot;)
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;via&quot;: &quot;refuse&quot;, &quot;trail&quot;: trail + [&quot;запасные пути кончились&quot;]}
+
+def down(q, f):
+    raise TimeoutError
+
+r = try_models(&quot;q&quot;, [{&quot;file&quot;: &quot;a.md&quot;}], [(&quot;primary&quot;, down), (&quot;backup&quot;, lambda q, f: &quot;ok&quot;)],
+               budget_ok=lambda name: name != &quot;backup&quot;)
+print(r[&quot;via&quot;], r[&quot;trail&quot;])
+# ожидаем: refuse [&#x27;primary: таймаут&#x27;, &#x27;backup: пропуск, бюджет&#x27;, &#x27;запасные пути кончились&#x27;]</code></pre>
+<p>Здесь в конце — отказ, а не фрагмент: так сделано для простоты. В реальном контуре фрагмент без генерации бесплатен, и его стоит оставить последней ступенькой перед отказом даже при исчерпанном бюджете.</p>
+</details>
+<span class="m-anchor" id="s5-5-novoe-znanie-proverka"></span>
+<h4 id="ch-05-новое-знание-проверка-лестницы-внедрением-сбоев-каждая">Новое знание: проверка лестницы внедрением сбоев — каждая ступенька должна сработать хотя бы в тесте</h4>
+<p>Лестница запасных путей из доработки выше выглядит надёжной, пока её не проверили. Проблема в том, что запасные пути в обычной работе <strong>не выполняются</strong>: основная модель отвечает, кэш попадает. Код ступенек 3–5 может быть сломан месяцами — и узнаешь об этом в тот единственный день, когда основная модель легла. Приём, который используют в надёжных системах, — <strong>внедрение сбоев</strong> (fault injection): в тесте специально ломаешь каждую зависимость по очереди и в разных сочетаниях и проверяешь, что контур повёл себя по контракту.</p>
+<p>Есть и вторая, менее заметная дыра в коде выше: <code>except TimeoutError</code> ловит <strong>только</strong> таймаут. Если запасная модель вернула битый JSON и бросила <a class="m-term" href="#s1-1-oshibka-2-input" data-t="valueerror и typeerror"><code>ValueError</code></a>, а кэш при чтении бросил <code>OSError</code>, исключение пролетит сквозь лестницу, и пользователь получит <code>500</code>, а не честный отказ. Какие исключения считать «сбоем ступеньки», надо решить явно — и проверить тестом.</p>
+<pre><code class="lang-python">import itertools
+
+class Injected(Exception):
+    &quot;&quot;&quot;Ошибка, которую мы сами внедрили в тесте.&quot;&quot;&quot;
+
+FAULTS = {
+    &quot;ok&quot;:      lambda q, f: f&quot;90 минут (по {f[0][&#x27;file&#x27;]})&quot;,
+    &quot;timeout&quot;: lambda q, f: (_ for _ in ()).throw(TimeoutError(&quot;таймаут&quot;)),
+    &quot;badjson&quot;: lambda q, f: (_ for _ in ()).throw(ValueError(&quot;битый JSON&quot;)),
+    &quot;nosrc&quot;:   lambda q, f: &quot;90 минут&quot;,                     # ответ без ссылки на источник
+}
+STEP_FAILURES = (TimeoutError, ConnectionError, ValueError)  # что считаем сбоем ступеньки
+
+def checked(text: str, found: list[dict]) -&gt; bool:
+    return any(d[&quot;file&quot;] in text for d in found)              # тот же контракт, что в 03, 3.4
+
+def ladder(q: str, found: list[dict], primary, backup) -&gt; dict:
+    trail = []
+    if not found:
+        return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;via&quot;: &quot;refuse&quot;, &quot;trail&quot;: [&quot;поиск пуст&quot;]}
+    for name, model in ((&quot;primary&quot;, primary), (&quot;backup&quot;, backup)):
+        try:
+            text = model(q, found)
+        except STEP_FAILURES as e:
+            trail.append(f&quot;{name}: {type(e).__name__}&quot;)
+            continue
+        if not checked(text, found):
+            trail.append(f&quot;{name}: без источника&quot;)
+            continue
+        return {&quot;answer&quot;: text, &quot;via&quot;: name, &quot;trail&quot;: trail + [f&quot;{name}: ok&quot;]}
+    top = found[0]
+    return {&quot;answer&quot;: f&quot;Фрагмент из {top[&#x27;file&#x27;]}: «{top[&#x27;text&#x27;]}»&quot;, &quot;via&quot;: &quot;fragment&quot;, &quot;trail&quot;: trail}
+
+found = [{&quot;file&quot;: &quot;re_kamera.md&quot;, &quot;text&quot;: &quot;Аккумулятор держит 90 минут.&quot;}]
+seen_via, violations = set(), []
+for p, b in itertools.product(FAULTS, repeat=2):
+    r = ladder(&quot;аккумулятор&quot;, found, FAULTS[p], FAULTS[b])
+    seen_via.add(r[&quot;via&quot;])
+    if r[&quot;via&quot;] in (&quot;primary&quot;, &quot;backup&quot;) and not checked(r[&quot;answer&quot;], found):
+        violations.append((p, b))
+print(f&quot;сценариев: {len(FAULTS) ** 2}, ступеньки: {sorted(seen_via)}, нарушений: {violations}&quot;)
+print(ladder(&quot;аккумулятор&quot;, found, FAULTS[&quot;badjson&quot;], FAULTS[&quot;nosrc&quot;])[&quot;trail&quot;])
+print(ladder(&quot;гарантия&quot;, [], FAULTS[&quot;ok&quot;], FAULTS[&quot;ok&quot;])[&quot;via&quot;])
+# ожидаем: сценариев: 16, ступеньки: [&#x27;backup&#x27;, &#x27;fragment&#x27;, &#x27;primary&#x27;], нарушений: []
+# ожидаем: [&#x27;primary: ValueError&#x27;, &#x27;backup: без источника&#x27;]
+# ожидаем: refuse</code></pre>
+<p>Шестнадцать сценариев за доли секунды — и каждая ступенька лестницы, кроме отказа по пустому поиску, сработала хотя бы раз (отказ проверен отдельной строкой). Нарушений контракта «ответ модели только с источником» нет ни в одном сочетании.</p>
+<p><strong>Разбор механики.</strong></p>
+<ul>
+<li><strong><code>itertools.product(FAULTS, repeat=2)</code></strong> перебирает все пары «что случилось с основной × что с запасной». Это полный перебор, а не «пара примеров»: так находят сочетание, о котором не подумал.</li>
+<li><strong><code>(_ for _ in ()).throw(...)</code></strong> — трюк, чтобы бросить исключение внутри <a class="m-term" href="#s1-3-shag-2-lambda" data-t="lambda"><code>lambda</code></a> (в <code>lambda</code> нельзя написать <a class="m-term" href="#s1-7-shag-5-raise" data-t="raise"><code>raise</code></a>). В обычном коде пиши маленькие функции с <code>raise</code>; здесь трюк нужен только для компактной таблицы сбоев.</li>
+<li><strong><code>STEP_FAILURES</code></strong> — явный список того, что лестница поглощает. Всё остальное (<a class="m-term" href="#s1-4-dorabotka-ssylki-kopii" data-t="keyerror"><code>KeyError</code></a>, <code>TypeError</code>) — ошибки <strong>твоего</strong> кода; их правильно <strong>не</strong> ловить, чтобы тест упал и показал баг, а не превратил его в «запасной путь».</li>
+<li><strong>Проверка ответа — внутри лестницы</strong>, а не только в конце: «модель ответила без источника» — тоже сбой ступеньки, и это решает, идти ли дальше.</li>
+<li><strong>Ответ с пометкой <code>via</code></strong> — у ступенек ниже основной ответ хуже по качеству (запасная модель, сырой фрагмент). Пометка — часть контракта с пользователем и метрика для журнала: доля ответов не от <code>primary</code> — это «деградация», которую стоит видеть на графике (05, контрольная точка).</li>
+</ul>
+<p><strong>Где внедрять сбои, кроме тестов.</strong> В сервисе (5.6) удобно иметь переключатель окружения, который включает сбой зависимости в тестовом развёртывании: например, <code>FAULT_PRIMARY=timeout</code>. Это проверка «лестница работает в собранном контейнере, а не только в тесте функции». В рабочем окружении такой переключатель должен быть выключен и проверяться при запуске.</p>
+<span class="m-anchor" id="s5-5-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Тестировать только «всё работает» и «всё сломано». Самые интересные ошибки — в смешанных сочетаниях (основная вернула битый JSON, запасная — ответ без источника).</li>
+<li><code>except Exception</code> в лестнице — баг в твоём коде маскируется под «модель недоступна», и его никто не чинит.</li>
+<li>Запасная ступенька, которая сама ни разу не выполнялась ни в одном тесте. Если <code>seen_via</code> не содержит какую-то ступеньку — значит, её код не проверен.</li>
+</ol>
+<span class="m-anchor" id="s5-5-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> Перебор сбоев — проверка <strong>схемы</strong>: каждая ветка достижима и ведёт себя по контракту (та же мысль, что «конец недостижим» в «Новом знании» 4.2 файла 04). Список <code>STEP_FAILURES</code> — явный <strong>контракт</strong> «что считаем сбоем». Отсутствие нарушений на всех сочетаниях — <strong>цель, которую можно провалить</strong>, и тест её действительно проверяет.</p>
+<span class="m-anchor" id="s5-5-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Перед эфиром резервный канал проверяют, выдёргивая основной кабель, — а не верят, что «резерв же подключён». И проверяют не только «основной выдернут», но и «основной выдернут, а у резервного шумит питание».</p>
+<span class="m-anchor" id="s5-5-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в таблицу сбой <code>&quot;conn&quot;</code> — <code>ConnectionError(&quot;сеть&quot;)</code> — и сбой <code>&quot;bug&quot;</code> — <a class="m-term" href="#s1-4-dorabotka-ssylki-kopii" data-t="keyerror"><code>KeyError(&quot;usage&quot;)</code></a>, который означает ошибку твоего кода. Перепиши перебор так, чтобы сценарии с <code>bug</code> <strong>ожидали</strong> исключение <code>KeyError</code> (и считались нарушением, если исключения не было), а остальные — проверялись, как раньше. Сколько сценариев получится и сколько из них должны падать?</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">import itertools
+
+def fail(exc):
+    def model(q, f):
+        raise exc
+    return model
+
+FAULTS = {
+    &quot;ok&quot;: lambda q, f: f&quot;90 минут (по {f[0][&#x27;file&#x27;]})&quot;,
+    &quot;timeout&quot;: fail(TimeoutError(&quot;таймаут&quot;)),
+    &quot;conn&quot;: fail(ConnectionError(&quot;сеть&quot;)),
+    &quot;bug&quot;: fail(KeyError(&quot;usage&quot;)),
+}
+STEP_FAILURES = (TimeoutError, ConnectionError, ValueError)
+
+def ladder(q, found, primary, backup):
+    for name, model in ((&quot;primary&quot;, primary), (&quot;backup&quot;, backup)):
+        try:
+            text = model(q, found)
+        except STEP_FAILURES:
+            continue
+        return {&quot;answer&quot;: text, &quot;via&quot;: name}
+    return {&quot;answer&quot;: f&quot;Фрагмент из {found[0][&#x27;file&#x27;]}&quot;, &quot;via&quot;: &quot;fragment&quot;}
+
+found = [{&quot;file&quot;: &quot;re_kamera.md&quot;, &quot;text&quot;: &quot;Аккумулятор держит 90 минут.&quot;}]
+crashed, bad = 0, []
+for p, b in itertools.product(FAULTS, repeat=2):
+    reaches_bug = p == &quot;bug&quot; or (b == &quot;bug&quot; and p != &quot;ok&quot;)      # дойдёт ли лестница до «бага»
+    try:
+        ladder(&quot;q&quot;, found, FAULTS[p], FAULTS[b])
+        if reaches_bug:
+            bad.append((p, b))
+    except KeyError:
+        crashed += 1
+        if not reaches_bug:
+            bad.append((p, b))
+print(len(FAULTS) ** 2, crashed, bad)
+# ожидаем: 16 6 []</code></pre>
+<p>Из 16 сценариев 6 должны падать: все 4 с <code>bug</code> у основной модели и ещё 2, где основная <strong>не</strong> ответила из-за сбоя (<a class="m-term" href="#s2-9-novoe-znanie-otmena" data-t="asyncio.timeout и отмена"><code>timeout</code></a> или <code>conn</code>), а запасная — <code>bug</code>: <code>4 + 2 = 6</code>. Если основная ответила <code>ok</code>, до запасной дело не доходит, и баг в ней этим сценарием не виден — значит, запасную модель нужно проверять и отдельно. Это тоже вывод перебора.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s5-6"></span>
+<h3 id="ch-05-5-6-fastapi-и-docker-один-контейнер">5.6. FastAPI и Docker (один контейнер)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f05-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s5-6-fastapi">FastAPI — простой сервис вокруг графа</a></li>
+<li><a class="m-xref" href="#s5-6-dockerfile-odin-prostoy">Dockerfile (один, простой)</a></li>
+<li><a class="m-xref" href="#s5-6-dorabotka-servis-s">Доработка: сервис с контрактом на входе и выходе, тест без сервера и <code>.dockerignore</code></a>
+<ul>
+<li><a class="m-xref" href="#s5-6-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-6-mini-uprazhnenie">Мини-упражнение</a></li>
+</ul>
+<li><a class="m-xref" href="#s5-6-novoe-znanie-zhiznennyy">Новое знание: жизненный цикл сервиса, <code>def</code> против <code>async def</code> и Dockerfile, который не мешает в работе</a>
+<ul>
+<li><a class="m-xref" href="#s5-6-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s5-6-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s5-6-novoe-znanie-analogiya-iz-zhizni">Аналогия из жизни техника</a></li>
+<li><a class="m-xref" href="#s5-6-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</ul>
+</li>
+</div>
+<span class="m-anchor" id="s5-6-fastapi"></span>
+<h4 id="ch-05-fastapi-простой-сервис-вокруг-графа">FastAPI — простой сервис вокруг графа</h4>
+<pre><code class="lang-python">from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class Query(BaseModel):
+    text: str
+
+@app.post(&quot;/answer&quot;)
+def answer(q: Query):
+    result = run_agent(q.text)
+    return {&quot;answer&quot;: result.answer, &quot;log&quot;: result.log, &quot;cost&quot;: result.cost}</code></pre>
+<p>Запуск: <code>uvicorn main:app --reload</code></p>
+<span class="m-anchor" id="s5-6-dockerfile-odin-prostoy"></span>
+<h4 id="ch-05-dockerfile-один-простой">Dockerfile (один, простой)</h4>
+<pre><code class="lang-dockerfile">FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+CMD [&quot;uvicorn&quot;, &quot;main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]</code></pre>
+<p><strong>Не делать:</strong> обзор всех облаков. Одно облако после того, как контейнер локально поднимается одной командой.</p>
+<span class="m-anchor" id="s5-6-dorabotka-servis-s"></span>
+<h4 id="ch-05-доработка-сервис-с-контрактом-на-входе-и-выходе-тест-б">Доработка: сервис с контрактом на входе и выходе, тест без сервера и <code>.dockerignore</code></h4>
+<p>Пример выше показывает минимальный сервис. Для контура оркестратора к нему не хватает четырёх вещей: ограничения входа, схемы ответа, понятных HTTP-кодов для отказов и проверки «жив ли сервис». И всё это можно проверить тестом <strong>без запуска сервера</strong> — через <code>TestClient</code> (нужен пакет <code>httpx</code>).</p>
+<pre><code class="lang-python">from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field
+
+class Query(BaseModel):
+    text: str = Field(min_length=2, max_length=500)       # длинный вход = дорогой промпт
+
+class Answer(BaseModel):
+    answer: str
+    sources: list[str]
+    via: str
+    cost_usd: float
+
+def run_agent(text: str) -&gt; dict:
+    &quot;&quot;&quot;Заглушка контура. В бою — граф из файла 04 с бюджетом из 5.1.&quot;&quot;&quot;
+    if &quot;сломай&quot; in text:
+        raise TimeoutError(&quot;модель не ответила&quot;)
+    if &quot;аккумулятор&quot; in text:
+        return {&quot;answer&quot;: &quot;90 минут&quot;, &quot;sources&quot;: [&quot;re_kamera.md&quot;], &quot;via&quot;: &quot;primary&quot;, &quot;cost_usd&quot;: 0.0005}
+    return {&quot;answer&quot;: &quot;не знаю&quot;, &quot;sources&quot;: [], &quot;via&quot;: &quot;refuse&quot;, &quot;cost_usd&quot;: 0.0}
+
+app = FastAPI()
+
+@app.get(&quot;/health&quot;)
+def health() -&gt; dict:
+    return {&quot;status&quot;: &quot;ok&quot;}
+
+@app.post(&quot;/answer&quot;, response_model=Answer)
+def answer(q: Query) -&gt; Answer:
+    try:
+        return Answer(**run_agent(q.text))
+    except TimeoutError:
+        raise HTTPException(status_code=503, detail=&quot;модель недоступна, попробуйте позже&quot;)
+
+client = TestClient(app)
+print(client.get(&quot;/health&quot;).json())
+r = client.post(&quot;/answer&quot;, json={&quot;text&quot;: &quot;сколько держит аккумулятор&quot;})
+print(r.status_code, r.json()[&quot;answer&quot;], r.json()[&quot;sources&quot;])
+print(client.post(&quot;/answer&quot;, json={&quot;text&quot;: &quot;гарантия&quot;}).json()[&quot;answer&quot;])
+print(client.post(&quot;/answer&quot;, json={&quot;text&quot;: &quot;x&quot;}).status_code)            # короче 2 символов
+print(client.post(&quot;/answer&quot;, json={&quot;text&quot;: &quot;сломай&quot;}).status_code)
+# ожидаем: {&#x27;status&#x27;: &#x27;ok&#x27;}
+# ожидаем: 200 90 минут [&#x27;re_kamera.md&#x27;]
+# ожидаем: не знаю
+# ожидаем: 422
+# ожидаем: 503</code></pre>
+<p>Разбор:</p>
+<ul>
+<li><strong>«Не знаю» — это <code>200</code>, а не ошибка.</strong> Сервис отработал правильно: честный отказ — нормальный результат. Ошибкой (<code>503</code>) мы называем только то, что <strong>сломалось</strong>: модель недоступна. Если вернуть «не знаю» с кодом 404 или 500, мониторинг начнёт считать честные отказы сбоями.</li>
+<li><strong><code>422</code> FastAPI возвращает сам</strong>, когда тело запроса не проходит Pydantic-схему (<code>Query</code>). Это тот же контракт из файла 02, только на входе сервиса.</li>
+<li><strong><code>max_length=500</code></strong> — потолок на входе. Без него один запрос с мегабайтом текста превратится в огромный промпт и счёт.</li>
+<li><strong><code>response_model=Answer</code></strong> — схема на выходе. Если контур вернёт лишнее поле (например, полный журнал с текстами документов), оно не уйдёт клиенту. В примере из раздела выше в ответ отдаётся весь <code>log</code> — проверь, нет ли там того, чего пользователю видеть не нужно.</li>
+<li><strong><code>/health</code></strong> — короткий ответ «жив», без вызова модели. Им пользуются Docker и облака, чтобы понять, что контейнер поднялся.</li>
+</ul>
+<p><strong><code>.dockerignore</code> — обязательно рядом с Dockerfile.</strong> Строка <code>COPY . .</code> копирует в образ <strong>всё</strong> из папки, включая <code>.env</code> с ключом, если его не исключить. Образ потом могут выложить в реестр — и ключ уедет вместе с ним.</p>
+<pre><code class="lang-text"># .dockerignore
+.env
+.git
+__pycache__/
+*.pyc
+.venv/
+venv/
+cache.json
+*.log</code></pre>
+<p>Ключ передаётся контейнеру при запуске, а не при сборке: <code>docker run --env-file .env -p 8000:8000 kontur</code>. Так ключ есть в окружении процесса, но не внутри образа.</p>
+<p><strong>Проверка, что ключа в образе нет:</strong> после сборки <code>docker run --rm kontur ls -la /app</code> — в списке не должно быть <code>.env</code>.</p>
+<span class="m-anchor" id="s5-6-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> Кофр для выезда собирают по списку, а не «всё со стола». <code>.dockerignore</code> — это список того, что со стола <strong>не</strong> берём: личные записки (ключи) остаются в студии.</p>
+<span class="m-anchor" id="s5-6-mini-uprazhnenie"></span>
+<p><strong>Мини-упражнение.</strong> Добавь в сервис потолок «не больше 3 запросов к <code>/answer</code> за время жизни процесса» (как учебная модель лимита): четвёртый запрос получает <code>429</code> с понятным текстом. Проверь через <code>TestClient</code>.</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+calls = {&quot;n&quot;: 0}
+LIMIT = 3
+
+@app.post(&quot;/answer&quot;)
+def answer(payload: dict) -&gt; dict:
+    if calls[&quot;n&quot;] &gt;= LIMIT:
+        raise HTTPException(status_code=429, detail=f&quot;лимит {LIMIT} запросов исчерпан&quot;)
+    calls[&quot;n&quot;] += 1
+    return {&quot;answer&quot;: &quot;не знаю&quot;}
+
+client = TestClient(app)
+print([client.post(&quot;/answer&quot;, json={}).status_code for _ in range(4)])
+# ожидаем: [200, 200, 200, 429]</code></pre>
+<p>Это <strong>учебный</strong> лимит: счётчик в памяти процесса сбрасывается при перезапуске и не работает, если запущено несколько копий сервиса. Для настоящего ограничения частоты используют внешнее хранилище или средства платформы — но сама идея «потолок на входе сервиса» та же.</p>
+</details>
+<span class="m-anchor" id="s5-6-novoe-znanie-zhiznennyy"></span>
+<h4 id="ch-05-новое-знание-жизненный-цикл-сервиса-def-против-async-d">Новое знание: жизненный цикл сервиса, <code>def</code> против <code>async def</code> и Dockerfile, который не мешает в работе</h4>
+<p>Сервис из доработки выше правильно говорит с клиентом. Здесь — три вещи, которые проявляются, когда сервис <strong>живёт</strong> долго и под нагрузкой. Проверено на <code>fastapi</code> 0.149 и <code>httpx</code> 0.28; при другой версии сверяйся с документацией FastAPI (раздел про lifespan).</p>
+<p><strong>1. Тяжёлое — один раз при старте: <code>lifespan</code>.</strong> Индекс документов (03, 3.3), прайс из конфига (5.2), клиент HTTP с <a class="m-term" href="#s3-2-novoe-znanie-potokovyy" data-t="requests.session"><code>Session</code></a> (03, 3.2) не надо собирать на каждый запрос. Для этого в FastAPI есть параметр <code>lifespan</code> — асинхронный контекстный менеджер (тема 2.8 файла 02): код до <a class="m-term" href="#s1-3-shag-9-yield" data-t="yield"><code>yield</code></a> выполняется при старте сервиса, после <code>yield</code> — при остановке. Результат кладут в <code>app.state</code>. Старые обработчики <code>@app.on_event(&quot;startup&quot;)</code> в текущих версиях объявлены устаревшими (выдают <code>DeprecationWarning</code>) — в новом коде используй <code>lifespan</code>.</p>
+<pre><code class="lang-python">import warnings
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+
+events = []
+
+def build_index() -&gt; dict:
+    events.append(&quot;индекс собран&quot;)
+    return {&quot;аккумулятор&quot;: [&quot;re_kamera.md&quot;]}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.index = build_index()          # один раз при старте
+    yield
+    events.append(&quot;остановка: ресурсы закрыты&quot;)   # здесь закрывают сессии, сбрасывают журнал
+
+app = FastAPI(lifespan=lifespan)
+
+@app.get(&quot;/sources&quot;)
+def sources(word: str, request: Request) -&gt; dict:
+    return {&quot;files&quot;: request.app.state.index.get(word, [])}
+
+try:
+    TestClient(app).get(&quot;/sources&quot;, params={&quot;word&quot;: &quot;аккумулятор&quot;})   # без with — lifespan не запускался
+except AttributeError as e:
+    print(&quot;без with:&quot;, type(e).__name__)
+
+with TestClient(app) as client:                                         # with — старт и остановка
+    for w in (&quot;аккумулятор&quot;, &quot;гарантия&quot;, &quot;аккумулятор&quot;):
+        print(w, client.get(&quot;/sources&quot;, params={&quot;word&quot;: w}).json())
+print(events)
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter(&quot;always&quot;)
+    old = FastAPI()
+    @old.on_event(&quot;startup&quot;)
+    def start() -&gt; None: ...
+print(&quot;on_event:&quot;, caught[0].category.__name__)
+# ожидаем: без with: AttributeError
+# ожидаем: аккумулятор {&#x27;files&#x27;: [&#x27;re_kamera.md&#x27;]}
+# ожидаем: гарантия {&#x27;files&#x27;: []}
+# ожидаем: [&#x27;индекс собран&#x27;, &#x27;остановка: ресурсы закрыты&#x27;]
+# ожидаем: on_event: DeprecationWarning</code></pre>
+<p>Индекс собран <strong>один</strong> раз на три запроса. И первая строка вывода — ловушка в тестах: <code>TestClient(app)</code> без <code>with</code> <strong>не запускает</strong> <code>lifespan</code>, поэтому <code>app.state.index</code> не существует, и тест падает с <code>AttributeError</code>, хотя сервис в работе исправен. В тестах сервиса с <code>lifespan</code> — всегда <code>with TestClient(app) as client:</code> (или фикстура pytest, которая делает то же самое).</p>
+<p><strong>2. <code>def</code> или <code>async def</code> у обработчика — это не стиль, а модель выполнения.</strong> FastAPI запускает обработчик <code>def</code> в <strong>отдельном потоке</strong> из пула, а <code>async def</code> — прямо в цикле событий (2.9 файла 02). Отсюда правило: внутри <code>async def</code> нельзя делать блокирующие вызовы (<a class="m-term" href="#s1-2-3-son-mezhdu" data-t="time.sleep"><code>time.sleep</code></a>, <code>requests.post</code>, долгое чтение файла) — они останавливают цикл, и <strong>все</strong> остальные запросы ждут.</p>
+<pre><code class="lang-python">import asyncio
+import time
+import httpx
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get(&quot;/sync&quot;)
+def sync_handler() -&gt; dict:
+    time.sleep(0.2)                  # «вызов модели» через requests — в потоке из пула
+    return {&quot;ok&quot;: True}
+
+@app.get(&quot;/async_bad&quot;)
+async def async_bad() -&gt; dict:
+    time.sleep(0.2)                  # блокирует цикл событий: остальные запросы стоят
+    return {&quot;ok&quot;: True}
+
+@app.get(&quot;/async_good&quot;)
+async def async_good() -&gt; dict:
+    await asyncio.sleep(0.2)         # асинхронное ожидание (например, httpx.AsyncClient)
+    return {&quot;ok&quot;: True}
+
+async def four_at_once(path: str) -&gt; float:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url=&quot;http://test&quot;) as c:
+        t0 = time.perf_counter()
+        await asyncio.gather(*(c.get(path) for _ in range(4)))
+        return time.perf_counter() - t0
+
+t = {p: asyncio.run(four_at_once(p)) for p in (&quot;/sync&quot;, &quot;/async_bad&quot;, &quot;/async_good&quot;)}
+print({p: round(v, 1) for p, v in t.items()})
+print(&quot;async_bad медленнее в 3+ раза:&quot;, t[&quot;/async_bad&quot;] &gt; 3 * t[&quot;/async_good&quot;])
+# ожидаем: async_bad медленнее в 3+ раза: True</code></pre>
+<p>Четыре одновременных запроса к <code>/async_bad</code> обработались <strong>по очереди</strong> (около 0.8 с), к двум другим — параллельно (около 0.2 с; точные числа зависят от машины). Практический вывод для контура: если вызов модели сделан через <a class="m-term" href="#s3-2-glubzhe-http-iznutri" data-t="requests"><code>requests</code></a> (03, 3.2) — обработчик пиши как <code>def</code>; если через асинхронный клиент — как <code>async def</code> с <a class="m-term" href="#s2-9" data-t="async / await"><code>await</code></a>. Смешивать «<code>async def</code> + <code>requests</code>» нельзя. <code>httpx.ASGITransport</code> здесь — ещё один способ тестировать сервис без запуска сервера, на этот раз асинхронно и с настоящей параллельностью.</p>
+<p><strong>3. Запуск и контейнер.</strong> <code>uvicorn main:app --reload</code> из раздела выше — режим <strong>разработки</strong>: сервер следит за файлами и перезапускается при изменении. В контейнере он не нужен и вреден (лишний процесс-наблюдатель, перезапуск на любой изменённый файл). Если поднимаешь несколько процессов (<code>--workers 2</code>), помни: каждый процесс — со своей памятью, значит, со своим кэшем (5.3), своим счётчиком лимита из упражнения выше и своим предохранителем (5.4). Для учебного контура достаточно одного процесса.</p>
+<p>Dockerfile из раздела выше можно усилить несколькими строками, ничего не усложняя:</p>
+<pre><code class="lang-dockerfile">FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONBREAKPOINT=0
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+RUN useradd --create-home appuser
+USER appuser
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s \
+  CMD python -c &quot;import urllib.request; urllib.request.urlopen(&#x27;http://127.0.0.1:8000/health&#x27;, timeout=2)&quot; || exit 1
+CMD [&quot;uvicorn&quot;, &quot;main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]</code></pre>
+<p>Что делает каждая добавка:</p>
+<ul>
+<li><strong><code>PYTHONUNBUFFERED=1</code></strong> — вывод <a class="m-term" href="#s1-1-print" data-t="print()"><code>print</code></a> и журнала сразу уходит в <code>docker logs</code>, а не застревает в буфере (иначе при падении контейнера последние, самые важные строки пропадают).</li>
+<li><strong><code>PYTHONDONTWRITEBYTECODE=1</code></strong> — Python не пишет файлы <code>.pyc</code> в образ при работе.</li>
+<li><strong><code>PYTHONBREAKPOINT=0</code></strong> — забытый <a class="m-term" href="#s1-10-otladka-ot-print" data-t="pdb и breakpoint()"><code>breakpoint()</code></a> («Новое знание» в 1.10 файла 01) не повесит сервис в ожидании ввода, а будет просто пропущен.</li>
+<li><strong><code>USER appuser</code></strong> — процесс внутри контейнера работает не от <code>root</code>. Если через уязвимость в зависимостях кто-то получит управление процессом, у него будут права обычного пользователя, а не администратора контейнера.</li>
+<li><strong><code>HEALTHCHECK</code></strong> — Docker сам периодически дёргает <code>/health</code> и помечает контейнер как нездоровый, если ответа нет. В образе <code>slim</code> нет <code>curl</code>, поэтому проверка написана на стандартной библиотеке Python.</li>
+<li><strong><code>CMD [...]</code> в форме списка</strong> (так уже было) — сигнал остановки от Docker попадает прямо в <code>uvicorn</code>, и <code>lifespan</code> успевает закрыть ресурсы. Форма строкой (<code>CMD uvicorn main:app</code>) запускает процесс через оболочку, и сигнал может до него не дойти.</li>
+</ul>
+<span class="m-anchor" id="s5-6-tipichnye-oshibki"></span>
+<p><strong>Типичные ошибки.</strong></p>
+<ol>
+<li>Тяжёлая инициализация на уровне модуля (<code>INDEX = build_index()</code> при импорте) — она выполнится и в тестах, и при каждом импорте, и её нельзя подменить; <a class="m-term" href="#s5-6-novoe-znanie-zhiznennyy" data-t="lifespan"><code>lifespan</code></a> делает момент старта явным.</li>
+<li>Тест с <code>TestClient(app)</code> без <code>with</code> при наличии <code>lifespan</code>.</li>
+<li><code>async def</code> + блокирующая библиотека — сервис «вдруг» перестаёт держать больше одного запроса одновременно.</li>
+<li><code>--reload</code> в контейнере и <code>root</code> внутри контейнера «потому что так было в примере».</li>
+</ol>
+<span class="m-anchor" id="s5-6-svyaz-s-umeniyami"></span>
+<p><strong>Связь с умениями оркестратора.</strong> <a class="m-term" href="#s5-6-novoe-znanie-zhiznennyy" data-t="lifespan"><code>lifespan</code></a> — <strong>схема</strong> жизни сервиса: что происходит при старте, при работе и при остановке. Тест «четыре запроса одновременно» — <strong>цель, которую можно провалить</strong>: он показывает, держит ли сервис параллельность, а не верит в это. <code>HEALTHCHECK</code> и небуферизованные журналы — <strong>след</strong> работающего контейнера.</p>
+<span class="m-anchor" id="s5-6-novoe-znanie-analogiya-iz-zhizni"></span>
+<p><strong>Аналогия из жизни техника.</strong> <a class="m-term" href="#s5-6-novoe-znanie-zhiznennyy" data-t="lifespan"><code>lifespan</code></a> — это включение и прогрев аппаратной перед эфиром и выключение после: свет и пульт включают один раз, а не на каждую реплику. <code>async def</code> с блокирующим вызовом — один оператор на все камеры, который, пока перезаряжает одну, не может переключить остальные. <code>USER appuser</code> — гостевой пропуск вместо ключей от всего здания.</p>
+<span class="m-anchor" id="s5-6-uprazhnenie-sdelay-sam"></span>
+<p><strong>Упражнение «сделай сам».</strong> Добавь в <a class="m-term" href="#s5-6-novoe-znanie-zhiznennyy" data-t="lifespan"><code>lifespan</code></a> подсчёт обращений: при старте <code>app.state.calls = 0</code>, обработчик <code>/sources</code> увеличивает счётчик, а при остановке в <code>events</code> пишется строка <code>&quot;обращений за жизнь: N&quot;</code>. Проверь через <code>with TestClient(app)</code> на трёх запросах. Почему этот счётчик <strong>не</strong> годится как лимит в сервисе с <code>--workers 2</code>?</p>
+<details class="m-sol"><summary>Решение</summary>
+<pre><code class="lang-python">from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+
+events = []
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.calls = 0
+    yield
+    events.append(f&quot;обращений за жизнь: {app.state.calls}&quot;)
+
+app = FastAPI(lifespan=lifespan)
+
+@app.get(&quot;/sources&quot;)
+def sources(request: Request) -&gt; dict:
+    request.app.state.calls += 1
+    return {&quot;n&quot;: request.app.state.calls}
+
+with TestClient(app) as client:
+    print([client.get(&quot;/sources&quot;).json()[&quot;n&quot;] for _ in range(3)])
+print(events)
+# ожидаем: [1, 2, 3]
+# ожидаем: [&#x27;обращений за жизнь: 3&#x27;]</code></pre>
+<p>При <code>--workers 2</code> у каждого процесса свой <code>app.state</code>: запросы распределяются между процессами, и каждый считает только свои. Лимит «не больше N» превратится в «не больше N на каждый процесс». Кроме того, обработчик <code>def</code> выполняется в потоках, и <code>calls += 1</code> без замка при большой нагрузке может терять увеличения (та же гонка, что в «Новом знании» 5.1). Для учебного счётчика это терпимо, для настоящего лимита — нужен общий источник правды вне процесса.</p>
+</details>
+<hr>
+<span class="m-anchor" id="f05-kontrolnaya-tochka"></span>
+<h3 id="ch-05-контрольная-точка-ступени-7">Контрольная точка Ступени 7</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f05-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#f05-kontrolnaya-tochka-dorabotka-shablon-readme">Доработка: шаблон README и расчёт «сколько примерно стоит один прогон»</a></li>
+</ul>
+</div>
+<p>Готово, когда:</p>
+<ul>
+<li>Репозиторий публичный.</li>
+<li>В README написано: как запустить, где лежит ключ, что будет при пустом поиске, сколько примерно стоит один прогон.</li>
+<li>Стоимость видна в логе или ответе.</li>
+<li>«Не знаю» покрыто тестом.</li>
+<li>Сервис поднимается одной командой (<code>docker compose up</code> или <a class="m-term" href="#s5-6-novoe-znanie-zhiznennyy" data-t="uvicorn"><code>uvicorn</code></a>).</li>
+</ul>
+<p>AutoGen как вторую армию не разворачивать, пока первый граф не останавливается предсказуемо.</p>
+<span class="m-anchor" id="f05-kontrolnaya-tochka-dorabotka-shablon-readme"></span>
+<h4 id="ch-05-доработка-шаблон-readme-и-расчёт-сколько-примерно-стои">Доработка: шаблон README и расчёт «сколько примерно стоит один прогон»</h4>
+<p>Контрольная точка требует в README четыре ответа: как запустить, где ключ, что при пустом поиске, сколько стоит прогон. Вот заготовка, которую можно заполнить своими данными:</p>
+<pre><code class="lang-text"># Контур: вопросы к документации по оборудованию
+
+## Цель и отказ
+Отвечает только по файлам из data/. Если подходящего фрагмента нет — отвечает «не знаю»,
+модель при этом не вызывается. Источник в ответе всегда из data/ (проверяется кодом).
+
+## Запуск
+cp .env.example .env        # вписать ключ: LLM_API_KEY=...
+docker compose up           # сервис на http://localhost:8000
+curl -X POST localhost:8000/answer -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;text&quot;: &quot;сколько держит аккумулятор&quot;}&#x27;
+
+## Ключ
+Только в .env (в .gitignore и .dockerignore). В репозитории и образе ключа нет.
+
+## Потолки
+Шагов на вопрос: 7. Токенов на вопрос: 4000. Денег на вопрос: $0.10. Повторов при сбое: 3.
+Предохранитель: после 3 сбоев подряд — пауза 30 с.
+
+## Стоимость (примерно, цены сверены ГГГГ-ММ-ДД)
+Типичный вопрос: ~N токенов запроса + ~M токенов ответа ≈ $X. Пустой поиск: $0.
+Расчёт: scripts/cost_estimate.py
+
+## Тесты
+pytest -v   # пустой поиск -&gt; «не знаю»; битый ответ -&gt; отказ; выдуманный источник -&gt; отказ</code></pre>
+<p>Обрати внимание на <code>.env.example</code> — файл <strong>с именами</strong> переменных, но без значений. Его можно и нужно коммитить: человек, который скачал репозиторий, сразу видит, какие переменные нужны.</p>
+<p><strong>Расчёт стоимости прогона</strong> — не по ощущениям, а по журналу нескольких реальных вопросов. Скрипт ниже берёт <a class="m-term" href="#s5-2-dorabotka-tsena-iz" data-t="usage — расход в ответе"><code>usage</code></a> из следа (файл 02, 2.5) и цены из конфига (5.2). Цены и токены — <strong>условные</strong>: подставь свои.</p>
+<pre><code class="lang-python">import statistics
+
+PRICES = {&quot;model-small&quot;: {&quot;input&quot;: 0.20, &quot;output&quot;: 0.80}}   # usd за миллион токенов, условно
+
+# так выглядели бы события llm из trace.jsonl за 5 вопросов (числа условные)
+runs = [
+    [{&quot;model&quot;: &quot;model-small&quot;, &quot;prompt_tokens&quot;: 1500, &quot;completion_tokens&quot;: 200}],
+    [],                                                                          # пустой поиск
+    [{&quot;model&quot;: &quot;model-small&quot;, &quot;prompt_tokens&quot;: 1400, &quot;completion_tokens&quot;: 250},
+     {&quot;model&quot;: &quot;model-small&quot;, &quot;prompt_tokens&quot;: 1450, &quot;completion_tokens&quot;: 180}], # был повтор
+    [{&quot;model&quot;: &quot;model-small&quot;, &quot;prompt_tokens&quot;: 1600, &quot;completion_tokens&quot;: 220}],
+    [{&quot;model&quot;: &quot;model-small&quot;, &quot;prompt_tokens&quot;: 1550, &quot;completion_tokens&quot;: 210}],
+]
+
+def run_cost(events: list[dict]) -&gt; float:
+    return sum(PRICES[e[&quot;model&quot;]][&quot;input&quot;] * e[&quot;prompt_tokens&quot;] +
+               PRICES[e[&quot;model&quot;]][&quot;output&quot;] * e[&quot;completion_tokens&quot;] for e in events) / 1e6
+
+costs = [run_cost(r) for r in runs]
+print(f&quot;медиана ${statistics.median(costs):.6f}, максимум ${max(costs):.6f}, &quot;
+      f&quot;на 1000 вопросов ≈ ${sum(costs) / len(costs) * 1000:.2f}&quot;)
+print(&quot;вопросов с повтором:&quot;, sum(1 for r in runs if len(r) &gt; 1))
+# ожидаем: медиана $0.000478, максимум $0.000914, на 1000 вопросов ≈ $0.47
+# ожидаем: вопросов с повтором: 1</code></pre>
+<p>Почему <strong>медиана и максимум</strong>, а не только среднее: среднее прячет дорогие случаи. Вопрос с повтором стоил почти вдвое больше обычного — в README честно указать и «типичный», и «худший» прогон, а потолок денег в <code>Budget</code> ставить с запасом над худшим.</p>
+<p><strong>Последняя проверка ступени.</strong> Склонируй свой публичный репозиторий в пустую папку и пройди README как незнакомый человек: скопируй <code>.env.example</code>, впиши ключ, подними одной командой, задай вопрос без ответа в базе. Если на каком-то шаге пришлось «догадаться» — README ещё не готов.</p>
+<div class="m-index">
+<hr>
+<span class="m-anchor" id="f05-ukazatel"></span>
+<h3 id="ch-05-указатель-терминов">Указатель терминов</h3>
+<p>Термины, которые встречаются в этом файле: что это и где объясняется. ★ — главное место объяснения; ссылка с именем файла ведёт в другой файл. <a class="m-xref" href="#f05-oglavlenie">К оглавлению файла</a></p>
+<p><strong>A</strong></p>
+<ul>
+<li><strong>API</strong> <em>(ступень 4)</em> — Программный интерфейс: договор, по которому одна программа просит другую сделать работу. Для нас — адрес модели, формат запроса и ответа, коды ошибок. ★ <a class="m-xref" href="#s3-2">03 · 3.2. HTTP-запрос к API модели</a> · <a class="m-xref" href="#s3-2-chto-takoe-api">03 · 3.2 › Что такое API в этом контексте</a></li>
+<li><strong>async / await</strong> <em>(ступень 3)</em> — Асинхронность: пока один вызов ждёт сеть, программа занимается другими. <code>await</code> — «здесь можно подождать, не блокируя остальных». ★ <a class="m-xref" href="#s2-9">02 · 2.9. async/await на уровне понимания</a> · <a class="m-xref" href="#s2-9-shag-2-glavnaya">02 · 2.9 › Шаг 2. Главная опасность</a> · <a class="m-xref" href="#s5-6-novoe-znanie-zhiznennyy">5.6 › Новое знание: жизненный цикл сервиса, def п…</a></li>
+</ul>
+<p><strong>D</strong></p>
+<ul>
+<li><strong>dict.get</strong> <em>(ступень 1)</em> — Безопасное чтение ключа: <code>d.get(&quot;k&quot;, default)</code> не падает с <code>KeyError</code>, если ключа нет. Но иногда отсутствие ключа — брак, и его надо видеть, а не прятать за умолчанием. ★ <a class="m-xref" href="#s1-4-dorabotka-ssylki-kopii">01 · 1.4 › Доработка: ссылки, копии и безопасный досту…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-1">01 · 1.3 › 1. Кэш на словаре: проверь, потом посчитай</a></li>
+<li><strong>Docker и Dockerfile</strong> <em>(ступень 7)</em> — Контейнер: программа вместе с Python и библиотеками в одной коробке. <code>Dockerfile</code> — рецепт сборки, <code>.dockerignore</code> — что не класть внутрь (<code>.env</code>!). ★ <a class="m-xref" href="#s5-6">5.6. FastAPI и Docker (один контейнер)</a> · <a class="m-xref" href="#s1-4-glubzhe-puti-v-strukture">01 · 1.4 › Глубже: вложенная структура по путям</a> · <a class="m-xref" href="#s5-6-dockerfile-odin-prostoy">5.6 › Dockerfile (один, простой)</a> · <a class="m-xref" href="#s5-6-dorabotka-servis-s">5.6 › Доработка: сервис с контрактом на входе и в…</a></li>
+</ul>
+<p><strong>F</strong></p>
+<ul>
+<li><strong>FastAPI</strong> <em>(ступень 7)</em> — Фреймворк веб-сервиса: функция с аннотациями становится эндпоинтом, вход и выход проверяет Pydantic, документация <code>/docs</code> строится сама. ★ <a class="m-xref" href="#s5-6">5.6. FastAPI и Docker (один контейнер)</a> · <a class="m-xref" href="#s2-9-kak-eto-svyazano">02 · 2.9 › Как это связано с FastAPI и MCP</a> · <a class="m-xref" href="#s5-6-fastapi">5.6 › FastAPI</a> · <a class="m-xref" href="#s2-1-shag-5-kak">02 · 2.1 › Глубже: типы для функций и гр… › Шаг 5. Как подпись пр…</a></li>
+<li><strong>float — дробное число</strong> <em>(ступень 1)</em> — Число с плавающей точкой: быстрое, но приближённое — <code>0.1 + 0.2 != 0.3</code>. Сравнивать через <code>math.isclose</code>, деньги во float не хранить. ★ <a class="m-xref" href="#s1-1-glubzhe-chisla-v">01 · 1.1 › Глубже: числа в деле</a> · <a class="m-xref" href="#s1-1-3-float-pochemu">01 · 1.1 › 3. float: почему 0.1 + 0.2 != 0.3 и что с э…</a> · <a class="m-xref" href="#s1-2-glubzhe-nepodvizhnaya-tochka">01 · 1.2 › Глубже: while до неподвижной точки</a> · <a class="m-xref" href="#s1-2-nepodv-6-float">01 · 1.2 › 6. Числа с плавающей точкой: == может не на…</a></li>
+</ul>
+<p><strong>J</strong></p>
+<ul>
+<li><strong>JSON</strong> <em>(ступень 1)</em> — Текстовый формат данных: объекты <code>{}</code>, массивы <code>[]</code>, строки, числа, <code>true/false/null</code>. <code>json.loads</code> — из строки в Python, <code>json.dumps</code> — обратно. ★ <a class="m-xref" href="#s1-6">01 · 1.6. Файлы и JSON</a> · <a class="m-xref" href="#s1-6-json">01 · 1.6 › JSON</a> · <a class="m-xref" href="#s1-6-dorabotka-fayl-kotorogo">01 · 1.6 › Доработка: файл, которого нет, пустой файл…</a> · <a class="m-xref" href="#s1-6-glubzhe-json-granica">01 · 1.6 › Глубже: JSON как граница доверия</a></li>
+</ul>
+<p><strong>K</strong></p>
+<ul>
+<li><strong>KeyError</strong> <em>(ступень 1)</em> — Ошибка «такого ключа нет» при <code>d[&quot;k&quot;]</code>. Варианты: <code>get</code> с умолчанием, явная проверка <code>&quot;k&quot; in d</code> или осознанный отказ. ★ <a class="m-xref" href="#s1-4-dorabotka-ssylki-kopii">01 · 1.4 › Доработка: ссылки, копии и безопасный досту…</a> · <a class="m-xref" href="#s1-4-glubzhe-puti-v-strukture">01 · 1.4 › Глубже: вложенная структура по путям</a> · <a class="m-xref" href="#s1-4-puti-1-chtenie">01 · 1.4 › 1. Чтение по пути: MISSING, а не None и не…</a></li>
+</ul>
+<p><strong>L</strong></p>
+<ul>
+<li><strong>lifespan</strong> <em>(ступень 7)</em> — Жизненный цикл сервиса FastAPI: код до <code>yield</code> выполняется при старте (загрузить корпус, проверить ключ), после — при остановке. ★ <a class="m-xref" href="#s5-6-novoe-znanie-zhiznennyy">5.6 › Новое знание: жизненный цикл сервиса, def п…</a></li>
+<li><strong>LRU и граница кэша</strong> <em>(ступень 7)</em> — Кэш с ограничением размера: при переполнении выбрасывается то, что дольше всего не трогали. Без границы кэш съедает память. ★ <a class="m-xref" href="#s5-3-novoe-znanie-kesh">5.3 › Новое знание: кэш с границей по размеру и з…</a></li>
+</ul>
+<p><strong>R</strong></p>
+<ul>
+<li><strong>README</strong> <em>(ступень 8)</em> — Файл-паспорт проекта: что делает, как запустить, какие потолки и сколько стоит прогон. ★ <a class="m-xref" href="#f05-kontrolnaya-tochka-dorabotka-shablon-readme">Контрольная точка Ступе… › Доработка: шаблон README и расчёт «сколько…</a></li>
+<li><strong>requests</strong> <em>(ступень 4)</em> — Библиотека HTTP-запросов: <code>requests.post(url, json=..., timeout=30)</code>. Без <code>timeout</code> запрос может висеть вечно. ★ <a class="m-xref" href="#s3-2-glubzhe-http-iznutri">03 · 3.2 › Глубже: HTTP изнутри</a></li>
+</ul>
+<p><strong>U</strong></p>
+<ul>
+<li><strong>usage — расход в ответе</strong> <em>(ступень 7)</em> — Поле ответа модели с числом входных и выходных токенов. Не пришло — считай по оценке сверху, а не нулём. ★ <a class="m-xref" href="#s5-2-dorabotka-tsena-iz">5.2 › Доработка: цена из конфига, раздельные тари…</a> · <a class="m-xref" href="#s3-2-novoe-znanie-potokovyy">03 · 3.2 › Новое знание: потоковый ответ (SSE) и reque…</a></li>
+<li><strong>uvicorn</strong> <em>(ступень 7)</em> — Сервер, который запускает FastAPI-приложение: <code>uvicorn main:app --port 8000</code> — модуль <code>main</code>, объект <code>app</code>. ★ <a class="m-xref" href="#s5-6-novoe-znanie-zhiznennyy">5.6 › Новое знание: жизненный цикл сервиса, def п…</a> · <a class="m-xref" href="#s1-9-shag-5-tochka">01 · 1.9 › Глубже: раскладка пакета, отн… › Шаг 5. Точка входа и…</a></li>
+</ul>
+<p><strong>А</strong></p>
+<ul>
+<li><strong>Агент</strong> — Программа, которая в цикле решает, какой шаг сделать дальше (часто с помощью языковой модели), и вызывает инструменты. Для оркестратора агент — узел схемы со своим контрактом и потолком. ★ <a class="m-xref" href="#f00-chto-orkestrator">00 · Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-4-glubzhe-vlozhennye-struktury">01 · 1.4 › Глубже: вложенные структуры как состояние а…</a> · <a class="m-xref" href="#s4-1">04 · 4.1. Состояние агента</a> · <a class="m-xref" href="#s5-1-chto-takoe-byudzhet">5.1 › Что такое бюджет в системе агентов</a></li>
+</ul>
+<p><strong>Б</strong></p>
+<ul>
+<li><strong>Бюджет (Budget)</strong> <em>(ступень 7)</em> — Объект-потолок: сколько можно потратить шагов, токенов и денег. Проверка до вызова, списание после — и всё под одним замком. ★ <a class="m-xref" href="#s5-1">5.1. Класс бюджета (потолок)</a> · <a class="m-xref" href="#s1-2-sosedi-4-accumulate">01 · 1.2 › 4. accumulate и takewhile: нарастающий итог…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-9">01 · 1.3 › 9. Сборка: memo_run</a></li>
+</ul>
+<p><strong>В</strong></p>
+<ul>
+<li><strong>Внедрение сбоев</strong> <em>(ступень 7)</em> — Тест, который нарочно ломает зависимость (таймаут, 500, мусор в ответе), чтобы проверить: каждая ступень защиты действительно срабатывает. ★ <a class="m-xref" href="#s5-5-novoe-znanie-proverka">5.5 › Новое знание: проверка лестницы внедрением…</a></li>
+<li><strong>Выброс (и размах квартилей)</strong> <em>(ступень 1)</em> — Замер, резко отличающийся от остальных. Ищут размахом квартилей: всё дальше <code>1.5 · (Q3 − Q1)</code> от средней половины выборки — порог, который сам выброс не сдвигает. Выброс показывают со ссылкой на запись журнала и не удаляют из перцентилей; удаляют только брак. ★ <a class="m-xref" href="#s1-4-hvost-6">01 · 1.4 › 6. Выбросы: найти, показать, не удалять</a> · <a class="m-xref" href="#s1-4-glubzhe-seredina-i-hvost">01 · 1.4 › Глубже: середина и хвост</a> · <a class="m-xref" href="#s1-4-hvost-1">01 · 1.4 › 1. Среднее врёт о типичном: один выброс тян…</a></li>
+</ul>
+<p><strong>Г</strong></p>
+<ul>
+<li><strong>Гонка (race condition)</strong> <em>(ступень 7)</em> — Ошибка, когда два потока одновременно проверяют «денег хватает» и оба списывают. Проверка и списание должны идти под одним замком. ★ <a class="m-xref" href="#s5-1-novoe-znanie-byudzhet">5.1 › Новое знание: бюджет при параллельных вызов…</a></li>
+</ul>
+<p><strong>З</strong></p>
+<ul>
+<li><strong>Запасной путь (fallback)</strong> <em>(ступень 7)</em> — Что делать, если основной путь не сработал: другая модель, кэш, честный отказ. У цепочки запасных путей тоже есть потолок. ★ <a class="m-xref" href="#s5-5">5.5. Запасной путь</a> · <a class="m-xref" href="#s5-5-dorabotka-tsepochka-zapasnyh">5.5 › Доработка: цепочка запасных путей, у которо…</a></li>
+</ul>
+<p><strong>И</strong></p>
+<ul>
+<li><strong>Исключение</strong> <em>(ступень 1)</em> — Сигнал «дальше так нельзя»: прерывает выполнение и летит вверх по стеку вызовов, пока его не поймают. Непойманное печатает traceback. ★ <a class="m-xref" href="#s1-7">01 · 1.7. Исключения</a> · <a class="m-xref" href="#f00-put-isklyucheniya">00 · Учебный путь по Адонину › Шаг 9. Ошибки и исключения (гл. 12)</a> · <a class="m-xref" href="#s1-3-glubzhe-tablitsa">01 · 1.3 › Глубже: таблица диспетчеризации</a> · <a class="m-xref" href="#s1-3-6-granitsa-isklyucheniy">01 · 1.3 › 6. Граница исключений вокруг обработчика</a></li>
+</ul>
+<p><strong>К</strong></p>
+<ul>
+<li><strong>Квантиль (перцентиль)</strong> <em>(ступень 7)</em> — Значение, ниже которого лежит заданная доля наблюдений: p95 — 95% вызовов дешевле. Потолок по p95 надёжнее, чем по среднему. ★ <a class="m-xref" href="#s5-2-novoe-znanie-otsenka">5.2 › Новое знание: оценка сверху по распределени…</a> · <a class="m-xref" href="#s1-4-glubzhe-seredina-i-hvost">01 · 1.4 › Глубже: середина и хвост</a> · <a class="m-xref" href="#s1-4-hvost-3">01 · 1.4 › 3. Перцентиль по ближайшему рангу: формула…</a> · <a class="m-xref" href="#s1-4-hvost-8">01 · 1.4 › 8. По группам: перцентиль каждого узла и по…</a></li>
+<li><strong>Класс и объект</strong> <em>(ступень 1)</em> — Класс — чертёж, объект (экземпляр) — изделие по нему. <code>self</code> — ссылка на конкретный экземпляр, <code>__init__</code> заполняет его поля. ★ <a class="m-xref" href="#s1-8-dorabotka-klass-kotoryy">01 · 1.8 › Доработка: класс, который сам держит свой п…</a> · <a class="m-xref" href="#f00-put-oop">00 · Учебный путь по Адонину › Шаг 10. Классы и объекты (гл. 13–16)</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti-5">01 · 1.3 › 5. Где живут имена из for, while, включений…</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody">01 · 1.8 › Глубже: специальные методы</a></li>
+<li><strong>Ключ кэша</strong> <em>(ступень 7)</em> — Всё, от чего зависит ответ, собранное в одну строку или хэш. Забыл в ключе модель или версию корпуса — кэш врёт. ★ <a class="m-xref" href="#s5-3-dorabotka-chto-vhodit">5.3 › Доработка: что входит в ключ кэша, когда кэ…</a> · <a class="m-xref" href="#s1-4-glubzhe-hesh-5-hash-ne">01 · 1.4 › 5. hash()</a></li>
+<li><strong>Контекстный менеджер</strong> <em>(ступень 3)</em> — Объект для <code>with</code>: <code>__enter__</code> готовит ресурс, <code>__exit__</code> гарантированно закрывает или откатывает его, даже при ошибке. ★ <a class="m-xref" href="#s2-8">02 · 2.8. Контекстные менеджеры: with, __enter__…</a> · <a class="m-xref" href="#s1-2-break-shag-5">01 · 1.2 › Новое знание: break, continue… › Шаг 5. break и contin…</a></li>
+<li><strong>Контракт</strong> — Договор функции или инструмента: что принимает, что возвращает, когда отказывает и чего не имеет права менять. В коде — аннотации типов, Pydantic, явный return и docstring. ★ <a class="m-xref" href="#f00-chto-orkestrator-3-kontrakt-svyazi">00 · Что оркестратор делает… › 3. Контракт связи</a> · <a class="m-xref" href="#s1-2-nepodv-8-settle">01 · 1.2 › 8. settle: правила до неподвижной точки</a> · <a class="m-xref" href="#s1-3-pochemu-funktsii">01 · 1.3 › Почему функции</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a></li>
+<li><strong>Контур</strong> — Вся цепочка от вопроса до ответа: вход → поиск → вызов модели → проверка → ответ или отказ, с потолками и следом. ★ <a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-shest">00 · Что оркестратор делает… › Новое знание: шесть умений как исполняемая…</a> · <a class="m-xref" href="#f00-pravila-raboty-dorabotka-kak-vesti">00 · Правила работы с этой м… › Доработка: как вести свой контур, чтобы пра…</a> · <a class="m-xref" href="#s1-9-zakreplenie-predvyezdnaya">01 · 1.9 › Закрепление: предвыездная проверка комплекта</a> · <a class="m-xref" href="#s3-5-glubzhe-vremya-v">03 · 3.5 › Глубже: время в контуре</a></li>
+<li><strong>Кэш</strong> <em>(ступень 7)</em> — Память готовых ответов: тот же вопрос — ответ без нового вызова модели. В ключ входят вопрос, модель, промпт и версия корпуса; отказы и ошибки не кэшируют. ★ <a class="m-xref" href="#s5-3">5.3. Кэш повторного вопроса</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-1">01 · 1.3 › 1. Кэш на словаре: проверь, потом посчитай</a> · <a class="m-xref" href="#s1-3-pamyat-3">01 · 1.3 › 3. Отдавай копию или неизменяемое: кэш</a></li>
+</ul>
+<p><strong>О</strong></p>
+<ul>
+<li><strong>Оркестратор</strong> — Человек, который не пишет «умного агента», а управляет системой из шагов: ставит проверяемую цель, рисует схему, задаёт контракты, читает след и ставит потолки. ★ <a class="m-xref" href="#f00-chto-orkestrator">00 · Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-1-svyaz-s-umeniyami">01 · 1.1 › Связь с умениями оркестратора</a> · <a class="m-xref" href="#s1-1-input">01 · 1.1 › Новое знание: input()</a> · <a class="m-xref" href="#s1-2-6-svyaz-s">01 · 1.2 › 6. Связь с умениями оркестратора</a></li>
+<li><strong>Отказ</strong> <em>(ступень 4)</em> — Честный ответ системы «не могу / не знаю» с причиной вместо выдумки. Отказ — запланированная ветка схемы, а не авария. ★ <a class="m-xref" href="#s3-4">03 · 3.4. Полный отказ, если источника нет</a> · <a class="m-xref" href="#s1-2-4-neizvestnaya-para">01 · 1.2 › 4. Неизвестная пара (state, event)</a> · <a class="m-xref" href="#s1-3-4-svoy-potolok">01 · 1.3 › 4. Свой потолок глубины: отказ с понятным т…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a></li>
+</ul>
+<p><strong>П</strong></p>
+<ul>
+<li><strong>Параметр и аргумент</strong> <em>(ступень 1)</em> — Параметр — имя в определении <code>def f(x)</code>, аргумент — значение при вызове <code>f(5)</code>. Аргументы бывают позиционные и именованные (<code>f(x=5)</code>). ★ <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">01 · 1.3 › Глубже: функции как значения, аргументы по…</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-2-vidy-parametrov">01 · 1.3 › 2. Виды параметров: позиционные /, обычные,…</a> · <a class="m-xref" href="#s1-3-glubzhe-chistaya-1">01 · 1.3 › 1. Чистая функция: одни и те же аргументы</a></li>
+<li><strong>Переменная</strong> <em>(ступень 1)</em> — Имя, привязанное к значению (объекту). Присваивание <code>x = 5</code> не «кладёт число в ящик», а вешает ярлык <code>x</code> на объект 5. ★ <a class="m-xref" href="#s1-1">01 · 1.1. Переменные и типы данных</a> · <a class="m-xref" href="#f00-put-osnovy">00 · Учебный путь по Адонину › Шаг 1. Объекты, числа, переменные (Адонин,…</a> · <a class="m-xref" href="#s1-1-chto-takoe-peremennaya">01 · 1.1 › Что такое переменная</a> · <a class="m-xref" href="#s1-1-pravila-imen">01 · 1.1 › Новое знание: имена переменных</a></li>
+<li><strong>Повтор (retry)</strong> <em>(ступень 4)</em> — Повтор неудачного вызова с паузой и потолком попыток. Повторять только временные ошибки (таймаут, 429, 5xx), а не 400 или неверный ключ. ★ <a class="m-xref" href="#s3-5">03 · 3.5. Повтор при временных ошибках</a> · <a class="m-xref" href="#s1-1-input">01 · 1.1 › Новое знание: input()</a> · <a class="m-xref" href="#s1-4-ukaz-3-gruppovoy">01 · 1.4 › 3. Групповой индекс: когда повтор ключа нор…</a> · <a class="m-xref" href="#s1-4-glubzhe-kucha">01 · 1.4 › Глубже: очередь с приоритетом на heapq</a></li>
+<li><strong>Потолок</strong> — Жёсткий лимит на шаги, деньги, токены, время или повторы. Проверяется до шага; без потолка масштаб превращается в счёт. ★ <a class="m-xref" href="#f00-chto-orkestrator-5-potolok">00 · Что оркестратор делает… › 5. Потолок</a> · <a class="m-xref" href="#s1-1-4-nan-i">01 · 1.1 › 4. nan и inf: числа, которые ломают потолок</a> · <a class="m-xref" href="#s1-1-7-vse-vmeste">01 · 1.1 › 7. Всё вместе: цикл с денежным потолком</a> · <a class="m-xref" href="#s1-1-zakreplenie-smeta-smeny">01 · 1.1 › Закрепление: смета смены</a></li>
+<li><strong>Предохранитель (circuit breaker)</strong> <em>(ступень 7)</em> — После серии сбоев временно перестаёт звать сломанный сервис (open), через <code>cooldown_s</code> пускает пробный вызов (half-open), при успехе снова закрывается. ★ <a class="m-xref" href="#s5-4">5.4. Circuit breaker (предохранитель)</a> · <a class="m-xref" href="#s5-4-dorabotka-predohranitel">5.4 › Доработка: предохранитель, который умеет вк…</a> · <a class="m-xref" href="#s5-4-novoe-znanie-predohranitel">5.4 › Новое знание: предохранитель по доле сбоев…</a></li>
+<li><strong>Промпт</strong> <em>(ступень 4)</em> — Текст запроса к модели: инструкция, контекст, вопрос. Промпт — не контракт: модель может его нарушить, поэтому ответ проверяет код. ★ <a class="m-xref" href="#s3-4-novoe-znanie-dokument">03 · 3.4 › Новое знание: документ</a> · <a class="m-xref" href="#s1-4-glubzhe-perebor-sochetaniy">01 · 1.4 › Глубже: перебор сочетаний</a> · <a class="m-xref" href="#s1-5-escape">01 · 1.5 › Новое знание: escape-последовательности, ка…</a></li>
+</ul>
+<p><strong>С</strong></p>
+<ul>
+<li><strong>След</strong> — Запись пути: какой шаг сделан, с каким аргументом, в каком порядке и почему остановились. Проверяем след, а не «красоту» итога. ★ <a class="m-xref" href="#f00-chto-orkestrator-4-proverka-sleda">00 · Что оркестратор делает… › 4. Проверка следа, не вкуса</a> · <a class="m-xref" href="#s1-2-glubzhe-vremya-kak">01 · 1.2 › Глубже: время как потолок</a> · <a class="m-xref" href="#s1-2-4-metka-vremeni">01 · 1.2 › 4. Метка времени для следа: datetime с часо…</a> · <a class="m-xref" href="#s1-2-zakreplenie-smena-pod">01 · 1.2 › Закрепление: смена под одним дедлайном</a></li>
+<li><strong>Словарь (dict)</strong> <em>(ступень 1)</em> — Пары «ключ → значение»: <code>{&quot;step&quot;: 0}</code>. В методичке — главный способ хранить состояние агента. ★ <a class="m-xref" href="#s1-4-slovar-dict">01 · 1.4 › Словарь (dict)</a> · <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a></li>
+<li><strong>Список (list)</strong> <em>(ступень 1)</em> — Упорядоченная изменяемая коллекция: <code>[1, 2, 3]</code>. Доступ по индексу, <code>append</code> добавляет в конец. ★ <a class="m-xref" href="#s1-4-spisok-list">01 · 1.4 › Список (list)</a> · <a class="m-xref" href="#s1-2-glubzhe-sosedi-i-serii">01 · 1.2 › Глубже: for по соседям и сериям</a> · <a class="m-xref" href="#s1-2-sosedi-5-zip-longest">01 · 1.2 › 5. zip_longest: сверка двух списков разной…</a> · <a class="m-xref" href="#s1-2-else-3-pustoy">01 · 1.2 › 3. Пустой список и continue</a></li>
+<li><strong>Срок жизни записи (TTL)</strong> <em>(ступень 1)</em> — Сколько секунд запись кэша считается свежей. Возраст считают по <code>time.monotonic()</code> (часы передают параметром для проверки), граница <code>&gt;=</code>: на сроке запись уже несвежая, а <code>ttl=0</code> значит «не хранить». Устаревшую запись удаляют при чтении. Когда известно, что меняет ответ, честнее версия в ключе. ★ <a class="m-xref" href="#s1-3-pamyat-6">01 · 1.3 › 6. Свежесть: срок жизни по часам и версия в…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a></li>
+<li><strong>Стоимость прогона</strong> <em>(ступень 7)</em> — Деньги за все вызовы: токены входа × тариф входа + токены выхода × тариф выхода. Считать в целых единицах (микродолларах), а не во float. ★ <a class="m-xref" href="#s5-2">5.2. Подсчёт токенов и стоимости</a> · <a class="m-xref" href="#s1-1-zakreplenie-smeta-smeny">01 · 1.1 › Закрепление: смета смены</a> · <a class="m-xref" href="#f06-cheklisty-gotovnosti-stupen-7-potolok">06 · Чеклисты готовности › Ступень 7. Потолок и стоимость</a></li>
+<li><strong>Схема</strong> — Один лист связей системы: какие есть узлы, из какого в какой можно перейти, где стоп и где человек. В коде — словарь состояния с циклом и ветками или граф. ★ <a class="m-xref" href="#f00-chto-orkestrator-2-shema">00 · Что оркестратор делает… › 2. Схема</a> · <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-8-sborka">01 · 1.4 › 8. Сборка: run_shift</a> · <a class="m-xref" href="#s2-2-novoe-znanie-otvet">02 · 2.2 › Новое знание: «ответ или отказ» одной схемой</a> · <a class="m-xref" href="#s4-2-novoe-znanie-shema">04 · 4.2 › Новое знание: схема как таблица переходов</a></li>
+</ul>
+<p><strong>Т</strong></p>
+<ul>
+<li><strong>Таймаут</strong> <em>(ступень 4)</em> — Потолок времени на ожидание ответа: <code>timeout=(3, 30)</code> — на соединение и на чтение. Без него зависший сервер вешает весь контур. ★ <a class="m-xref" href="#s3-2-novoe-znanie-potokovyy">03 · 3.2 › Новое знание: потоковый ответ (SSE) и reque…</a> · <a class="m-xref" href="#s1-4-glubzhe-seredina-i-hvost">01 · 1.4 › Глубже: середина и хвост</a> · <a class="m-xref" href="#s1-4-hvost-4">01 · 1.4 › 4. Грязные замеры: None, NaN, bool, строки</a> · <a class="m-xref" href="#s1-2-glubzhe-logika-uprazhnenie-2">01 · 1.2 › 9. Упражнения «сделай сам» › Упражнение 2. Таймаут…</a></li>
+<li><strong>Тариф</strong> <em>(ступень 7)</em> — Цена за миллион токенов — отдельно для входа, выхода и закэшированного входа. Держать в конфиге, а не в коде. ★ <a class="m-xref" href="#s5-2-dorabotka-tsena-iz">5.2 › Доработка: цена из конфига, раздельные тари…</a> · <a class="m-xref" href="#s1-4-bisect-6-shkala">01 · 1.4 › 6. Оценка по шкале: пороги и тарифы, границ…</a> · <a class="m-xref" href="#s5-2-novoe-znanie-otsenka">5.2 › Новое знание: оценка сверху по распределени…</a> · <a class="m-xref" href="#s1-4-bisect-u2">01 · 1.4 › 12. Упражнения «сделай сам» › Упражнение 2. Найди о…</a></li>
+<li><strong>Токен</strong> <em>(ступень 7)</em> — Кусок текста, которым модель считает вход и выход; за токены платят. Правило «1 токен ≈ 4 символа» выведено для английского, для русского коэффициент измеряют на своих данных. ★ <a class="m-xref" href="#s5-2">5.2. Подсчёт токенов и стоимости</a> · <a class="m-xref" href="#s1-4-bisect-u3">01 · 1.4 › 12. Упражнения «сделай сам» › Упражнение 3. Минимал…</a></li>
+<li><strong>Толпа на промах (stampede)</strong> <em>(ступень 7)</em> — Много одновременных запросов одного ключа, которого нет в кэше: все идут в модель. Лечится замком на ключ — первый считает, остальные ждут. ★ <a class="m-xref" href="#s5-3-novoe-znanie-kesh">5.3 › Новое знание: кэш с границей по размеру и з…</a></li>
+</ul>
+<p><strong>Ф</strong></p>
+<ul>
+<li><strong>Функция</strong> <em>(ступень 1)</em> — Именованный кусок кода с входом (параметры) и выходом (<code>return</code>). Для оркестратора функция — наименьший контракт: что принимает, что возвращает, когда отказывает. ★ <a class="m-xref" href="#s1-3">01 · 1.3. Функции</a> · <a class="m-xref" href="#f00-put-funkcii">00 · Учебный путь по Адонину › Шаг 8. Функции (гл. 10–11)</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a> · <a class="m-xref" href="#s1-2-else-2-funkciya">01 · 1.2 › 2. Функция поиска без флага found</a></li>
+</ul>
+<p><strong>Ц</strong></p>
+<ul>
+<li><strong>Цель, которую можно провалить</strong> — Задача с чётким входом, запретом, признаком «готово» и заранее известным поведением при отказе. Пример: «нет источника — верни „не знаю“, а не выдумку». ★ <a class="m-xref" href="#f00-chto-orkestrator-1-tsel-kotoruyu">00 · Что оркестратор делает… › 1. Цель, которую можно провалить</a></li>
+<li><strong>Цикл событий и блокирующий вызов</strong> <em>(ступень 3)</em> — Цикл событий переключает задачи в точках <code>await</code>. Блокирующий вызов (<code>time.sleep</code>, <code>requests.get</code>) внутри <code>async</code> останавливает всех. ★ <a class="m-xref" href="#s2-9-shag-2-glavnaya">02 · 2.9 › Шаг 2. Главная опасность</a></li>
+</ul>
+</div><nav class="m-pn" aria-label="Соседние главы"><a class="m-prev" href="#ch-04">← 04. Схема, а не чат (Ступень 6)</a><a class="m-totoc" href="#m-toc">↑ Содержание</a><a class="m-next" href="#ch-06">06. Практический скелет контура и чеклисты →</a></nav>

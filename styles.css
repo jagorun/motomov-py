@@ -1031,3 +1031,6 @@ html[data-theme="dark"] .st-letters{background:var(--bg,#171914)}
   .site-header{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand dict more" "nav nav nav"}
 }
 @media print{.dx-hbtn{display:none!important}}
+
+@view-transition{navigation:auto}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}

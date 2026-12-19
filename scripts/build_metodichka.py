@@ -1,26 +1,37 @@
 #!/usr/bin/env python3
-"""Собирает metodichka.html из .md-файлов методички (Google Drive -> сайт).
+"""Собирает metodichka.html (лёгкая оболочка) + главы в data/metodichka/ из .md-файлов методички.
 
 Запуск:  python3 scripts/build_metodichka.py [ПАПКА_С_MD]   (по умолчанию /workspace/metodichka-src)
 Каждый файл NN-*.md = глава; заголовок «# ...» = название главы, «## ...» = пункты оглавления.
 Только stdlib. Шапка берётся из novosti.html, чтобы совпадать с остальным сайтом.
 
+Выходные файлы:
+  metodichka.html                   — лёгкая оболочка: шапка, оглавление, манифест, карта якорей;
+  data/metodichka/ch-NN.html        — HTML-фрагмент каждой главы (подгружается по требованию);
+  data/metodichka/terms.json        — подсказки из «Указателя терминов» (подгружается лениво);
+  data/metodichka/search-index.json — компактный индекс поиска по всем главам (подгружается при открытии поиска).
+
 Навигационная разметка бота «Методичка Python» (необязательна, главы без неё собираются как раньше):
   <a id="x"></a>                       — якорь, становится целью внутренних ссылок;
-  [текст](#x), [текст](NN-файл.md#x)   — внутренние ссылки (все главы на одной странице → #x);
+  [текст](#x), [текст](NN-файл.md#x)   — внутренние ссылки (переход работает между всеми главами);
   <!-- nav:toc:start/end -->           — блок «Оглавление файла» / «Состав раздела»;
   <!-- nav:index:start/end -->         — «Указатель терминов»: из него берутся термины для
                                          подсказок и автоссылок на `код` (js/metodichka-nav.js);
   <details><summary>…</summary> … </details> — сворачиваемое «Решение».
 Текст глав не меняется: добавляются только ссылки, якоря и обёртки.
 """
-import html, re, sys, datetime, pathlib, json
+import html, re, sys, datetime, pathlib, json, hashlib
+from html.parser import HTMLParser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/workspace/metodichka-src")
 OUT = ROOT / "metodichka.html"
+DATA_DIR = ROOT / "data" / "metodichka"
 
 def esc(s): return html.escape(s, quote=True)
+def sha8(data):
+    b = data.encode("utf-8") if isinstance(data, str) else data
+    return hashlib.sha256(b).hexdigest()[:8]
 
 def inline(t):
     codes = []
@@ -62,7 +73,7 @@ def md_to_html(lines, prefix, used):
             out.append(f"<pre><code{cls}>{esc(chr(10).join(buf))}</code></pre>"); continue
         if s.startswith("<!--"):
             flush(); nv = re.match(r"<!--\s*nav:(toc|index):(start|end)\s*-->", s)
-            if nv: out.append(("<div class=\"m-navbox\">" if nv.group(1) == "toc" else "<div class=\"m-index\">") if nv.group(2) == "start" else "</div>")
+            if nv: out.append(('<div class="m-navbox">' if nv.group(1) == "toc" else '<div class="m-index">') if nv.group(2) == "start" else "</div>")
             while i < len(lines) and "-->" not in lines[i]: i += 1
             i += 1; continue
         am = re.match(r'^<a id="([\w-]+)"></a>$', s)
@@ -86,7 +97,7 @@ def md_to_html(lines, prefix, used):
             flush(); cells = lambda r: [c.strip() for c in r.strip().strip("|").split("|")]
             head = cells(ln); i += 2; rows = []
             while i < len(lines) and lines[i].strip().startswith("|"): rows.append(cells(lines[i])); i += 1
-            t = "<div class=\"md-table\"><table><thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
+            t = '<div class="md-table"><table><thead><tr>' + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
             t += "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in rows)
             out.append(t + "</tbody></table></div>"); continue
         if s.startswith(">"):
@@ -113,7 +124,6 @@ def md_to_html(lines, prefix, used):
         if not s: flush(); i += 1; continue
         para.append(s); i += 1
     flush()
-    # закрыть li, у которых внутри вложенный список
     if KEYMAP: out = autolink(out, KEYMAP)
     return title, "\n".join(out), toc
 
@@ -184,9 +194,96 @@ def autolink(html_parts, keymap):
         res.append(part[pos:]); out.append("".join(res))
     return out
 
+class BlockExtractor(HTMLParser):
+    """Извлекает текстовые блоки главы для компактного поискового индекса (без navbox/index)."""
+    TAGS = {"p", "li", "td", "th", "pre", "summary", "h3", "h4", "h5", "h6"}
+    def __init__(self, ch_id, ch_title):
+        super().__init__(convert_charrefs=True)
+        self.ch_id = ch_id
+        self.cur_anchor = ch_id
+        self.cur_sec = ch_title
+        self.skip_div = 0
+        self.stack = []
+        self.in_code = 0
+        self.blocks = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        cls = a.get("class", "")
+        if self.skip_div:
+            if tag == "div": self.skip_div += 1
+            return
+        if tag == "div" and ("m-navbox" in cls or "m-index" in cls):
+            self.skip_div = 1
+            return
+        if tag == "span" and "m-anchor" in cls and a.get("id"):
+            self.cur_anchor = a["id"]
+            return
+        if tag == "code":
+            self.in_code += 1
+        if tag in self.TAGS:
+            if self.stack:
+                self.stack[-1][6] = True
+            tid = a.get("id", "")
+            if tid and tag in ("h3", "h4", "h5", "h6"):
+                self.cur_anchor = tid
+            self.stack.append([tag, tid, [], [], self.cur_anchor, self.cur_sec, False])
+
+    def handle_data(self, data):
+        if self.skip_div or not self.stack: return
+        top = self.stack[-1]
+        top[2].append(data)
+        if self.in_code > 0 and top[0] != "pre":
+            top[3].append(data)
+
+    def handle_endtag(self, tag):
+        if self.skip_div:
+            if tag == "div": self.skip_div -= 1
+            return
+        if tag == "code" and self.in_code > 0:
+            self.in_code -= 1
+        if self.stack and self.stack[-1][0] == tag:
+            t, tid, parts, cparts, anch, sec, has_child = self.stack.pop()
+            if t == "li" and has_child:
+                return
+            txt = re.sub(r"\s+", " ", "".join(parts)).strip()
+            if len(txt) < 2:
+                return
+            is_h = 1 if t in ("h3", "h4", "h5", "h6") else 0
+            if is_h:
+                self.cur_sec = txt
+                sec = txt
+            is_pre = 1 if t == "pre" else 0
+            code = re.sub(r"\s+", " ", " ".join(cparts)).strip() if cparts else ""
+            if len(txt) > 900:
+                txt = txt[:900]
+            self.blocks.append((tid or anch, sec, is_h, is_pre, txt, code[:240]))
+
+def build_search_index(chapters_meta):
+    secs = []
+    sec_map = {}
+    items = []
+    ch_ids = []
+    for ch_idx, (cid, title, body) in enumerate(chapters_meta):
+        ch_ids.append(cid)
+        p = BlockExtractor(cid, title)
+        p.feed(body)
+        for anch, sec, is_h, is_pre, txt, code in p.blocks:
+            si = sec_map.get(sec)
+            if si is None:
+                si = len(secs)
+                sec_map[sec] = si
+                secs.append(sec)
+            flags = (1 if is_h else 0) | (2 if is_pre else 0)
+            row = [ch_idx, anch, si, flags, txt]
+            if code:
+                row.append(code)
+            items.append(row)
+    return {"ch": ch_ids, "sec": secs, "items": items}
+
 def header():
     src = (ROOT / "novosti.html").read_text(encoding="utf-8")
-    h = re.search(r"<header class=\"site-header\">.*?</header>", src, re.S).group(0)
+    h = re.search(r'<header class="site-header">.*?</header>', src, re.S).group(0)
     h = h.replace(' class="active" aria-current="page"', "")
     if "metodichka.html" not in h:
         h = h.replace('<a href="novosti.html">Новости</a>', '<a href="novosti.html">Новости</a><a href="metodichka.html">Методичка</a>')
@@ -195,12 +292,11 @@ def header():
 CHAPTER_RX = re.compile(r"^0[0-6]-(?!rag-)[\w.-]*\.md$")
 
 def main():
-    # Главы методички — только 00–06. Файл 07-rag-spravochnik.md лежит в той же папке Drive, но это
-    # отдельный справочник RAG (страница /rag, scripts/build_rag.py) — в методичку его не берём.
     files = sorted(p for p in SRC.glob("*.md") if CHAPTER_RX.match(p.name))
     skipped = sorted(p.name for p in SRC.glob("*.md") if re.match(r"^\d\d-", p.name) and not CHAPTER_RX.match(p.name))
     if skipped: print("  пропущены (не главы методички):", ", ".join(skipped))
     if not files: sys.exit(f"нет файлов NN-*.md в {SRC}")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     used, chapters = set(), []
     terms = parse_terms(files)
     owners = {}
@@ -209,8 +305,7 @@ def main():
             owners.setdefault(k, []).append((key, t))
     for k, v in owners.items():
         exact = [x for x in v if x[1]["n"] == k]
-        if len(v) == 1 or len(exact) == 1: KEYMAP[k] = (exact or v)[0]  # «else» есть у двух терминов → не связываем
-    # «time.monotonic» узнаём и как «monotonic()», если такое короткое имя однозначно
+        if len(v) == 1 or len(exact) == 1: KEYMAP[k] = (exact or v)[0]
     short = {}
     for key, t in terms.items():
         for k in t["k"]:
@@ -222,19 +317,54 @@ def main():
         cid = "ch-" + p.name[:2]
         title, body, toc = md_to_html(lines, cid, used)
         chapters.append((cid, title or p.stem, body, toc))
-    ver = css_ver() + "-nav7"
-    terms_json = json.dumps({k: {x: t[x] for x in ("n", "s", "d", "m", "l")} for k, t in terms.items()}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    stamp = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
-    toc_html = "".join(
-        f'<li><a href="#{c}" data-ch="{c}">{inline(t)}</a>' + (f'<ol>{"".join(f"<li><a href=\"#{a}\" data-ch=\"{c}\">{inline(x)}</a></li>" for a, x in toc)}</ol>' if toc else "") + "</li>"
-        for c, t, _, toc in chapters)
+
     def pn(k):
         prv = f'<a class="m-prev" href="#{chapters[k-1][0]}">← {inline(chapters[k-1][1])}</a>' if k else '<span></span>'
         nxt = f'<a class="m-next" href="#{chapters[k+1][0]}">{inline(chapters[k+1][1])} →</a>' if k + 1 < len(chapters) else '<span></span>'
         return f'<nav class="m-pn" aria-label="Соседние главы">{prv}<a class="m-totoc" href="#m-toc">↑ Содержание</a>{nxt}</nav>'
+
+    manifest_chapters = []
+    anchor_map = {}
+    hash_acc = []
+    for k, (cid, title, body, _) in enumerate(chapters):
+        ch_html = body + pn(k)
+        (DATA_DIR / f"{cid}.html").write_text(ch_html, encoding="utf-8")
+        ch_hash = sha8(ch_html)
+        hash_acc.append(ch_hash)
+        manifest_chapters.append({"id": cid, "src": f"data/metodichka/{cid}.html?v={ch_hash}", "hash": ch_hash})
+        ids = list(dict.fromkeys([cid] + re.findall(r'\bid="([^"]+)"', ch_html)))
+        anchor_map[cid] = ids
+
+    terms_str = json.dumps({k: {x: t[x] for x in ("n", "s", "d", "m", "l")} for k, t in terms.items()}, ensure_ascii=False, separators=(",", ":"))
+    (DATA_DIR / "terms.json").write_text(terms_str, encoding="utf-8")
+    terms_hash = sha8(terms_str)
+    hash_acc.append(terms_hash)
+
+    search_data = build_search_index([(c, t, b) for c, t, b, _ in chapters])
+    search_str = json.dumps(search_data, ensure_ascii=False, separators=(",", ":"))
+    (DATA_DIR / "search-index.json").write_text(search_str, encoding="utf-8")
+    search_hash = sha8(search_str)
+    hash_acc.append(search_hash)
+
+    combined_hash = sha8("".join(hash_acc))
+    manifest_obj = {
+        "v": combined_hash,
+        "terms": f"data/metodichka/terms.json?v={terms_hash}",
+        "search": f"data/metodichka/search-index.json?v={search_hash}",
+        "chapters": manifest_chapters,
+    }
+    manifest_json = json.dumps(manifest_obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    anchors_json = json.dumps(anchor_map, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+    ver = css_ver() + "-nav8"
+    stamp = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
+    toc_html = "".join(
+        f'<li><a href="#{c}" data-ch="{c}">{inline(t)}</a>' + (f'<ol>{"".join(f"<li><a href=\"#{a}\" data-ch=\"{c}\">{inline(x)}</a></li>" for a, x in toc)}</ol>' if toc else "") + "</li>"
+        for c, t, _, toc in chapters)
     chs = "\n".join(
-        f'<details class="m-chapter" id="{c}"{" open" if k == 0 else ""}><summary><h2>{inline(t)}</h2></summary><div class="m-body">{b}{pn(k)}</div></details>'
-        for k, (c, t, b, _) in enumerate(chapters))
+        f'<details class="m-chapter" id="{c}" data-src="data/metodichka/{c}.html?v={manifest_chapters[k]["hash"]}"><summary><h2>{inline(t)}</h2></summary><div class="m-body" data-loaded="0"><p class="m-loading">Загрузка главы…</p></div></details>'
+        for k, (c, t, _, _) in enumerate(chapters))
+
     page = f'''<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -246,7 +376,6 @@ def main():
   <link rel="icon" href="https://www.motomov.ru/favicon.png" type="image/png">
   <link rel="canonical" href="https://py.motomov.ru/metodichka">
   <link rel="stylesheet" href="styles.css?v={ver}">
-  <link rel="stylesheet" href="dict-ui.css?v={ver}">
   <script>try{{var d=document.documentElement,s=localStorage;if(s.getItem("moto-theme")==="dark")d.dataset.theme="dark";var f=s.getItem("moto-fs");if(f&&f!=="1")d.dataset.fs=f;if(s.getItem("moto-comfy")==="1")d.dataset.comfy="1"}}catch(e){{}}</script>
   <style>
   .m-toc{{background:#fffcf6;border:1px solid var(--line);border-radius:1rem;padding:.9rem 1.1rem;margin:0 0 1.2rem}}
@@ -260,6 +389,7 @@ def main():
   .m-chapter>summary::after{{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}} .m-chapter[open]>summary::after{{transform:rotate(180deg)}}
   .m-chapter h2{{margin:0;font-size:1.12rem;line-height:1.3}}
   .m-body{{padding:0 1.1rem 1rem;font-size:1.04rem;line-height:1.7;max-width:46rem;overflow-wrap:anywhere}}
+  .m-loading{{color:var(--muted);font-style:italic;margin:.6rem 0}}
   .m-body h3{{font-size:1.1rem;margin:1.6rem 0 .5rem;scroll-margin-top:7rem}} .m-body h4,.m-body h5{{font-size:1rem;margin:1.2rem 0 .4rem;scroll-margin-top:7rem}}
   .m-body blockquote{{margin:1rem 0;padding:.4rem 1rem;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 .6rem .6rem 0}}
   .md-table{{overflow-x:auto}} .m-body table{{border-collapse:collapse;font-size:.92rem;margin:.8rem 0}} .m-body th,.m-body td{{border:1px solid var(--line);padding:.35rem .55rem;text-align:left;vertical-align:top}}
@@ -271,48 +401,30 @@ def main():
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="wrap">
     {header()}
-    <section class="page-intro">
-      <h1>Методичка Python для оркестратора</h1>
-      <p class="bio">{len(chapters)} глав: от основ Python до каркаса агента и чек-листов. Обновляется утром и вечером. Последняя сборка: {stamp} (МСК).</p>
-    </section>
-    <details class="m-toc" id="m-toc" open><summary>Оглавление</summary><ol>{toc_html}</ol></details>
-    <div class="m-tools"><a class="m-sbtn m-pbtn" id="m-pbtn" href="#f00-uchebnyy-put">🧭 Путь новичка</a><button type="button" class="m-sbtn" id="m-sbtn" aria-haspopup="dialog">🔍 Поиск по методичке</button><button type="button" class="m-sbtn" id="m-dbtn" aria-haspopup="dialog">📖 Словарь терминов</button><button type="button" id="m-open">Развернуть все главы</button><button type="button" id="m-close">Свернуть все</button></div>
-    {chs}
+    <main>
+      <section class="page-intro">
+        <h1>Методичка Python для оркестратора</h1>
+        <p class="bio">{len(chapters)} глав: от основ Python до каркаса агента и чек-листов. Обновляется утром и вечером. Последняя сборка: {stamp} (МСК).</p>
+      </section>
+      <details class="m-toc" id="m-toc" open><summary>Оглавление</summary><ol>{toc_html}</ol></details>
+      <div class="m-tools"><a class="m-sbtn m-pbtn" id="m-pbtn" href="#f00-uchebnyy-put">🧭 Путь новичка</a><button type="button" class="m-sbtn" id="m-sbtn" aria-haspopup="dialog">🔍 Поиск по методичке</button><button type="button" class="m-sbtn" id="m-dbtn" aria-haspopup="dialog">📖 Словарь терминов</button><button type="button" id="m-open">Развернуть все главы</button><button type="button" id="m-close">Свернуть все</button></div>
+      {chs}
+    </main>
     <div class="m-fab" id="m-fab" hidden><button type="button" id="m-top" aria-label="Наверх, к содержанию">↑ Содержание</button><button type="button" id="m-sfab" aria-label="Поиск по методичке">🔍</button><button type="button" id="m-dfab" aria-label="Словарь терминов">📖</button><a id="m-pfab" class="m-pfab" href="#f00-uchebnyy-put" aria-label="Путь новичка">🧭</a><button type="button" id="m-sec" aria-expanded="false" aria-controls="m-panel">☰ Разделы</button></div>
     <div class="m-panel" id="m-panel" hidden role="dialog" aria-label="Разделы методички"><div class="m-panel-head"><b>Разделы</b><button type="button" id="m-pclose" aria-label="Закрыть">✕</button></div><ol>{toc_html}</ol></div>
     <footer class="site"><a href="https://www.motomov.ru/">motomov.ru</a> · <a href="https://github.com/jagorun/motomov-py">репозиторий</a></footer>
   </div>
-  <script type="application/json" id="m-terms">{terms_json}</script>
-  <script src="js/app.js?v={ver}" defer></script>
+  <script type="application/json" id="m-manifest">{manifest_json}</script>
+  <script type="application/json" id="m-anchors">{anchors_json}</script>
   <script>window.__DV="{ver}";</script>
-  <script src="js/dict-ui.js?v={ver}" defer></script>
+  <script src="js/app.js?v={ver}" defer></script>
   <script src="js/metodichka-nav.js?v={ver}" defer></script>
-  <script>
-  (function(){{
-    var all=function(){{return document.querySelectorAll('.m-chapter');}};
-    function reveal(){{var h=decodeURIComponent(location.hash.slice(1));if(!h)return;var el=document.getElementById(h);if(!el)return;var d=el.closest('.m-chapter');if(d&&!d.open){{d.open=true;el.scrollIntoView();}}}}
-    window.addEventListener('hashchange',reveal);document.addEventListener('DOMContentLoaded',reveal);reveal();
-    document.getElementById('m-open').onclick=function(){{all().forEach(function(d){{d.open=true;}});}};
-    document.getElementById('m-close').onclick=function(){{all().forEach(function(d){{d.open=false;}});}};
-    var fab=document.getElementById('m-fab'),panel=document.getElementById('m-panel'),sec=document.getElementById('m-sec');
-  function setPanel(o){{panel.hidden=!o;sec.setAttribute('aria-expanded',o);if(o){{var c=panel.querySelector('a.cur');if(c)c.scrollIntoView({{block:'center'}});}}}}
-  sec.onclick=function(){{setPanel(panel.hidden);}};document.getElementById('m-pclose').onclick=function(){{setPanel(false);}};
-  document.getElementById('m-top').onclick=function(){{setPanel(false);var t=document.getElementById('m-toc');t.open=true;t.scrollIntoView({{behavior:'smooth'}});}};
-  document.addEventListener('keydown',function(e){{if(e.key==='Escape')setPanel(false);}});
-  panel.querySelectorAll('a').forEach(function(a){{a.addEventListener('click',function(){{var d=document.getElementById(a.dataset.ch);if(d)d.open=true;setPanel(false);}});}});
-  document.querySelectorAll('.m-pn a').forEach(function(a){{a.addEventListener('click',function(){{var d=document.querySelector(a.getAttribute('href'));if(d&&d.tagName==='DETAILS')d.open=true;}});}});
-  var heads=[].slice.call(document.querySelectorAll('.m-chapter, .m-body h3'));
-  function onScroll(){{fab.hidden=scrollY<600;var cur=null;for(var i=0;i<heads.length;i++){{var h=heads[i];if(h.tagName==='H3'&&!h.closest('.m-chapter').open)continue;if(h.getBoundingClientRect().top<140)cur=h.id;else break;}}
-    panel.querySelectorAll('a').forEach(function(a){{a.classList.toggle('cur',a.getAttribute('href')==='#'+cur);}});}}
-  addEventListener('scroll',onScroll,{{passive:true}});onScroll();
-  document.querySelectorAll('.m-toc a').forEach(function(a){{a.addEventListener('click',function(){{var d=document.getElementById(a.dataset.ch);if(d)d.open=true;}});}});
-  }})();
-  </script>
 </body>
 </html>
 '''
     OUT.write_text(page, encoding="utf-8")
-    print(f"OK: {OUT} · глав: {len(chapters)} · терминов: {len(terms)} · якорей: {len(anchors)} · из {SRC}")
+    total_anchors = sum(len(v) for v in anchor_map.values())
+    print(f"OK: {OUT} ({len(page.encode('utf-8'))} B) + {DATA_DIR} · глав: {len(chapters)} · терминов: {len(terms)} · якорей: {total_anchors} · блоков поиска: {len(search_data['items'])} · v={combined_hash}")
 
 def css_ver():
     m = re.search(r'styles\.css\?v=([\w.-]+)', (ROOT / "novosti.html").read_text(encoding="utf-8"))

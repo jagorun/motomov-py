@@ -907,56 +907,15 @@ async function loadFeed(list, opts) {
 async function loadBrief(id, kind) {
   const root = document.getElementById("brief-root");
   const wantYoutube = kind === "youtube" || (id && String(id).startsWith("yt-"));
-  // выпуск ИИ или YouTube — большой briefs.json (python) не нужен
-  const needPython = kind !== "ai" && kind !== "youtube";
-  // выпуск ИИ: файл текста тянем сразу, параллельно с лентой (раньше — после неё)
-  const itemEarly = kind === "ai" && id ? loadAiItem(id).catch(() => null) : null;
-  const fetches = [
-    needPython ? fetchJson("data/briefs.json") : Promise.resolve([]),
-    kind === "youtube" ? Promise.resolve([]) : fetchJson("data/novosti.json")
-  ];
-  if (wantYoutube || !kind) fetches.push(fetchJson("data/youtube.json"));
-  const results = await Promise.all(fetches);
-  const python = results[0];
-  const ai = results[1];
-  const youtube = results[2] || [];
-  let pool;
-  if (kind === "ai") {
-    pool = ai;
-  } else if (kind === "youtube") {
-    pool = youtube;
-  } else if (kind) {
-    pool = python.filter((it) => it.kind === kind);
-    if (!pool.some((it) => it.id === id)) pool = python;
-  } else {
-    const inYt = youtube.find((it) => it.id === id);
-    if (inYt) {
-      pool = youtube;
-    } else {
-      const inPy = python.find((it) => it.id === id);
-      pool = inPy ? python : ai.concat(python);
+  const tryAiDirect = Boolean(id && !wantYoutube && (!kind || kind === "ai"));
+
+  const renderAi = (brief, initialPool) => {
+    document.title = brief.title + " \u00b7 py.motomov.ru";
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && (brief.summary || brief.title)) {
+      metaDesc.setAttribute("content", String(brief.summary || brief.title).slice(0, 220));
     }
-  }
-  const i = id ? pool.findIndex((it) => it.id === id) : -1;
-  let brief = i >= 0 ? pool[i] : null;
-  if (brief && brief.kind === "ai" && !Array.isArray(brief.body)) {
-    const full = await (itemEarly && brief.id === id ? itemEarly : loadAiItem(brief.id));
-    if (full) brief = full;
-  }
-  if (!brief) { root.innerHTML = `<div class="empty">Сводка не найдена${id ? " («" + escapeHtml(id) + "»)" : ""}. <a href="archive.html">К архиву</a> · <a href="news.html">К python</a> · <a href="youtube.html">К YouTube</a></div>`; return; }
-  document.title = brief.title + " \u00b7 py.motomov.ru";
-  const same = pool.filter((it) => it.kind === brief.kind);
-  const si = same.findIndex((it) => it.id === brief.id);
-  const prev = same[si - 1];
-  const next = same[si + 1];
-  let backHref = "news.html";
-  let backLabel = "К ленте python";
-  if (brief.kind === "ai") { backHref = "archive.html"; backLabel = "К архиву"; }
-  if (brief.kind === "youtube") { backHref = "youtube.html"; backLabel = "К YouTube"; }
-  if (brief.kind === "ai") {
     const issue = renderAiIssue(brief);
-    const newer = same[si - 1];
-    const older = same[si + 1];
     const slot = newsSlot(brief);
     const navBtn = (it, dir) => {
       const label = dir === "older" ? "← Предыдущий выпуск" : "Следующий выпуск →";
@@ -964,7 +923,15 @@ async function loadBrief(id, kind) {
         ? `<a class="issue-nav-btn ${dir}" href="${briefHref(it)}" rel="${dir === "older" ? "prev" : "next"}"><small>${label}</small><span class="nav-when">${escapeHtml(dayLabel(it.date) + " \u00b7 " + newsSlot(it).label)}</span><span class="nav-title">${escapeHtml(newsHeadline(it))}</span></a>`
         : `<span class="issue-nav-btn ${dir} disabled"><small>${label}</small><span class="nav-when">${dir === "older" ? "это самый ранний" : "это самый свежий"}</span></span>`;
     };
-    const pager = `<nav class="issue-nav" aria-label="Соседние выпуски">${navBtn(older, "older")}${navBtn(newer, "newer")}</nav>`;
+    const pagerHtml = (older, newer) => `${navBtn(older, "older")}${navBtn(newer, "newer")}`;
+    let older = null, newer = null;
+    if (Array.isArray(initialPool) && initialPool.length) {
+      const same = initialPool.filter((it) => it.kind === brief.kind);
+      const si = same.findIndex((it) => it.id === brief.id);
+      newer = si > 0 ? same[si - 1] : null;
+      older = si >= 0 ? same[si + 1] : null;
+    }
+    const pager = `<nav class="issue-nav" id="issue-nav-slot" aria-label="Соседние выпуски">${initialPool ? pagerHtml(older, newer) : ""}</nav>`;
     const topic = brief.topic && brief.topic.length <= 60 ? `<span class="issue-topic">${escapeHtml(brief.topic)}</span>` : "";
     const stats = issue && (issue.items || issue.terms)
       ? `<span class="issue-stats">${issue.items ? issue.items + " " + ruPlural(issue.items, "новость", "новости", "новостей") : ""}${issue.items && issue.terms ? " · " : ""}${issue.terms ? issue.terms + " " + ruPlural(issue.terms, "термин", "термина", "терминов") + " в словаре" : ""}</span>`
@@ -997,14 +964,103 @@ async function loadBrief(id, kind) {
         setTimeout(() => { s.textContent = "Поделиться"; }, 1800);
       }
     });
+    // Ленивая подгрузка соседних выпусков из data/novosti.json (не блокирует LCP и первый экран)
+    let navPromise = null;
+    const ensureNeighbors = () => {
+      if (initialPool) return Promise.resolve();
+      if (!navPromise) {
+        navPromise = fetchJson("data/novosti.json").then((ai) => {
+          if (!Array.isArray(ai) || !ai.length) return;
+          const same = ai.filter((it) => it.kind === brief.kind);
+          const si = same.findIndex((it) => it.id === brief.id);
+          newer = si > 0 ? same[si - 1] : null;
+          older = si >= 0 ? same[si + 1] : null;
+          const navEl = document.getElementById("issue-nav-slot");
+          if (navEl) navEl.innerHTML = pagerHtml(older, newer);
+        }).catch(() => {});
+      }
+      return navPromise;
+    };
+    if (!initialPool) {
+      const navEl = document.getElementById("issue-nav-slot");
+      if (navEl && "IntersectionObserver" in window) {
+        const io = new IntersectionObserver((ens) => {
+          if (ens.some((en) => en.isIntersecting)) { io.disconnect(); ensureNeighbors(); }
+        }, { rootMargin: "400px 0px" });
+        io.observe(navEl);
+      } else {
+        setTimeout(ensureNeighbors, 1500);
+      }
+    }
     document.addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (e.key === "[" && older) location.href = briefHref(older);
-      if (e.key === "]" && newer) location.href = briefHref(newer);
+      if (e.key === "[" || e.key === "]") {
+        ensureNeighbors().then(() => {
+          if (e.key === "[" && older) location.href = briefHref(older);
+          if (e.key === "]" && newer) location.href = briefHref(newer);
+        });
+      }
     });
+  };
+
+  // Быстрый путь: сначала запрашиваем только точечный /data/novosti/items/<id>.json
+  if (tryAiDirect) {
+    const direct = await loadAiItem(id).catch(() => null);
+    if (direct && direct.id && Array.isArray(direct.body)) {
+      if (!direct.kind) direct.kind = "ai";
+      renderAi(direct, null);
+      return;
+    }
+  }
+
+  // Фолбэк: грузим общие JSON только если точечный выпуск не найден (404) или запрошен python/youtube
+  const needPython = kind !== "ai" && kind !== "youtube";
+  const fetches = [
+    needPython ? fetchJson("data/briefs.json") : Promise.resolve([]),
+    kind === "youtube" ? Promise.resolve([]) : fetchJson("data/novosti.json")
+  ];
+  if (wantYoutube || !kind) fetches.push(fetchJson("data/youtube.json"));
+  const results = await Promise.all(fetches);
+  const python = results[0];
+  const ai = results[1];
+  const youtube = results[2] || [];
+  let pool;
+  if (kind === "ai") {
+    pool = ai;
+  } else if (kind === "youtube") {
+    pool = youtube;
+  } else if (kind) {
+    pool = python.filter((it) => it.kind === kind);
+    if (!pool.some((it) => it.id === id)) pool = python;
+  } else {
+    const inYt = youtube.find((it) => it.id === id);
+    if (inYt) {
+      pool = youtube;
+    } else {
+      const inPy = python.find((it) => it.id === id);
+      pool = inPy ? python : ai.concat(python);
+    }
+  }
+  const i = id ? pool.findIndex((it) => it.id === id) : -1;
+  let brief = i >= 0 ? pool[i] : null;
+  if (brief && brief.kind === "ai" && !Array.isArray(brief.body)) {
+    const full = await loadAiItem(brief.id).catch(() => null);
+    if (full) brief = full;
+  }
+  if (!brief) { root.innerHTML = `<div class="empty">Сводка не найдена${id ? " («" + escapeHtml(id) + "»)" : ""}. <a href="archive.html">К архиву</a> · <a href="news.html">К python</a> · <a href="youtube.html">К YouTube</a></div>`; return; }
+  if (brief.kind === "ai") {
+    renderAi(brief, pool);
     return;
   }
+  document.title = brief.title + " \u00b7 py.motomov.ru";
+  const same = pool.filter((it) => it.kind === brief.kind);
+  const si = same.findIndex((it) => it.id === brief.id);
+  const prev = same[si - 1];
+  const next = same[si + 1];
+  let backHref = "news.html";
+  let backLabel = "К ленте python";
+  if (brief.kind === "youtube") { backHref = "youtube.html"; backLabel = "К YouTube"; }
   root.innerHTML = `<span class="badge">${kindLabel(brief.kind)} \u00b7 ${escapeHtml(brief.dateLabel)} \u00b7 ${escapeHtml(brief.topic || "")}</span><h1>${escapeHtml(brief.title)}</h1><p class="bio" style="margin:0.6rem 0 1.1rem">${escapeHtml(brief.summary)}</p><article class="article">${renderBody(brief.body || [])}</article><div class="pager">${prev ? `<a class="ghost-btn" href="${briefHref(prev)}">← ${escapeHtml(prev.title)}</a>` : `<a class="ghost-btn" href="${backHref}">${backLabel}</a>`}${next ? `<a class="ghost-btn" href="${briefHref(next)}">${escapeHtml(next.title)} →</a>` : `<a class="ghost-btn" href="${backHref}">${backLabel} →</a>`}</div>`;
 }
 function pySlovarHaystack(it) {
@@ -1253,7 +1309,7 @@ function loadAiItem(id) {
      что подъезжает к экрану, — иначе десятки тысяч <span> строятся при загрузке и тормозят телефон */
   const run = (root) => {
     const els = (root || document).querySelectorAll("pre > code");
-    if (root || els.length < 40 || !("IntersectionObserver" in window)) { els.forEach(one); return; }
+    if (els.length < 40 || !("IntersectionObserver" in window)) { els.forEach(one); return; }
     const io = new IntersectionObserver((es) => es.forEach((en) => {
       if (!en.isIntersecting) return;
       const el = en.target; if (el.children.length && !el.dataset.hl) return; /* в блоке подсвечен найденный текст — не трогаем */
