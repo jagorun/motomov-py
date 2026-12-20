@@ -194,6 +194,31 @@ def autolink(html_parts, keymap):
         res.append(part[pos:]); out.append("".join(res))
     return out
 
+class _TextCounter(HTMLParser):
+    """Считает слова главы так же, как браузер (textContent, пробелы схлопнуты)."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"): self.skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self.skip: self.skip -= 1
+
+    def handle_data(self, data):
+        if not self.skip: self.parts.append(data)
+
+
+def count_words(fragment):
+    p = _TextCounter()
+    p.feed(fragment)
+    p.close()
+    t = re.sub(r"\s+", " ", "".join(p.parts)).strip()
+    return len(t.split(" ")) if t else 0
+
+
 class BlockExtractor(HTMLParser):
     """Извлекает текстовые блоки главы для компактного поискового индекса (без navbox/index)."""
     TAGS = {"p", "li", "td", "th", "pre", "summary", "h3", "h4", "h5", "h6"}
@@ -331,7 +356,7 @@ def main():
         (DATA_DIR / f"{cid}.html").write_text(ch_html, encoding="utf-8")
         ch_hash = sha8(ch_html)
         hash_acc.append(ch_hash)
-        manifest_chapters.append({"id": cid, "src": f"data/metodichka/{cid}.html?v={ch_hash}", "hash": ch_hash})
+        manifest_chapters.append({"id": cid, "src": f"data/metodichka/{cid}.html?v={ch_hash}", "hash": ch_hash, "words": count_words(ch_html)})
         ids = list(dict.fromkeys([cid] + re.findall(r'\bid="([^"]+)"', ch_html)))
         anchor_map[cid] = ids
 
@@ -356,7 +381,7 @@ def main():
     manifest_json = json.dumps(manifest_obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     anchors_json = json.dumps(anchor_map, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
-    ver = css_ver() + "-nav8"
+    ver = css_ver() + "-nav9"
     stamp = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
     toc_html = "".join(
         f'<li><a href="#{c}" data-ch="{c}">{inline(t)}</a>' + (f'<ol>{"".join(f"<li><a href=\"#{a}\" data-ch=\"{c}\">{inline(x)}</a></li>" for a, x in toc)}</ol>' if toc else "") + "</li>"

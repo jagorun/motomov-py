@@ -1550,16 +1550,28 @@ function loadAiItem(id) {
     readingBar(hero, list, [starBtn(item), readBtn(item.key)]);
     const end = mk('<div class="ux-endmark"></div>'); end.appendChild(readBtn(item.key, "✓ Отметить дорожку прочитанной")); list.after(end); syncMarks();
   }
+  /* Методичка: главы подгружаются лениво, до загрузки в .m-body только «Загрузка главы…».
+     Число слов берём из манифеста (поле words, его пишет сборщик); без него — из уже загруженной главы. */
+  function metodWords(d) {
+    const body = d.querySelector(".m-body");
+    if (body && body.dataset.loaded !== "0") return words(body);
+    try {
+      const m = JSON.parse((document.getElementById("m-manifest") || {}).textContent || "{}");
+      const c = (m.chapters || []).find((x) => x.id === d.id);
+      if (c && typeof c.words === "number") return c.words;
+    } catch (e) {}
+    return words(body);
+  }
   function setupMetod() {
     const chs = document.querySelectorAll(".m-chapter"); if (!chs.length) return;
     const intro = document.querySelector(".page-intro") || document.querySelector(".m-tools");
-    readingBar(intro, Array.from(chs).reduce((a, d) => a + words(d.querySelector(".m-body")), 0), []);
+    readingBar(intro, Array.from(chs).reduce((a, d) => a + metodWords(d), 0), []);
     chs.forEach((d) => {
       const s = d.querySelector(":scope > summary"), body = d.querySelector(".m-body"); if (!s || !body || s.querySelector(".ux-mini")) return;
-      s.appendChild(mk(`<span class="ux-chtime">≈ ${minutes(body)} мин</span>`));
+      s.appendChild(mk(`<span class="ux-chtime">≈ ${minutes(metodWords(d))} мин</span>`));
       s.appendChild(starBtn({ key: "ch:" + d.id, type: "ch", title: txt(s.querySelector("h2")), href: "metodichka.html#" + d.id }, true));
       const end = mk('<div class="ux-endmark"></div>'); end.appendChild(readBtn("ch:" + d.id, "✓ Глава прочитана"));
-      const pn = body.querySelector(":scope > .m-pn"); pn ? pn.before(end) : body.appendChild(end);
+      body.after(end); // после .m-body: ленивая подгрузка главы заменяет содержимое .m-body и стирала бы отметку
     });
     markLists(); syncMarks();
   }
