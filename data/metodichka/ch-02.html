@@ -1483,7 +1483,7 @@ call_llm.reset()
 print(call_llm(&quot;d&quot;), call_llm.__name__)
 # ожидаем: call_llm: потолок 2 вызовов {&#x27;calls&#x27;: 2}
 # ожидаем: ответ на &#x27;d&#x27; call_llm</code></pre>
-<p>Состояние своё у <strong>каждой</strong> обёрнутой функции: <code>state</code> создаётся при декорировании, а не один раз на весь декоратор. Если бы <code>calls</code> был атрибутом <code>self</code>, две функции с <code>@limited(2)</code> делили бы общий счётчик.</p>
+<p>Состояние своё у <strong>каждой</strong> обёрнутой функции: <code>state</code> создаётся при декорировании, а не один раз на весь декоратор. Если бы <code>calls</code> был атрибутом <a class="m-term" href="#s1-8-oop-shag-3" data-t="self"><code>self</code></a>, две функции с <code>@limited(2)</code> делили бы общий счётчик.</p>
 <p><strong>2. <code>__wrapped__</code> — исходная функция под всеми обёртками.</strong> <code>functools.wraps</code> не только копирует имя и docstring, но и кладёт ссылку на исходную функцию в атрибут <code>__wrapped__</code>. Это «чёрный ход» для тестов: проверить логику функции <strong>без</strong> повторов, кэша и пауз.</p>
 <pre><code class="lang-python">import functools, inspect, time
 
@@ -1522,7 +1522,7 @@ print(inspect.signature(parse), inspect.unwrap(parse) is parse.__wrapped__)
 <span class="m-anchor" id="s2-4-novoe-znanie-tipichnye-oshibki"></span>
 <p><strong>Типичные ошибки.</strong></p>
 <ol>
-<li>Состояние декоратора на уровне модуля или <code>self</code> — общее для всех функций и всех тестов. Тест, прошедший первым, «съедает» потолок у следующего. Отсюда <code>reset()</code> или новое декорирование в каждом тесте.</li>
+<li>Состояние декоратора на уровне модуля или <a class="m-term" href="#s1-8-oop-shag-3" data-t="self"><code>self</code></a> — общее для всех функций и всех тестов. Тест, прошедший первым, «съедает» потолок у следующего. Отсюда <code>reset()</code> или новое декорирование в каждом тесте.</li>
 <li>Декоратор без <code>@wraps</code>: пропадают имя, docstring, подпись и <a class="m-term" href="#s2-4-novoe-znanie-dekorator" data-t="functools.wraps и __wrapped__"><code>__wrapped__</code></a> — журнал пишет <code>wrapper</code>, а схема инструмента ломается.</li>
 <li>Тестировать <strong>только</strong> через <code>__wrapped__</code>. Он проверяет логику функции, но не то, что обёртка подключена правильно. Нужны оба теста: логика через <code>__wrapped__</code> и поведение обёртки на заглушке.</li>
 </ol>
