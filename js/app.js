@@ -1792,6 +1792,22 @@ async function vzFeedHero(items, opts) {
   await show(false);
 }
 
+/* 21.12.2026: раздел «Роадмап Python для оркестратора» (roadmap.html) — первым пунктом в меню «Ещё» на всех страницах.
+   В главную строку меню не ставим: там уже ровно помещаются 7 пунктов, восьмой обрезал бы «Архив».
+   Добавляется скриптом, чтобы ссылка была и на страницах, которые собирают рутины (методичка, дорожки). */
+(function () {
+  const more = document.querySelector(".site-header .nav-more-list");
+  if (!more || more.querySelector('a[href="roadmap.html"]')) return;
+  const a = document.createElement("a");
+  a.href = "roadmap.html"; a.textContent = "Роадмап Python для оркестратора";
+  const path = location.pathname.replace(/\/$/, "");
+  if (/(^|\/)roadmap(\.html)?$/.test(path)) {
+    a.classList.add("active"); a.setAttribute("aria-current", "page");
+    const d = more.closest(".nav-more"); if (d) d.classList.add("has-active");
+  }
+  more.prepend(a);
+})();
+
 /* 07.12.2026: пункт «RAG» (справочник RAG с нуля, rag.html) в главном меню на всех страницах — сразу после «Методички» */
 (function () {
   const nav = document.querySelector(".site-header .nav");

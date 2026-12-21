@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Роадмап Python для оркестратора · py.motomov.ru</title>
+  <meta name="description" content="Роадмап Python для оркестратора: верхушка айсберга, которую нужно понимать самому — как связаны среда, данные, сеть, модели ИИ, агенты, память и выпуск. Шесть ступеней с отметками прогресса, карта связей, гайд по библиотекам и чеклист приёмки кода от ИИ-агента.">
+  <meta name="theme-color" content="#f3efe6">
+  <link rel="icon" href="https://www.motomov.ru/favicon.png" type="image/png">
+  <link rel="canonical" href="https://py.motomov.ru/roadmap">
+  <link rel="stylesheet" href="styles.css?v=ui20261221rm">
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.sys="1";var t=s.getItem("moto-theme");if(t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))d.dataset.theme="dark";var f=s.getItem("moto-fs");if(f&&f!=="1")d.dataset.fs=f;if(s.getItem("moto-comfy")==="1")d.dataset.comfy="1"}catch(e){}</script>
+  <style>
+  .rm-main{display:block}
+  .rm-hero{margin:0 0 1.1rem}
+  .rm-hero h1{font-size:1.55rem;line-height:1.25;margin:0 0 .4rem}
+  .rm-hero .rm-lead{color:var(--muted);margin:0}
+  .rm-toc{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 1.2rem}
+  .rm-toc a{font-size:.88rem;padding:.35rem .75rem;border-radius:999px;border:1px solid var(--line);color:var(--text);text-decoration:none;background:var(--card)}
+  .rm-toc a:hover{background:var(--accent-soft)}
+  .rm-sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.1rem 1.2rem;margin:0 0 1rem;scroll-margin-top:4.5rem}
+  .rm-sec>h2{font-size:1.2rem;color:var(--accent);margin:0 0 .6rem;line-height:1.3}
+  .rm-sec h3{font-size:1rem;margin:1rem 0 .35rem}
+  .rm-sec p{margin:.4rem 0}
+  .rm-sec code,.rm-topic code,.rm-lib code{font-size:.9em;background:var(--inl-bg,#eef1f4);padding:.05rem .3rem;border-radius:.3rem;overflow-wrap:anywhere}
+  /* три уровня */
+  .rm-levels{display:grid;gap:.7rem;grid-template-columns:repeat(3,minmax(0,1fr));margin:.8rem 0 .2rem}
+  .rm-level{border:1px solid var(--line);border-radius:.9rem;padding:.75rem .85rem;background:var(--card-solid,#fffcf6)}
+  .rm-level b{display:block;color:var(--accent);margin-bottom:.25rem}
+  .rm-level p{font-size:.93rem;margin:0}
+  .rm-lvl-n{display:inline-block;font-size:.75rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+  /* карта связей */
+  .rm-map{display:grid;gap:.6rem;margin:.6rem 0 .2rem}
+  .rm-node{border:1px solid var(--line);border-radius:.9rem;padding:.7rem .85rem;background:var(--card-solid,#fffcf6);min-width:0}
+  .rm-node h3{margin:0 0 .3rem;font-size:1rem;color:var(--accent)}
+  .rm-node ul{margin:.2rem 0 .4rem;padding-left:1.1rem;font-size:.93rem}
+  .rm-node li{margin:.1rem 0}
+  .rm-break{font-size:.86rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:.35rem;margin:.3rem 0 0}
+  .rm-break b{color:var(--text);font-weight:600}
+  .rm-arms{display:grid;gap:.6rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rm-arrow{display:flex;justify-content:center;align-items:center;color:var(--accent);font-size:1.3rem;line-height:1;height:1.4rem}
+  .rm-arrow span{font-size:.78rem;color:var(--muted);margin-left:.4rem}
+  .rm-node.core{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .rm-node.ring{border-style:dashed}
+  .rm-tag{display:inline-block;font-size:.72rem;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin-bottom:.15rem}
+  /* прогресс и фильтры */
+  .rm-progress{position:sticky;top:.4rem;z-index:20;background:var(--card-solid,#fffcf6);border:1px solid var(--line);border-radius:.9rem;padding:.6rem .85rem;margin:.6rem 0 .8rem;box-shadow:0 6px 18px rgba(30,40,30,.08)}
+  .rm-progress-row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.93rem}
+  .rm-bar{height:.55rem;border-radius:999px;background:var(--accent-soft);overflow:hidden;margin-top:.45rem}
+  .rm-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+  .rm-reset{font:inherit;font-size:.82rem;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:.2rem .65rem;cursor:pointer}
+  .rm-filters{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 .8rem}
+  .rm-filters button,.rm-libfilters button{font:inherit;font-size:.88rem;padding:.4rem .8rem;border-radius:999px;border:1px solid var(--line);background:var(--card-solid,#fffcf6);color:var(--text);cursor:pointer;min-height:38px}
+  .rm-filters button[aria-pressed="true"],.rm-libfilters button[aria-pressed="true"]{background:var(--accent);color:#f7f4ea;border-color:var(--accent)}
+  html[data-theme="dark"] .rm-filters button[aria-pressed="true"],html[data-theme="dark"] .rm-libfilters button[aria-pressed="true"]{color:#122015}
+  /* ступени */
+  .rm-step{border:1px solid var(--line);border-radius:1rem;margin:0 0 .8rem;background:var(--card-solid,#fffcf6);scroll-margin-top:7rem}
+  .rm-step>summary{list-style:none;cursor:pointer;padding:.85rem 1rem;display:flex;align-items:center;gap:.7rem}
+  .rm-step>summary::-webkit-details-marker{display:none}
+  .rm-step>summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
+  .rm-step[open]>summary::after{transform:rotate(180deg)}
+  .rm-step-n{flex:none;width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#f7f4ea;font-weight:700}
+  html[data-theme="dark"] .rm-step-n{color:#122015}
+  .rm-step-t{font-weight:600;line-height:1.3;min-width:0}
+  .rm-step-t small{display:block;font-weight:400;color:var(--muted);font-size:.82rem;margin-top:.1rem}
+  .rm-step-body{padding:0 1rem 1rem}
+  .rm-step-intro{color:var(--muted);font-size:.95rem;margin:.1rem 0 .6rem}
+  .rm-topic{border-top:1px solid var(--line);padding:.55rem 0}
+  .rm-topic-head{display:flex;align-items:flex-start;gap:.6rem}
+  .rm-topic-head label{display:flex;align-items:flex-start;gap:.55rem;cursor:pointer;flex:1;min-width:0;font-weight:600;line-height:1.35}
+  .rm-topic-head input{flex:none;width:1.15rem;height:1.15rem;margin:.12rem 0 0;accent-color:var(--accent);cursor:pointer}
+  .rm-check-t{font-weight:400;font-size:.78rem;color:var(--muted);white-space:nowrap;margin-top:.15rem}
+  .rm-topic.is-done .rm-topic-title{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+  .rm-topic details{margin:.3rem 0 0 1.7rem}
+  .rm-topic details>summary{cursor:pointer;color:var(--accent);font-size:.9rem}
+  .rm-topic dl{margin:.4rem 0 .2rem;display:grid;gap:.35rem}
+  .rm-topic dt{font-weight:600;font-size:.88rem;color:var(--accent)}
+  .rm-topic dd{margin:0;font-size:.95rem}
+  .rm-topic dd ul{margin:.1rem 0;padding-left:1.1rem}
+  .rm-links a{display:inline-block;margin:.1rem .5rem .1rem 0}
+  /* библиотеки */
+  .rm-libtools{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.4rem 0 .8rem}
+  .rm-libtools input{flex:1 1 14rem;min-width:0;font:inherit;font-size:1rem;padding:.55rem .8rem;border-radius:.8rem;border:1px solid var(--line);background:var(--card-solid,#fffcf6);color:var(--text)}
+  .rm-libfilters{display:flex;gap:.4rem;flex-wrap:wrap;width:100%}
+  .rm-libcount{font-size:.85rem;color:var(--muted);margin:0 0 .5rem}
+  .rm-group h3{margin:1rem 0 .5rem;color:var(--accent)}
+  .rm-libs{display:grid;gap:.6rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rm-lib{border:1px solid var(--line);border-radius:.9rem;padding:.7rem .85rem;background:var(--card-solid,#fffcf6);min-width:0}
+  .rm-lib h4{margin:0 0 .3rem;font-size:1rem}
+  .rm-lib p{margin:.25rem 0;font-size:.93rem}
+  .rm-lib p b{color:var(--accent);font-weight:600}
+  .rm-lib .rm-ask{border-left:3px solid var(--line);padding-left:.55rem;color:var(--muted)}
+  .rm-warn{background:rgba(190,120,30,.1);border-radius:.5rem;padding:.3rem .5rem}
+  /* чеклист */
+  .rm-check10{list-style:none;padding:0;margin:.4rem 0 0;counter-reset:q}
+  .rm-check10 li{counter-increment:q;border-top:1px solid var(--line);padding:.55rem 0 .55rem 2.3rem;position:relative}
+  .rm-check10 li::before{content:counter(q);position:absolute;left:0;top:.55rem;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+  .rm-check10 li label{display:flex;gap:.55rem;align-items:flex-start;cursor:pointer}
+  .rm-check10 li input{flex:none;width:1.1rem;height:1.1rem;margin:.2rem 0 0;accent-color:var(--accent)}
+  .rm-check10 li b{display:block}
+  .rm-check10 li span.rm-why{display:block;color:var(--muted);font-size:.92rem}
+  .rm-check10 li.is-done b{color:var(--muted)}
+  [hidden]{display:none!important}
+  @media (max-width:680px){
+    .rm-levels,.rm-arms,.rm-libs{grid-template-columns:1fr}
+    .rm-sec{padding:.9rem .85rem}
+    .rm-hero h1{font-size:1.35rem}
+    .rm-step-body{padding:0 .8rem .8rem}
+    .rm-step>summary{padding:.75rem .8rem}
+    .rm-topic details{margin-left:.2rem}
+    .rm-check-t{display:none}
+  }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="brand" href="novosti.html" aria-label="На главную: новости">
+        <img class="brand-logo" src="https://www.motomov.ru/logo.jpg" width="32" height="32" alt="">
+        <span class="brand-name">Moto<span class="brand-dot">·</span><span class="brand-py">py</span></span>
+      </a>
+      <nav class="nav" aria-label="Разделы сайта">
+        <a href="novosti.html">Новости</a><a href="metodichka.html">Методичка</a><a href="put.html">Дорожка</a><a href="slovar.html">Словарь</a><a href="kb.html">База</a><a href="archive.html">Архив</a>
+      </nav>
+      <details class="nav-more">
+        <summary aria-label="Ещё разделы">Ещё <span aria-hidden="true">▾</span></summary>
+        <div class="nav-more-list"><a href="spravochnik.html">Справочник Python</a><a href="index.html">Старт</a><a href="https://www.motomov.ru/">Визитка motomov.ru</a></div>
+      </details>
+    </header>
+
+    <main class="rm-main">
+      <section class="rm-hero">
+        <h1>Роадмап Python для оркестратора</h1>
+        <p class="rm-lead">Верхушка айсберга: что нужно понимать самому, чтобы ставить задачи ИИ-агентам, видеть, как связаны технологии, и принимать результат. Код пусть пишут агенты, связи и ответственность остаются за вами.</p>
+      </section>
+
+      <nav class="rm-toc" aria-label="Содержание раздела">
+        <a href="#zachem">Зачем</a>
+        <a href="#karta">Карта связей</a>
+        <a href="#stupeni">6 ступеней</a>
+        <a href="#biblioteki">Библиотеки</a>
+        <a href="#checklist">Чеклист приёмки</a>
+      </nav>
+
+      <!-- 1. Зачем -->
+      <section class="rm-sec" id="zachem">
+        <h2>Зачем оркестратору «верхушка айсберга» Python</h2>
+        <p>Оркестратор — это человек, который не пишет каждую строку сам, а собирает систему из готовых частей: моделей ИИ, сервисов, баз данных, скриптов. Он решает, что с чем соединить, в каком порядке, с какими ограничениями, и проверяет, что получилось.</p>
+        <p>Писать синтаксис наизусть действительно всё меньше нужно: функцию, запрос к API или тест за секунды напишет агент. Но агент не отвечает за то, что система делает не то, тратит лишние деньги или теряет данные. Он выполняет задачу так, как её понял. Поэтому человеку нужно другое знание: не «как написать цикл», а «из каких частей состоит система, что между ними передаётся и где это может сломаться».</p>
+        <p>Что остаётся за человеком:</p>
+        <ul>
+          <li><b>Архитектура</b> — какие части есть в системе и кто с кем разговаривает.</li>
+          <li><b>Границы</b> — что агенту можно делать самому, а где нужно спросить человека (удалить, отправить, оплатить).</li>
+          <li><b>Контракты данных</b> — в каком виде данные входят и выходят на каждом стыке.</li>
+          <li><b>Выбор связок</b> — какая библиотека, база или модель подходит под задачу и сколько это стоит.</li>
+          <li><b>Контроль рисков</b> — секреты, права доступа, лимиты, что будет при сбое.</li>
+          <li><b>Приёмка</b> — проверка, что результат действительно работает, а не просто «выглядит готовым».</li>
+        </ul>
+        <h3>Правило трёх уровней</h3>
+        <div class="rm-levels">
+          <div class="rm-level"><span class="rm-lvl-n">Уровень 1</span><b>Не учить наизусть</b><p>Детали синтаксиса, шаблонный код (boilerplate — однотипная обвязка, которая повторяется из проекта в проект), порядок аргументов у редких функций. Это смело отдаём агенту, а сами при необходимости смотрим в справочник.</p></div>
+          <div class="rm-level"><span class="rm-lvl-n">Уровень 2</span><b>Узнавать в лицо</b><p>Библиотеки, протоколы, форматы: <code>httpx</code>, <code>Pydantic</code>, JSON, MCP, Docker. Нужно знать, что это, зачем и где стоит в цепочке, чтобы понимать чужой код и разговор с агентом.</p></div>
+          <div class="rm-level"><span class="rm-lvl-n">Уровень 3</span><b>Понимать насквозь</b><p>Как данные и ошибки текут по системе: откуда пришёл запрос, кто его проверил, куда записан результат, что произойдёт, если шаг упадёт на полпути. Это ядро работы оркестратора.</p></div>
+        </div>
+      </section>
+
+      <!-- 2. Карта связей -->
+      <section class="rm-sec" id="karta">
+        <h2>Карта связей: как всё соединяется в живой системе</h2>
+        <p>Почти любая ИИ-система на Python устроена одинаково: что-то запускает работу, ядро на Python решает, что делать, обращается к трём «плечам» — моделям, инструментам и памяти, — а вокруг всего стоит контур надёжности. Под каждым блоком написано, что ломается на стыке, если блока нет или он сделан небрежно.</p>
+        <div class="rm-map" role="img" aria-label="Схема: вход запускает ядро оркестрации на Python, ядро работает с моделями ИИ, инструментами и памятью, всё окружено контуром надёжности и доставки">
+          <div class="rm-node">
+            <span class="rm-tag">1 · Вход</span>
+            <h3>Кто запускает работу</h3>
+            <ul>
+              <li>пользователь: сообщение в Telegram, форма на сайте, команда в терминале (CLI);</li>
+              <li>расписание: например, каждое утро в 7:00;</li>
+              <li>событие или вебхук — внешний сервис сам «стучится» в вашу систему, когда у него что-то произошло.</li>
+            </ul>
+            <p class="rm-break"><b>Если стык слабый:</b> система не понимает, кто прислал запрос и в каком виде, принимает мусор или повторно выполняет одно и то же сообщение.</p>
+          </div>
+          <div class="rm-arrow" aria-hidden="true">↓<span>запрос</span></div>
+          <div class="rm-node core">
+            <span class="rm-tag">2 · Ядро</span>
+            <h3>Оркестрация на Python</h3>
+            <ul>
+              <li>среда: <code>uv</code> или <code>venv</code> — отдельная «коробка» с нужными версиями библиотек;</li>
+              <li>контракты: <code>Pydantic</code> — проверка, что данные пришли в ожидаемом виде;</li>
+              <li>логика шагов и <code>asyncio</code> — возможность ждать несколько ответов одновременно, а не по очереди.</li>
+            </ul>
+            <p class="rm-break"><b>Если стык слабый:</b> проект запускается только на одном компьютере, неверные данные проходят дальше и ломают систему уже в неожиданном месте.</p>
+          </div>
+          <div class="rm-arrow" aria-hidden="true">↓<span>ядро обращается к трём плечам</span></div>
+          <div class="rm-arms">
+            <div class="rm-node">
+              <span class="rm-tag">3а · Плечо</span>
+              <h3>Модели ИИ</h3>
+              <ul>
+                <li>API — способ программы обратиться к модели по сети;</li>
+                <li>Structured Output — ответ строго по заданной схеме;</li>
+                <li>Tool Calling — модель просит вызвать функцию;</li>
+                <li>стриминг — ответ приходит по частям;</li>
+                <li>роутинг — выбор модели под задачу;</li>
+                <li>бюджет токенов — потолок расходов.</li>
+              </ul>
+              <p class="rm-break"><b>Если стык слабый:</b> ответ нельзя разобрать программой, вызовы висят без таймаута, счёт растёт незаметно.</p>
+            </div>
+            <div class="rm-node">
+              <span class="rm-tag">3б · Плечо</span>
+              <h3>Инструменты и сервисы</h3>
+              <ul>
+                <li>HTTP/REST через <code>httpx</code> — запросы к чужим сервисам;</li>
+                <li><code>MCP</code> — единый способ подключать инструменты к модели;</li>
+                <li>браузер через <code>Playwright</code>;</li>
+                <li>файлы и сторонние API.</li>
+              </ul>
+              <p class="rm-break"><b>Если стык слабый:</b> у агента слишком много прав, ошибка одного сервиса роняет всю цепочку, повторный вызов делает действие дважды.</p>
+            </div>
+            <div class="rm-node">
+              <span class="rm-tag">3в · Плечо</span>
+              <h3>Память и данные</h3>
+              <ul>
+                <li>JSON и Markdown — простые файлы;</li>
+                <li><code>SQLite</code> и <code>PostgreSQL</code> — базы данных;</li>
+                <li>векторный поиск и RAG — поиск по своим документам по смыслу;</li>
+                <li>кэш — сохранение готовых ответов, чтобы не считать заново.</li>
+              </ul>
+              <p class="rm-break"><b>Если стык слабый:</b> после перезапуска всё забыто, модель отвечает без опоры на ваши документы или опирается на устаревшую копию.</p>
+            </div>
+          </div>
+          <div class="rm-arrow" aria-hidden="true">↓<span>результат уходит пользователю или в файл</span></div>
+          <div class="rm-node ring">
+            <span class="rm-tag">4 · Вокруг всего</span>
+            <h3>Контур надёжности и доставки</h3>
+            <ul>
+              <li>секреты: <code>.env</code> или хранилище Vault — ключи отдельно от кода;</li>
+              <li>логи и трейсы <code>OpenTelemetry</code> — запись того, что происходило;</li>
+              <li>тесты и evals — автоматическая проверка кода и качества ответов;</li>
+              <li>Git — история изменений и откат;</li>
+              <li>Docker — упаковка программы вместе с её окружением;</li>
+              <li>CI/CD — автоматическая проверка и выкладка при каждом изменении;</li>
+              <li>сервер или Vercel — место, где система работает постоянно.</li>
+            </ul>
+            <p class="rm-break"><b>Если стык слабый:</b> сбой невозможно разобрать, сломанное обновление нечем откатить, ключ утекает вместе с кодом.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Ступени -->
+      <section class="rm-sec" id="stupeni">
+        <h2>Roadmap: шесть ступеней оркестратора</h2>
+        <p>Идите сверху вниз. В каждой теме раскройте подробности: что понимать самому, что отдать агенту, какие слова знать и где на этом сайте прочитать подробнее. Когда поняли тему, отметьте «Понимаю» — отметка сохранится в этом браузере.</p>
+
+        <div class="rm-progress" aria-live="polite">
+          <div class="rm-progress-row">
+            <span id="rm-progress-text">0 из 0 тем отмечено</span>
+            <button type="button" class="rm-reset" id="rm-reset">Сбросить отметки</button>
+          </div>
+          <div class="rm-bar" role="progressbar" id="rm-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rm-bar-fill"></i></div>
+        </div>
+
+        <div class="rm-filters" role="group" aria-label="Фильтр ступеней">
+          <button type="button" data-f="all" aria-pressed="true">Все</button>
+          <button type="button" data-f="base" aria-pressed="false">База</button>
+          <button type="button" data-f="data" aria-pressed="false">Данные и сеть</button>
+          <button type="button" data-f="ai" aria-pressed="false">ИИ и агенты</button>
+          <button type="button" data-f="rel" aria-pressed="false">Надёжность и выпуск</button>
+        </div>
+
+        <div id="rm-steps">
+
+        <!-- Ступень 1 -->
+        <details class="rm-step" data-cat="base" id="stupen-1" open>
+          <summary><span class="rm-step-n">1</span><span class="rm-step-t">Ступень 1 · Среда и чтение чужого кода<small>База · где живёт программа и как понять, почему она упала</small></span></summary>
+          <div class="rm-step-body">
+            <p class="rm-step-intro">Цель ступени: уверенно запустить чужой проект, понять, какие у него зависимости, и прочитать сообщение об ошибке.</p>
+
+            <div class="rm-topic" data-id="s1-run">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Как запускается Python</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Python — интерпретатор: он читает файл <code>.py</code> сверху вниз и выполняет его. Команда <code>python script.py</code> запускает файл, а <code>python -m пакет</code> запускает установленный пакет как программу. Важно знать, какая версия Python используется: код для 3.12 может не заработать на 3.9.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Написание самого скрипта, выбор мелких приёмов синтаксиса.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>python</code>, <code>python3</code>, версия интерпретатора, <code>.py</code>, терминал (CLI).</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/start">Старт</a><a href="/metodichka#ch-01">Методичка · 01 Основы</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s1-venv">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Виртуальная среда: venv и uv</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Виртуальная среда — отдельная папка с библиотеками только для этого проекта, чтобы проекты не мешали друг другу версиями. <code>venv</code> встроен в Python, <code>uv</code> — более быстрый современный инструмент, который умеет и ставить Python, и управлять средой. Если среда не активирована, программа «не видит» установленные библиотеки — частая причина ошибки <code>ModuleNotFoundError</code>.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Команды создания среды и установки пакетов.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>venv</code>, <code>.venv</code>, <code>uv</code>, <code>pip</code>, активация среды, <code>ModuleNotFoundError</code>.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s1-9">Методичка · 1.9 Модули, виртуальное окружение и pip</a><a href="/spravochnik">Справочник Python</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s1-deps">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">pyproject.toml и зависимости</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Зависимости — чужие библиотеки, без которых проект не работает. Их список хранится в <code>pyproject.toml</code> (современный паспорт проекта) или в <code>requirements.txt</code>. Файл блокировки (<code>uv.lock</code>) фиксирует точные версии, чтобы через месяц проект собрался так же. Это и есть воспроизводимость.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Заполнение файла, обновление версий, перевод со старого формата на новый.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>pyproject.toml</code>, <code>requirements.txt</code>, lock-файл, версия пакета, воспроизводимость.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s1-9">Методичка · 1.9</a><a href="/slovar-terminov">Словарь терминов методички</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s1-trace">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Чтение traceback и отладка</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Traceback — «след» ошибки: список вызовов, который привёл к сбою. Читать его удобнее снизу: последняя строка называет тип ошибки и причину, а строки выше показывают файл и номер строки. Оркестратору достаточно уметь найти место и пересказать ошибку агенту дословно.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Поиск причины и исправление — но с полным текстом traceback, а не пересказом «что-то упало».</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>Traceback</code>, <code>TypeError</code>, <code>KeyError</code>, <code>ModuleNotFoundError</code>, отладчик.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s1-10">Методичка · 1.10 Чтение traceback и отладка</a><a href="/metodichka#s1-7">Методичка · 1.7 Исключения</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s1-env">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Переменные окружения и .env</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Переменные окружения — настройки, которые программа получает снаружи, а не из своего текста: ключи API, адреса баз, режим работы. Файл <code>.env</code> хранит их локально и никогда не должен попадать в Git. Если ключ оказался в коде или в истории Git, его считают утёкшим и меняют.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код чтения настроек. Сами ключи агенту не передавайте.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>.env</code>, <code>python-dotenv</code>, <code>os.environ</code>, <code>.gitignore</code>, секрет.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s3-1">Методичка · 3.1 Переменные окружения и ключ вне кода</a></dd>
+              </dl></details>
+            </div>
+          </div>
+        </details>
+
+        <!-- Ступень 2 -->
+        <details class="rm-step" data-cat="data" id="stupen-2">
+          <summary><span class="rm-step-n">2</span><span class="rm-step-t">Ступень 2 · Контракты данных и файлы<small>Данные и сеть · в каком виде данные ходят между частями системы</small></span></summary>
+          <div class="rm-step-body">
+            <p class="rm-step-intro">Цель ступени: понимать, что такое формат и схема данных, и почему проверка данных на входе надёжнее просьбы в промпте.</p>
+
+            <div class="rm-topic" data-id="s2-json">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">JSON — общий язык систем</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>JSON — текстовый формат для обмена данными: пары «имя: значение», списки и вложенные объекты. На нём разговаривают почти все API и модели, когда от них ждут структурированный ответ. В Python он превращается в словари и списки.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Разбор и сборку JSON в коде.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>json</code>, словарь (<code>dict</code>), список, JSON Lines (по одной записи в строке).</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s1-6">Методичка · 1.6 Файлы и JSON</a><a href="/metodichka#s1-4">Методичка · 1.4 Коллекции</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s2-schema">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Схемы и валидация: типы и Pydantic</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Схема — описание, какие поля должны быть в данных и какого они типа. Валидация — проверка, что данные ей соответствуют. Аннотации типов подсказывают, что ожидается, а <code>Pydantic</code> реально проверяет данные при запуске и выдаёт понятную ошибку, если что-то не так.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Описание моделей Pydantic. Но сами поля и правила решаете вы.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>схема, валидация, type hints, <code>Pydantic</code>, <code>ValidationError</code>.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s2-1">Методичка · 2.1 Аннотации типов</a><a href="/metodichka#s2-2">Методичка · 2.2 Pydantic</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s2-path">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Файлы и пути: pathlib</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd><code>pathlib</code> — встроенный способ работать с путями к файлам как с объектами, а не склеивать строки. Важно понимать разницу между относительным путём (от текущей папки) и абсолютным: из-за неё скрипт «не находит файл», если запущен из другого места, например по расписанию.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код чтения и записи файлов.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>pathlib.Path</code>, относительный и абсолютный путь, кодировка UTF-8, <code>with open</code>.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s1-6">Методичка · 1.6 Файлы и JSON</a><a href="/metodichka#s2-8">Методичка · 2.8 Контекстные менеджеры with</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s2-csvmd">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">CSV и Markdown</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>CSV — таблица в текстовом виде, её открывает любой табличный редактор. Markdown — простой текст с разметкой (заголовки, списки), в нём удобно хранить заметки, инструкции и отчёты для людей и для моделей. Для больших таблиц есть <code>pandas</code> и <code>polars</code>.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Преобразование между форматами, чистку таблиц.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>csv</code>, Markdown, <code>pandas</code>, <code>polars</code>, разделитель, кодировка.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-11-30-izvlechenie-teksta">Дорожка · извлечение текста из страниц</a><a href="/spravochnik">Справочник Python</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s2-contract">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Почему жёсткий контракт важнее длинного промпта</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Промпт — просьба, её можно выполнить неточно. Контракт — правило, которое проверяет программа: если ответ не подходит под схему, он не проходит дальше. Поэтому надёжная система описывает формат данных схемой и проверяет его кодом, а промпт лишь помогает модели в этот формат попасть.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Черновик промпта и схемы. Решение, что считать правильным результатом, — за вами.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>контракт данных, схема, валидация, Structured Output.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-19-strukturirovannyj-vyvod">Дорожка · структурированный вывод</a><a href="/put-2026-10-07-format-otveta">Дорожка · формат ответа</a><a href="/metodichka#ch-00">Методичка · 00 Шесть умений оркестратора</a></dd>
+              </dl></details>
+            </div>
+          </div>
+        </details>
+
+        <!-- Ступень 3 -->
+        <details class="rm-step" data-cat="data" id="stupen-3">
+          <summary><span class="rm-step-n">3</span><span class="rm-step-t">Ступень 3 · Сеть, API и асинхронность<small>Данные и сеть · как программа разговаривает с другими сервисами</small></span></summary>
+          <div class="rm-step-body">
+            <p class="rm-step-intro">Цель ступени: понимать, как устроен запрос по сети, что бывает, когда ответ не пришёл, и зачем ждать несколько ответов одновременно.</p>
+
+            <div class="rm-topic" data-id="s3-http">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">HTTP-запросы через httpx</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>HTTP — правила, по которым программы обмениваются запросами и ответами в сети. У запроса есть адрес, метод (GET — получить, POST — отправить), заголовки (там часто передают ключ) и тело. У ответа есть код состояния: 200 — всё хорошо, 4xx — ошибка в запросе, 429 — слишком часто, 5xx — сбой на той стороне. <code>httpx</code> — библиотека, которая делает такие запросы из Python.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код запроса. Вам важно проверить, что есть таймаут и обработка ошибок.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>HTTP, <code>httpx</code>, GET/POST, заголовки, код состояния, 429.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s3-2">Методичка · 3.2 HTTP-запрос к API модели</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s3-rest">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">REST и JSON-API</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>API — «розетка» сервиса для программ. REST — распространённый стиль API: у каждого объекта свой адрес, действия выражаются методами HTTP, данные передаются в JSON. Документация API описывает адреса, поля и ошибки — её стоит прочитать хотя бы по диагонали, прежде чем принимать работу агента.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Написание клиента к API по документации.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>API, REST, JSON-API, эндпоинт (адрес метода), авторизация, токен.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s3-2">Методичка · 3.2 HTTP-запрос к API модели</a><a href="/slovar">Словарь сводок</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s3-webhook">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Вебхуки</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Вебхук — обратный вызов: не вы спрашиваете сервис, а сервис сам присылает запрос на ваш адрес, когда произошло событие (пришло сообщение, прошла оплата). Ваш обработчик должен проверить, что запрос действительно от этого сервиса, и спокойно пережить повторную доставку того же события.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код обработчика и проверки подписи.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>вебхук, событие, подпись запроса, идемпотентность (повтор не меняет результат).</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-14-povtory-zaprosov">Дорожка · повторы запросов и идемпотентность</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s3-fastapi">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">FastAPI — свой сервис на Python</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd><code>FastAPI</code> позволяет сделать из Python-кода веб-сервис: он принимает HTTP-запросы и отвечает JSON. Вход и выход описываются моделями Pydantic, поэтому проверка данных встроена. Запускает сервис программа <code>uvicorn</code>. Так делают, например, приёмник вебхуков или API для своего агента.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Каркас сервиса и маршруты.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>FastAPI</code>, <code>uvicorn</code>, маршрут, Pydantic, OpenAPI (автоматическая документация).</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s5-6">Методичка · 5.6 FastAPI и Docker</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s3-async">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">asyncio: параллельные вызовы вместо очереди</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Большую часть времени сетевой код просто ждёт ответа. <code>asyncio</code> позволяет, пока ждём один ответ, отправить другие запросы. Если нужно спросить модель десять раз, по очереди это займёт сумму ожиданий, а одновременно — примерно время самого долгого ответа. Слова <code>async</code> и <code>await</code> в коде как раз означают «здесь можно подождать, не блокируя остальное».</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Переписывание кода на асинхронный вариант.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>asyncio</code>, <code>async</code>/<code>await</code>, <code>asyncio.gather</code>, конкурентность.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s2-9">Методичка · 2.9 async/await на уровне понимания</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s3-retry">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Таймауты, повторы и лимиты частоты</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Таймаут — предельное время ожидания ответа, без него программа может зависнуть навсегда. Повтор (retry) — ещё одна попытка при временной ошибке, обычно с растущей паузой. Лимит частоты (rate limit) — ограничение сервиса на число запросов в минуту; при его превышении приходит код 429. Повторять имеет смысл только временные ошибки и только ограниченное число раз.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Реализацию повторов. Значения таймаутов и число попыток задаёте вы.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>timeout, retry, backoff (растущая пауза), rate limit, 429, circuit breaker.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s3-5">Методичка · 3.5 Повтор при временных ошибках</a><a href="/metodichka#s5-4">Методичка · 5.4 Circuit breaker</a><a href="/put-2026-12-14-povtory-zaprosov">Дорожка · повторы запросов</a><a href="/put-2026-12-16-limity-chastoty">Дорожка · лимиты частоты</a></dd>
+              </dl></details>
+            </div>
+          </div>
+        </details>
+
+        <!-- Ступень 4 -->
+        <details class="rm-step" data-cat="data" id="stupen-4">
+          <summary><span class="rm-step-n">4</span><span class="rm-step-t">Ступень 4 · Хранение состояния и память<small>Данные и сеть · где система помнит, что уже было</small></span></summary>
+          <div class="rm-step-body">
+            <p class="rm-step-intro">Цель ступени: выбрать подходящее хранилище и понимать, как агент помнит прошлые шаги и находит нужное в ваших документах.</p>
+
+            <div class="rm-topic" data-id="s4-storage">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Файлы, SQLite или PostgreSQL</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Файлы JSON или Markdown просты и читаются глазами, но плохо подходят, когда пишут несколько процессов сразу. <code>SQLite</code> — база данных в одном файле, без отдельного сервера, хороша для одного приложения. <code>PostgreSQL</code> — серверная база для многих пользователей и большой нагрузки. Выбирать стоит по числу одновременных пользователей и объёму, а не по моде.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Схему таблиц и запросы. Выбор хранилища обсуждайте с агентом, но решайте сами.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>sqlite3</code>, <code>PostgreSQL</code>, <code>SQLAlchemy</code>, <code>psycopg</code>, состояние.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s4-1">Методичка · 4.1 Состояние агента</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s4-cache">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Кэш</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Кэш — сохранённый результат, который отдают повторно вместо нового вычисления или запроса. Он экономит время и деньги, но может отдать устаревший ответ, поэтому у записи есть срок жизни и правило обновления.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Реализацию кэша.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>кэш, ключ кэша, TTL (срок жизни), кэш префикса у поставщика модели.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s5-3">Методичка · 5.3 Кэш повторного вопроса</a><a href="/put-2026-12-15-kesh-otvetov">Дорожка · кеш ответов модели</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s4-rag">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Векторные базы и поиск по своим документам (RAG)</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>RAG — «поиск плюс генерация»: сначала система находит в ваших документах подходящие фрагменты, потом модель отвечает, опираясь на них. Для поиска по смыслу текст превращают в эмбеддинг — список чисел, а векторная база (<code>sqlite-vec</code>, <code>Qdrant</code>) быстро находит близкие по смыслу фрагменты. Документы заранее режут на куски (чанки).</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код индексации и поиска. Качество найденного проверяете вы на своих вопросах.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>RAG, эмбеддинг, чанк, векторная база, <code>sqlite-vec</code>, <code>Qdrant</code>, гибридный поиск.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/rag">RAG с нуля</a><a href="/metodichka#s3-3">Методичка · 3.3 Простой поиск по своим файлам</a><a href="/put-poisk">Дорожка · поиск по заметкам</a><a href="/put-2026-10-14-embeddingi">Дорожка · эмбеддинги</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s4-history">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Сжатие истории диалога</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Модель не помнит прошлые сообщения сама: каждый раз ей заново передают историю, и она ограничена окном контекста. В длинной сессии историю сокращают: убирают лишние выводы инструментов, заменяют старую часть кратким резюме, а важные факты выносят во внешнюю память.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Реализацию сжатия. Какие факты нельзя терять, решаете вы.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>окно контекста, токен, резюме истории, внешняя память.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-20-szhatie-istorii">Дорожка · сжатие истории и память диалога</a><a href="/put-2026-10-09-okno-konteksta">Дорожка · окно контекста</a></dd>
+              </dl></details>
+            </div>
+          </div>
+        </details>
+
+        <!-- Ступень 5 -->
+        <details class="rm-step" data-cat="ai" id="stupen-5">
+          <summary><span class="rm-step-n">5</span><span class="rm-step-t">Ступень 5 · Агентный стек<small>ИИ и агенты · как модель получает задачу, инструменты и границы</small></span></summary>
+          <div class="rm-step-body">
+            <p class="rm-step-intro">Цель ступени: понимать, из чего собран ИИ-агент и где проходят границы его самостоятельности.</p>
+
+            <div class="rm-topic" data-id="s5-llm">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Вызов LLM по API</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>LLM — большая языковая модель. Программа обращается к ней через API: отправляет сообщения (системная инструкция и запрос) и получает ответ. Оплата обычно идёт за токены — кусочки текста на входе и выходе. У каждого поставщика есть официальный SDK — готовая библиотека для таких вызовов.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код вызова. Выбор модели и лимиты — за вами.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>LLM, API, SDK, системный промпт, токен, стриминг.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s3-2">Методичка · 3.2 HTTP-запрос к API модели</a><a href="/put-2026-10-19-tokeny">Дорожка · токены</a><a href="/put-2026-12-17-potokovyj-otvet">Дорожка · потоковый ответ</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s5-structured">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Строгий JSON: Structured Outputs</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Structured Outputs — режим, в котором модель обязана вернуть JSON по заданной схеме. Так ответ можно сразу передать следующей программе. Даже в этом режиме ответ стоит проверять схемой, например Pydantic: ответ может оборваться по лимиту длины.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Описание схемы и код проверки.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>Structured Output, JSON Schema, Pydantic, проверка с починкой.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-19-strukturirovannyj-vyvod">Дорожка · структурированный вывод</a><a href="/metodichka#s2-2">Методичка · 2.2 Pydantic</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s5-tools">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Вызов инструментов (Tool Calling)</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Модель сама ничего не выполняет: она лишь возвращает просьбу «вызови такую функцию с такими аргументами». Вызывает функцию ваша программа и возвращает модели результат. Значит, именно ваш код решает, какие инструменты доступны и какие аргументы допустимы.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Описания инструментов и цикл обмена.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>tool calling, function calling, описание инструмента, цикл агента.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-21-vyzov-instrumentov">Дорожка · вызов инструментов</a><a href="/put-2026-10-20-vyzov-funkcij">Дорожка · как модель вызывает функции</a><a href="/put-agent">Дорожка · агент и инструмент</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s5-mcp">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Протокол MCP</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>MCP (Model Context Protocol) — общий стандарт, по которому инструменты и источники данных подключаются к ИИ-приложениям. Один MCP-сервер, например для доступа к файлам или базе, можно использовать с разными агентами, не переписывая интеграцию под каждый.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Настройку и написание MCP-сервера.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>MCP, MCP-сервер, MCP-клиент, инструмент, ресурс.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s4-5">Методичка · 4.5 MCP</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s5-sandbox">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Песочницы и права доступа</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Песочница — изолированная среда, где код агента не может навредить основной системе. Принцип минимальных прав: агенту дают только те доступы, которые нужны для задачи, а опасные действия (удаление, отправка, оплата) требуют подтверждения человека. Текст из интернета или файла может содержать скрытые указания для агента — это называют инъекцией инструкций.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Настройку изоляции по вашим правилам. Список разрешений составляете вы.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>песочница, минимальные права, подтверждение человеком, инъекция инструкций.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-21-vyzov-instrumentov">Дорожка · вызов инструментов и контроль прав</a><a href="/metodichka#s4-2">Методичка · 4.2 Ручной цикл с потолком</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s5-routing">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Маршрутизация моделей</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Маршрутизатор — диспетчер, который отправляет простые запросы быстрой и дешёвой модели, а сложные — сильной. При сбое основной модели он может переключиться на запасную. Это главный рычаг баланса цены и качества.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код маршрутизатора. Правила выбора — за вами.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>роутинг, каскад моделей, fallback (запасной путь), <code>LiteLLM</code>.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-18-marshrutizaciya-modelej">Дорожка · маршрутизация моделей</a><a href="/metodichka#s5-5">Методичка · 5.5 Запасной путь</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s5-long">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Долгоживущие процессы: cron, очереди, Temporal</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd><code>cron</code> — планировщик, который запускает задачу по расписанию. Очередь хранит задачи, которые выполняются по мере освобождения исполнителей. <code>Temporal</code> сохраняет состояние длинного процесса после каждого шага и продолжает с места остановки, даже если процесс ждал одобрения человека несколько дней.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Настройку расписания и очередей.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>cron</code>, <code>APScheduler</code>, очередь, <code>Temporal</code>, состояние процесса.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s4-3">Методичка · 4.3 LangGraph — граф состояний</a><a href="/metodichka#s4-4">Методичка · 4.4 Журнал шага</a></dd>
+              </dl></details>
+            </div>
+          </div>
+        </details>
+
+        <!-- Ступень 6 -->
+        <details class="rm-step" data-cat="rel" id="stupen-6">
+          <summary><span class="rm-step-n">6</span><span class="rm-step-t">Ступень 6 · Контроль, качество и выпуск<small>Надёжность и выпуск · как убедиться, что работает, и безопасно выложить</small></span></summary>
+          <div class="rm-step-body">
+            <p class="rm-step-intro">Цель ступени: принимать работу по проверкам, видеть, что происходит в работе, и уметь откатить неудачное изменение.</p>
+
+            <div class="rm-topic" data-id="s6-pytest">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">pytest и замороженные тесты</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd><code>pytest</code> запускает автоматические проверки кода. Замороженные тесты — проверки, которые зафиксированы заранее и которые агенту запрещено менять: иначе он может «починить» падающий тест, ослабив его. При приёмке смотрите не только «тесты зелёные», но и не менялись ли сами тесты.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Написание новых тестов — но проверяющие тесты храните отдельно.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>pytest</code>, тест, замороженные тесты, регрессия.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s2-6">Методичка · 2.6 Pytest</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s6-evals">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Evals для агентов</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Evals — проверки качества ответов модели или работы агента на наборе типовых заданий. Обычный тест отвечает «работает или нет», а eval показывает, насколько хорошо и не стало ли хуже после изменения модели или промпта.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код прогона evals. Набор заданий и критерии составляете вы.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>evals, набор заданий, критерий, модель-судья.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/put-2026-12-12-ocenka-agenta">Дорожка · как оценить агента</a><a href="/put-2026-12-10-model-sudya">Дорожка · модель-судья</a><a href="/put-2026-10-08-proverka-kachestva">Дорожка · проверка качества</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s6-logs">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Логирование и OpenTelemetry</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Лог — журнал событий программы: что запустилось, что сломалось, сколько заняло. <code>OpenTelemetry</code> — открытый стандарт записи логов, замеров и трейсов; трейс — цепочка шагов одного запроса через все части системы. Без журнала сбой агента невозможно разобрать.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Расстановку записей в лог.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd><code>logging</code>, <code>OpenTelemetry</code>, трейс, уровень лога.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s2-5">Методичка · 2.5 Логирование</a><a href="/metodichka#s4-4">Методичка · 4.4 Журнал шага</a><a href="/put-2026-12-13-nablyudenie-v-rabote">Дорожка · наблюдение в работе</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s6-cost">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Контроль стоимости токенов</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Агент в цикле может сделать десятки вызовов модели, и без потолка расходы растут незаметно. Нужны лимит шагов, лимит токенов или денег на задачу и учёт фактического расхода.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Код подсчёта. Размер потолка задаёте вы.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>бюджет, потолок шагов, токены, стоимость.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s5-1">Методичка · 5.1 Класс бюджета</a><a href="/metodichka#s5-2">Методичка · 5.2 Подсчёт токенов и стоимости</a><a href="/put-2026-10-10-cena-i-skorost">Дорожка · цена и скорость</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s6-git">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Git и ветки</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Git хранит историю изменений проекта. Коммит — сохранённая точка, к которой можно вернуться. Ветка — отдельная линия изменений, где можно работать, не трогая основную версию. Для работы с агентом удобно: его правки идут в отдельную ветку, а вы смотрите разницу перед слиянием.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Команды Git. Решение о слиянии и откате — за вами.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>Git, коммит, ветка, diff (разница), откат, GitHub.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#ch-00">Методичка · 00 (git как второй журнал)</a></dd>
+              </dl></details>
+            </div>
+
+            <div class="rm-topic" data-id="s6-deploy">
+              <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Docker, GitHub Actions и деплой</span></label><span class="rm-check-t">Понимаю</span></div>
+              <details><summary>Подробнее</summary><dl>
+                <dt>Что нужно понимать самому</dt><dd>Docker упаковывает программу вместе с Python и библиотеками в контейнер, чтобы она одинаково работала на любом сервере. GitHub Actions автоматически запускает тесты и выкладку при каждом изменении — это и есть CI/CD. Деплой — размещение системы там, где она работает постоянно: Vercel для сайтов и лёгких функций, VPS (арендованный сервер) для долгих процессов и Telegram-ботов.</dd>
+                <dt>Что смело отдавать ИИ-агенту</dt><dd>Dockerfile и сценарии автоматизации.</dd>
+                <dt>Ключевые слова и инструменты</dt><dd>Docker, контейнер, <code>Dockerfile</code>, GitHub Actions, CI/CD, Vercel, VPS, Telegram Bot API.</dd>
+                <dt>Куда копнуть на этом сайте</dt><dd class="rm-links"><a href="/metodichka#s5-6">Методичка · 5.6 FastAPI и Docker</a><a href="/metodichka#ch-06">Методичка · 06 Сборка по ступеням</a></dd>
+              </dl></details>
+            </div>
+          </div>
+        </details>
+
+        </div>
+      </section>
+
+      <!-- 4. Библиотеки -->
+      <section class="rm-sec" id="biblioteki">
+        <h2>Гайд по ключевым библиотекам и инструментам</h2>
+        <p>Для каждого инструмента: что он делает простыми словами, где стоит в цепочке и что спросить у ИИ-агента. Ищите по названию или выберите группу.</p>
+        <div class="rm-libtools">
+          <input type="search" id="rm-libsearch" placeholder="Поиск по названию или слову, например «кэш»" aria-label="Поиск по библиотекам и инструментам" autocomplete="off">
+          <div class="rm-libfilters" role="group" aria-label="Группы инструментов">
+            <button type="button" data-g="all" aria-pressed="true">Все</button>
+            <button type="button" data-g="env" aria-pressed="false">Среда</button>
+            <button type="button" data-g="data" aria-pressed="false">Данные и контракты</button>
+            <button type="button" data-g="net" aria-pressed="false">Сеть и сервисы</button>
+            <button type="button" data-g="ai" aria-pressed="false">ИИ и агенты</button>
+            <button type="button" data-g="auto" aria-pressed="false">Автоматизация и интерфейсы</button>
+            <button type="button" data-g="rel" aria-pressed="false">Проверка и выпуск</button>
+          </div>
+        </div>
+        <p class="rm-libcount" id="rm-libcount" aria-live="polite"></p>
+        <div id="rm-libgroups">
+
+          <div class="rm-group" data-g="env"><h3>Среда</h3><div class="rm-libs">
+            <article class="rm-lib"><h4><code>uv</code></h4><p><b>Что делает:</b> быстрый менеджер Python-проектов: ставит нужную версию Python, создаёт среду и устанавливает библиотеки.</p><p><b>Где в цепочке:</b> самое начало, подготовка среды на своём компьютере или сервере.</p><p class="rm-ask"><b>Спросить у агента:</b> «Собери проект на uv с зафиксированными версиями и опиши, как его запустить с нуля».</p></article>
+            <article class="rm-lib"><h4><code>venv</code></h4><p><b>Что делает:</b> встроенный в Python способ создать виртуальную среду — отдельную папку с библиотеками проекта.</p><p><b>Где в цепочке:</b> подготовка среды, рядом с uv (uv может заменить его).</p><p class="rm-ask"><b>Спросить у агента:</b> «Покажи, активирована ли сейчас виртуальная среда и какие пакеты в ней стоят».</p></article>
+            <article class="rm-lib"><h4><code>pyproject.toml</code></h4><p><b>Что делает:</b> паспорт проекта: название, версия Python, список зависимостей и настройки инструментов.</p><p><b>Где в цепочке:</b> описание проекта, по нему среда восстанавливается на любой машине.</p><p class="rm-ask"><b>Спросить у агента:</b> «Перечисли зависимости из pyproject.toml и объясни, зачем нужна каждая».</p></article>
+            <article class="rm-lib"><h4><code>python-dotenv</code></h4><p><b>Что делает:</b> читает настройки и ключи из файла <code>.env</code> в переменные окружения.</p><p><b>Где в цепочке:</b> запуск программы, до первого обращения к внешним сервисам.</p><p class="rm-ask"><b>Спросить у агента:</b> «Проверь, что ключи читаются из .env, а сам .env указан в .gitignore».</p></article>
+          </div></div>
+
+          <div class="rm-group" data-g="data"><h3>Данные и контракты</h3><div class="rm-libs">
+            <article class="rm-lib"><h4><code>pydantic</code></h4><p><b>Что делает:</b> описывает схему данных классами Python и проверяет, что реальные данные ей соответствуют.</p><p><b>Где в цепочке:</b> на каждом стыке: вход от пользователя, ответ модели, ответ чужого API.</p><p class="rm-ask"><b>Спросить у агента:</b> «Опиши вход и выход этого шага моделями Pydantic и покажи, что будет при неверных данных».</p></article>
+            <article class="rm-lib"><h4><code>json</code></h4><p><b>Что делает:</b> встроенный модуль для чтения и записи JSON.</p><p><b>Где в цепочке:</b> обмен данными между программами, хранение настроек и результатов.</p><p class="rm-ask"><b>Спросить у агента:</b> «Сохраняй результат в JSON с отступами и UTF-8, без escape-кодов для русского текста».</p></article>
+            <article class="rm-lib"><h4><code>pathlib</code></h4><p><b>Что делает:</b> встроенный модуль для работы с путями и файлами.</p><p><b>Где в цепочке:</b> чтение исходных файлов и запись результатов.</p><p class="rm-ask"><b>Спросить у агента:</b> «Сделай пути независимыми от папки запуска и покажи, где создаются выходные файлы».</p></article>
+            <article class="rm-lib"><h4><code>sqlite3</code></h4><p><b>Что делает:</b> встроенная база данных в одном файле, запросы на языке SQL.</p><p><b>Где в цепочке:</b> хранение состояния, журналов и истории для одного приложения.</p><p class="rm-ask"><b>Спросить у агента:</b> «Спроектируй таблицы SQLite для состояния задач и объясни, что хранится в каждой».</p></article>
+            <article class="rm-lib"><h4><code>SQLAlchemy</code> / <code>psycopg</code></h4><p><b>Что делает:</b> <code>psycopg</code> — драйвер для подключения к PostgreSQL; <code>SQLAlchemy</code> — надстройка, которая позволяет работать с таблицами как с объектами Python и менять базу без переписывания кода.</p><p><b>Где в цепочке:</b> серверное хранение данных для нескольких пользователей.</p><p class="rm-ask"><b>Спросить у агента:</b> «Нужна ли здесь PostgreSQL вместо SQLite? Объясни плюсы и минусы для нашей нагрузки».</p></article>
+            <article class="rm-lib"><h4><code>polars</code> / <code>pandas</code></h4><p><b>Что делает:</b> библиотеки для таблиц: загрузка CSV и Excel, фильтрация, группировка, подсчёты. <code>polars</code> обычно быстрее на больших данных, <code>pandas</code> — самый распространённый.</p><p><b>Где в цепочке:</b> подготовка и анализ табличных данных до передачи модели или в отчёт.</p><p class="rm-ask"><b>Спросить у агента:</b> «Загрузи таблицу, покажи число строк, пропуски и типы столбцов до любых преобразований».</p></article>
+          </div></div>
+
+          <div class="rm-group" data-g="net"><h3>Сеть и сервисы</h3><div class="rm-libs">
+            <article class="rm-lib"><h4><code>httpx</code></h4><p><b>Что делает:</b> отправляет HTTP-запросы к другим сервисам, умеет работать и обычно, и асинхронно.</p><p><b>Где в цепочке:</b> обращения к API моделей и сторонним сервисам.</p><p class="rm-ask"><b>Спросить у агента:</b> «Добавь таймаут, обработку кодов 429 и 5xx и ограниченное число повторов».</p></article>
+            <article class="rm-lib"><h4><code>FastAPI</code></h4><p><b>Что делает:</b> фреймворк для создания своего веб-API на Python с проверкой данных через Pydantic.</p><p><b>Где в цепочке:</b> вход системы: приём вебхуков, API для интерфейса или других сервисов.</p><p class="rm-ask"><b>Спросить у агента:</b> «Сделай эндпоинт с проверкой входа и тест без запуска сервера».</p></article>
+            <article class="rm-lib"><h4><code>uvicorn</code></h4><p><b>Что делает:</b> сервер, который запускает приложение FastAPI и принимает сетевые запросы.</p><p><b>Где в цепочке:</b> между сетью и вашим FastAPI-кодом.</p><p class="rm-ask"><b>Спросить у агента:</b> «Как запустить сервис локально и в контейнере, на каком порту он слушает?»</p></article>
+            <article class="rm-lib"><h4><code>asyncio</code></h4><p><b>Что делает:</b> встроенный модуль для одновременного ожидания многих операций ввода-вывода.</p><p><b>Где в цепочке:</b> внутри ядра оркестрации, когда нужно несколько запросов сразу.</p><p class="rm-ask"><b>Спросить у агента:</b> «Выполняй независимые запросы параллельно, но ограничь число одновременных, чтобы не упереться в лимит».</p></article>
+            <article class="rm-lib"><h4><code>websockets</code></h4><p><b>Что делает:</b> держит постоянное двустороннее соединение, по которому данные идут в обе стороны без новых запросов.</p><p><b>Где в цепочке:</b> потоковые ответы, голосовые и живые интерфейсы.</p><p class="rm-ask"><b>Спросить у агента:</b> «Что произойдёт при обрыве соединения и как оно восстанавливается?»</p></article>
+          </div></div>
+
+          <div class="rm-group" data-g="ai"><h3>ИИ и агенты</h3><div class="rm-libs">
+            <article class="rm-lib"><h4>Официальные SDK моделей (OpenAI, Anthropic, Google, xAI)</h4><p><b>Что делает:</b> готовые библиотеки поставщиков для вызова их моделей: отправка сообщений, получение ответа, инструменты, стриминг.</p><p><b>Где в цепочке:</b> плечо «Модели ИИ».</p><p class="rm-ask"><b>Спросить у агента:</b> «Используй официальный SDK актуальной версии, вынеси имя модели в настройки и логируй расход токенов».</p></article>
+            <article class="rm-lib"><h4><code>MCP</code> (Model Context Protocol)</h4><p><b>Что делает:</b> стандарт подключения инструментов и данных к ИИ-приложениям через MCP-серверы.</p><p><b>Где в цепочке:</b> между агентом и плечом «Инструменты и сервисы».</p><p class="rm-ask"><b>Спросить у агента:</b> «Какие инструменты отдаёт этот MCP-сервер и какие из них могут что-то изменить или удалить?»</p></article>
+            <article class="rm-lib"><h4><code>LiteLLM</code></h4><p><b>Что делает:</b> единый интерфейс к моделям разных поставщиков и шлюз с учётом расходов, удобен для маршрутизации.</p><p><b>Где в цепочке:</b> между ядром и моделями, как общий переходник.</p><p class="rm-ask rm-warn"><b>Осторожно:</b> в декабре 2026 в LiteLLM закрывали критическую уязвимость. Держите библиотеку обновлённой, следите за сообщениями о безопасности и после обновления меняйте ключи, если этого требует бюллетень.</p><p class="rm-ask"><b>Спросить у агента:</b> «Какая версия LiteLLM установлена и есть ли для неё известные уязвимости?»</p></article>
+            <article class="rm-lib"><h4>Эмбеддинги и векторный поиск (<code>sqlite-vec</code> / <code>Qdrant</code>)</h4><p><b>Что делает:</b> модель эмбеддингов превращает текст в список чисел, а векторная база находит фрагменты, близкие по смыслу. <code>sqlite-vec</code> — расширение для SQLite, <code>Qdrant</code> — отдельная векторная база.</p><p><b>Где в цепочке:</b> плечо «Память и данные», поиск по своим документам (RAG).</p><p class="rm-ask"><b>Спросить у агента:</b> «Покажи на 10 моих вопросах, какие фрагменты находит поиск, прежде чем подключать модель».</p></article>
+            <article class="rm-lib"><h4><code>evals</code></h4><p><b>Что делает:</b> не одна библиотека, а подход и набор инструментов для проверки качества ответов и работы агента на типовых заданиях.</p><p><b>Где в цепочке:</b> контроль качества перед выпуском и после изменений.</p><p class="rm-ask"><b>Спросить у агента:</b> «Собери прогон по нашему набору заданий и сравни результат до и после изменения».</p></article>
+          </div></div>
+
+          <div class="rm-group" data-g="auto"><h3>Автоматизация и интерфейсы</h3><div class="rm-libs">
+            <article class="rm-lib"><h4>Telegram Bot API (<code>aiogram</code> / <code>python-telegram-bot</code>)</h4><p><b>Что делает:</b> Telegram Bot API — интерфейс Telegram для ботов; <code>aiogram</code> и <code>python-telegram-bot</code> — библиотеки Python, которые упрощают приём сообщений и отправку ответов.</p><p><b>Где в цепочке:</b> вход и выход системы для пользователя.</p><p class="rm-ask"><b>Спросить у агента:</b> «Токен бота бери только из переменной окружения и ограничь, кто может пользоваться ботом».</p></article>
+            <article class="rm-lib"><h4><code>Playwright</code></h4><p><b>Что делает:</b> управляет настоящим браузером из программы: открывает страницы, нажимает кнопки, читает содержимое.</p><p><b>Где в цепочке:</b> плечо «Инструменты», когда у сервиса нет API или нужна проверка сайта.</p><p class="rm-ask"><b>Спросить у агента:</b> «Запускай браузер без окна, с таймаутами, и сохраняй скриншот при ошибке».</p></article>
+            <article class="rm-lib"><h4><code>APScheduler</code> / <code>cron</code> / <code>Temporal</code></h4><p><b>Что делает:</b> <code>cron</code> запускает задачи по расписанию на сервере, <code>APScheduler</code> делает то же внутри Python-программы, <code>Temporal</code> ведёт долгие процессы с сохранением состояния и продолжением после сбоя.</p><p><b>Где в цепочке:</b> запуск по расписанию и долгие цепочки шагов.</p><p class="rm-ask"><b>Спросить у агента:</b> «Что будет, если задача не успеет закончиться до следующего запуска или упадёт на середине?»</p></article>
+          </div></div>
+
+          <div class="rm-group" data-g="rel"><h3>Проверка и выпуск</h3><div class="rm-libs">
+            <article class="rm-lib"><h4><code>pytest</code></h4><p><b>Что делает:</b> запускает автоматические тесты и показывает, какие проверки прошли, а какие нет.</p><p><b>Где в цепочке:</b> приёмка кода и проверка перед выпуском.</p><p class="rm-ask"><b>Спросить у агента:</b> «Запусти pytest и покажи полный вывод; не меняй существующие тесты без моего согласия».</p></article>
+            <article class="rm-lib"><h4><code>ruff</code></h4><p><b>Что делает:</b> быстрый проверяльщик кода: находит ошибки стиля, неиспользуемые импорты и подозрительные места, умеет форматировать.</p><p><b>Где в цепочке:</b> проверка кода перед коммитом.</p><p class="rm-ask"><b>Спросить у агента:</b> «Прогони ruff и исправь замечания, не меняя поведение программы».</p></article>
+            <article class="rm-lib"><h4><code>logging</code> / <code>OpenTelemetry</code></h4><p><b>Что делает:</b> <code>logging</code> — встроенный журнал событий; <code>OpenTelemetry</code> — стандарт для логов, метрик и трейсов, чтобы видеть путь запроса через всю систему.</p><p><b>Где в цепочке:</b> контур надёжности, разбор сбоев.</p><p class="rm-ask"><b>Спросить у агента:</b> «Добавь логи с идентификатором задачи на каждом шаге, без ключей и личных данных».</p></article>
+            <article class="rm-lib"><h4><code>Git</code></h4><p><b>Что делает:</b> хранит историю изменений, ветки и позволяет откатиться.</p><p><b>Где в цепочке:</b> вокруг всей разработки.</p><p class="rm-ask"><b>Спросить у агента:</b> «Сделай изменения в отдельной ветке и покажи diff перед слиянием».</p></article>
+            <article class="rm-lib"><h4><code>Docker</code></h4><p><b>Что делает:</b> упаковывает программу с её окружением в контейнер, который одинаково запускается везде.</p><p><b>Где в цепочке:</b> доставка на сервер, изоляция (в том числе песочницы).</p><p class="rm-ask"><b>Спросить у агента:</b> «Напиши Dockerfile, не клади в образ .env и объясни, как передать настройки при запуске».</p></article>
+            <article class="rm-lib"><h4><code>GitHub Actions</code></h4><p><b>Что делает:</b> автоматически запускает проверки и выкладку при изменениях в репозитории.</p><p><b>Где в цепочке:</b> CI/CD между Git и сервером.</p><p class="rm-ask"><b>Спросить у агента:</b> «Сделай workflow, который запускает ruff и pytest на каждый push, и закрепи сторонние actions по точному SHA».</p></article>
+          </div></div>
+
+        </div>
+        <p id="rm-libempty" hidden>Ничего не найдено. Попробуйте другое слово или сбросьте группу.</p>
+      </section>
+
+      <!-- 5. Чеклист -->
+      <section class="rm-sec" id="checklist">
+        <h2>Чеклист оркестратора: 10 вопросов при приёмке кода от ИИ-агента</h2>
+        <p>Пройдите список перед тем, как считать задачу выполненной. Отметки сохраняются в этом браузере; перед новой приёмкой их можно снять.</p>
+        <ol class="rm-check10" id="rm-check10">
+          <li data-id="c1"><label><input type="checkbox" data-ck><span><b>Секреты не попали в код?</b><span class="rm-why">Ключи, токены и пароли читаются из <code>.env</code> или хранилища, а <code>.env</code> указан в <code>.gitignore</code>. Попросите показать поиск по репозиторию.</span></span></label></li>
+          <li data-id="c2"><label><input type="checkbox" data-ck><span><b>Есть таймауты и ограниченные повторы?</b><span class="rm-why">Каждый сетевой вызов ждёт ответ ограниченное время, повторяются только временные ошибки и не бесконечно.</span></span></label></li>
+          <li data-id="c3"><label><input type="checkbox" data-ck><span><b>Есть лимит бюджета и токенов?</b><span class="rm-why">У цикла агента есть потолок шагов и расходов, и он действительно останавливает работу.</span></span></label></li>
+          <li data-id="c4"><label><input type="checkbox" data-ck><span><b>Описана схема входа и выхода?</b><span class="rm-why">Понятно, какие данные приходят и какие уходят, и они проверяются, например через Pydantic.</span></span></label></li>
+          <li data-id="c5"><label><input type="checkbox" data-ck><span><b>Что будет при падении на полпути?</b><span class="rm-why">Останутся ли данные наполовину записанными, выполнится ли действие повторно при перезапуске, можно ли продолжить с места сбоя.</span></span></label></li>
+          <li data-id="c6"><label><input type="checkbox" data-ck><span><b>Не правил ли агент сами тесты?</b><span class="rm-why">Посмотрите diff: если изменились проверочные тесты или ожидаемые значения, «зелёный» результат ничего не доказывает.</span></span></label></li>
+          <li data-id="c7"><label><input type="checkbox" data-ck><span><b>Можно ли воспроизвести окружение?</b><span class="rm-why">Зависимости и их версии записаны в <code>pyproject.toml</code> или lock-файле, и проект ставится с нуля по инструкции.</span></span></label></li>
+          <li data-id="c8"><label><input type="checkbox" data-ck><span><b>Права минимальны?</b><span class="rm-why">У агента, бота и ключей только нужные доступы; опасные действия требуют подтверждения человека.</span></span></label></li>
+          <li data-id="c9"><label><input type="checkbox" data-ck><span><b>Есть логи для разбора сбоя?</b><span class="rm-why">По журналу можно понять, какой шаг упал и почему, при этом в логи не пишутся секреты.</span></span></label></li>
+          <li data-id="c10"><label><input type="checkbox" data-ck><span><b>Как откатить изменение?</b><span class="rm-why">Известна предыдущая рабочая версия в Git или предыдущий деплой, и понятно, как к ней вернуться.</span></span></label></li>
+        </ol>
+        <p><button type="button" class="rm-reset" id="rm-check-reset">Снять отметки чеклиста</button></p>
+      </section>
+
+      <section class="rm-sec">
+        <h2>Куда дальше</h2>
+        <p>Подробности по каждой теме есть в учебнике и дорожках сайта:</p>
+        <p class="rm-links"><a href="/metodichka">Методичка по Python</a><a href="/put">Дорожка</a><a href="/rag">RAG с нуля</a><a href="/spravochnik">Справочник Python</a><a href="/slovar">Словарь сводок</a><a href="/start">Старт</a></p>
+      </section>
+    </main>
+
+    <footer class="site"><a href="https://www.motomov.ru/">motomov.ru</a> · <a href="https://github.com/jagorun/motomov-py">репозиторий</a></footer>
+  </div>
+  <script src="js/app.js?v=ui20261221rm" defer></script>
+  <script>
+  (function () {
+    var PK = "moto-roadmap-progress", CK = "moto-roadmap-checklist";
+    function load(k) { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
+    function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function plural(n, a, b, c) { var m = n % 10, h = n % 100; if (m === 1 && h !== 11) return a; if (m >= 2 && m <= 4 && (h < 10 || h >= 20)) return b; return c; }
+
+    /* прогресс ступеней */
+    var prog = load(PK);
+    var boxes = [].slice.call(document.querySelectorAll(".rm-topic input[data-rm]"));
+    function paintProgress() {
+      var done = 0;
+      boxes.forEach(function (b) {
+        var t = b.closest(".rm-topic"), on = !!prog[t.dataset.id];
+        b.checked = on; t.classList.toggle("is-done", on); if (on) done++;
+      });
+      var total = boxes.length, pct = total ? Math.round(done * 100 / total) : 0;
+      document.getElementById("rm-progress-text").textContent = done + " из " + total + " " + plural(total, "темы", "тем", "тем") + " отмечено · " + pct + "%";
+      document.getElementById("rm-bar-fill").style.width = pct + "%";
+      document.getElementById("rm-bar").setAttribute("aria-valuenow", String(pct));
+    }
+    boxes.forEach(function (b) {
+      b.addEventListener("change", function () {
+        var id = b.closest(".rm-topic").dataset.id;
+        if (b.checked) prog[id] = 1; else delete prog[id];
+        save(PK, prog); paintProgress();
+      });
+    });
+    document.getElementById("rm-reset").addEventListener("click", function () {
+      if (!Object.keys(prog).length || confirm("Снять все отметки «Понимаю»?")) { prog = {}; save(PK, prog); paintProgress(); }
+    });
+    paintProgress();
+
+    /* фильтр ступеней */
+    var steps = [].slice.call(document.querySelectorAll(".rm-step"));
+    var fbtns = [].slice.call(document.querySelectorAll(".rm-filters button"));
+    fbtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var f = btn.dataset.f;
+        fbtns.forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
+        steps.forEach(function (s) {
+          var show = f === "all" || s.dataset.cat === f;
+          s.hidden = !show;
+          if (f !== "all" && show) s.open = true;
+        });
+      });
+    });
+
+    /* библиотеки: поиск и группы */
+    var groups = [].slice.call(document.querySelectorAll(".rm-group"));
+    var gbtns = [].slice.call(document.querySelectorAll(".rm-libfilters button"));
+    var search = document.getElementById("rm-libsearch");
+    var curG = "all";
+    function applyLib() {
+      var q = (search.value || "").trim().toLowerCase(), shown = 0, all = 0;
+      groups.forEach(function (g) {
+        var vis = 0;
+        [].slice.call(g.querySelectorAll(".rm-lib")).forEach(function (c) {
+          all++;
+          var ok = (curG === "all" || g.dataset.g === curG) && (!q || c.textContent.toLowerCase().indexOf(q) >= 0);
+          c.hidden = !ok; if (ok) { vis++; shown++; }
+        });
+        g.hidden = vis === 0;
+      });
+      document.getElementById("rm-libcount").textContent = "Показано " + shown + " из " + all;
+      document.getElementById("rm-libempty").hidden = shown !== 0;
+    }
+    gbtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        curG = btn.dataset.g;
+        gbtns.forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
+        applyLib();
+      });
+    });
+    search.addEventListener("input", applyLib);
+    applyLib();
+
+    /* чеклист приёмки */
+    var ck = load(CK);
+    var cboxes = [].slice.call(document.querySelectorAll("#rm-check10 input[data-ck]"));
+    function paintCk() { cboxes.forEach(function (b) { var li = b.closest("li"), on = !!ck[li.dataset.id]; b.checked = on; li.classList.toggle("is-done", on); }); }
+    cboxes.forEach(function (b) { b.addEventListener("change", function () { var id = b.closest("li").dataset.id; if (b.checked) ck[id] = 1; else delete ck[id]; save(CK, ck); paintCk(); }); });
+    document.getElementById("rm-check-reset").addEventListener("click", function () { ck = {}; save(CK, ck); paintCk(); });
+    paintCk();
+
+    /* переход по якорю ступени — раскрыть её */
+    function openHash() { var el = location.hash && document.getElementById(location.hash.slice(1)); if (el && el.tagName === "DETAILS") el.open = true; }
+    openHash(); window.addEventListener("hashchange", openHash);
+  })();
+  </script>
+</body>
+</html>
