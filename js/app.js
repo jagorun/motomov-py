@@ -1792,20 +1792,31 @@ async function vzFeedHero(items, opts) {
   await show(false);
 }
 
-/* 21.12.2026: раздел «Роадмап Python для оркестратора» (roadmap.html) — первым пунктом в меню «Ещё» на всех страницах.
-   В главную строку меню не ставим: там уже ровно помещаются 7 пунктов, восьмой обрезал бы «Архив».
-   Добавляется скриптом, чтобы ссылка была и на страницах, которые собирают рутины (методичка, дорожки). */
+/* 21.12.2026: раздел «Роадмап Python для оркестратора» (roadmap.html) — в основной строке меню после «Дорожки», на всех страницах.
+   Чтобы 8 пунктов помещались без обрезания «Архива», в styles.css чуть уменьшены боковые отступы пунктов меню на широких экранах.
+   Добавляется скриптом, чтобы ссылка была и на страницах, которые собирают рутины (методичка, дорожки). Из «Ещё» пункт убран, чтобы не двоился. */
 (function () {
-  const more = document.querySelector(".site-header .nav-more-list");
-  if (!more || more.querySelector('a[href="roadmap.html"]')) return;
-  const a = document.createElement("a");
-  a.href = "roadmap.html"; a.textContent = "Роадмап Python для оркестратора";
   const path = location.pathname.replace(/\/$/, "");
-  if (/(^|\/)roadmap(\.html)?$/.test(path)) {
-    a.classList.add("active"); a.setAttribute("aria-current", "page");
-    const d = more.closest(".nav-more"); if (d) d.classList.add("has-active");
-  }
-  more.prepend(a);
+  const here = /(^|\/)roadmap(\.html)?$/.test(path);
+  const more = document.querySelector(".site-header .nav-more-list");
+  if (more) more.querySelectorAll('a[href="roadmap.html"]').forEach((x) => x.remove());
+  const nav = document.querySelector(".site-header .nav");
+  if (!nav || nav.querySelector('a[href="roadmap.html"]')) return;
+  const a = document.createElement("a");
+  a.href = "roadmap.html"; a.textContent = "Роадмап";
+  if (here) { a.classList.add("active"); a.setAttribute("aria-current", "page"); }
+  const put = nav.querySelector('a[href="put.html"]');
+  put ? put.after(a) : nav.append(a);
+  /* на узком экране строка меню прокручивается: показать активный «Роадмап», если он за краем */
+  /* 22.12.2026: прокрутку делаем после всех вставок в меню (пункт «RAG» добавляется ниже и сдвигает «Роадмап» вправо),
+     иначе на странице /roadmap при ширине телефона активный пункт оставался частично за краем. */
+  const reveal = () => {
+    if (!here || nav.scrollWidth <= nav.clientWidth) return;
+    const lr = a.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+    if (lr.right > nr.right || lr.left < nr.left) nav.scrollLeft += lr.left - nr.left - 16;
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reveal); else reveal();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(reveal);
 })();
 
 /* 07.12.2026: пункт «RAG» (справочник RAG с нуля, rag.html) в главном меню на всех страницах — сразу после «Методички» */

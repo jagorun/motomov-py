@@ -1034,3 +1034,6 @@ html[data-theme="dark"] .st-letters{background:var(--bg,#171914)}
 
 @view-transition{navigation:auto}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+
+/* 21.12.2026: в основной строке меню 8 пунктов (добавлен «Роадмап») — на широких экранах чуть компактнее боковые отступы, чтобы всё помещалось без обрезания «Архива» */
+@media (min-width:769px){.site-header .nav{gap:.15rem}.site-header .nav a{padding-left:.56rem;padding-right:.56rem}}

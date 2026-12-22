@@ -110,6 +110,58 @@
     .rm-topic details{margin-left:.2rem}
     .rm-check-t{display:none}
   }
+
+  /* дополнения 21.12.2026 */
+  .rm-node[data-go]{cursor:pointer;position:relative;transition:border-color .15s,box-shadow .15s}
+  .rm-node[data-go]:hover,.rm-node[data-go]:focus-visible{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);outline:none}
+  .rm-go{display:inline-block;margin-top:.35rem;font-size:.8rem;color:var(--accent);font-weight:600}
+  .rm-step.rm-flash{animation:rm-flash 1.8s ease-out}
+  @keyframes rm-flash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+  @media (prefers-reduced-motion:reduce){.rm-step.rm-flash{animation:none;box-shadow:0 0 0 3px var(--accent)}}
+  .rm-weeks{display:grid;gap:.7rem;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.6rem}
+  .rm-week{border:1px solid var(--line);border-radius:.9rem;padding:.75rem .9rem;background:var(--card-solid,#fffcf6);min-width:0}
+  .rm-week h3{margin:.1rem 0 .35rem;color:var(--accent)}
+  .rm-wl{margin:.2rem 0 .4rem;padding-left:1.1rem;font-size:.94rem}
+  .rm-res{font-size:.92rem;margin:.3rem 0 0;border-top:1px dashed var(--line);padding-top:.35rem}
+  .rm-recipes{display:grid;gap:.8rem;margin-top:.6rem}
+  .rm-recipe{border:1px solid var(--line);border-radius:.9rem;padding:.8rem .95rem;background:var(--card-solid,#fffcf6);min-width:0}
+  .rm-recipe h3{margin:0 0 .2rem;color:var(--accent)}
+  .rm-recipe-d{color:var(--muted);font-size:.93rem;margin:.1rem 0 .5rem}
+  .rm-chain{list-style:none;display:flex;flex-wrap:wrap;gap:.45rem .3rem;padding:0;margin:.3rem 0 .6rem;align-items:stretch}
+  .rm-chain li{position:relative;flex:1 1 7.5rem;min-width:0;border:1px solid var(--line);border-radius:.7rem;padding:.4rem .55rem;background:var(--accent-soft);font-size:.9rem;line-height:1.3;text-align:center}
+  .rm-chain li small{color:var(--muted);font-size:.78rem}
+  .rm-chain li:not(:last-child){margin-right:1.1rem}
+  .rm-chain li:not(:last-child)::after{content:"→";position:absolute;right:-1rem;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:700}
+  .rm-recipe p{font-size:.95rem}
+  .rm-prompts{display:grid;gap:.8rem;margin-top:.6rem}
+  .rm-prompt{border:1px solid var(--line);border-radius:.9rem;background:var(--card-solid,#fffcf6);overflow:hidden;min-width:0}
+  .rm-prompt-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem .9rem;border-bottom:1px solid var(--line)}
+  .rm-prompt-head h3{margin:0;font-size:.98rem}
+  .rm-copy{flex:none;font:inherit;font-size:.85rem;padding:.35rem .8rem;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;min-height:36px}
+  .rm-copy.done{background:var(--accent);color:#f7f4ea}
+  html[data-theme="dark"] .rm-copy.done{color:#122015}
+  .rm-prompt-text{margin:0;padding:.7rem .9rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem;line-height:1.5;background:var(--code-bg,#f6f8fa)}
+  .rm-prompt-text code{background:none;padding:0;color:var(--code-fg,#1f2328);font-size:1em}
+  .rm-gloss{margin:.5rem 0 0;display:grid;gap:0}
+  .rm-gloss>div{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:.2rem .9rem;padding:.5rem 0;border-top:1px solid var(--line)}
+  .rm-gloss dt{font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+  .rm-gloss dd{margin:0;font-size:.94rem}
+  .rm-gloss em{font-style:normal;font-weight:600}
+  .rm-only{display:inline-flex;align-items:center;gap:.45rem;font-size:.9rem;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:.35rem .8rem;background:var(--card-solid,#fffcf6);min-height:38px}
+  .rm-only input{width:1.05rem;height:1.05rem;margin:0;accent-color:var(--accent)}
+  .rm-filterrow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:0 0 .8rem}
+  .rm-filterrow .rm-filters{margin:0}
+  .rm-none{color:var(--muted);font-size:.93rem}
+  .rm-progress-btns{display:flex;gap:.4rem;align-items:center}
+  @media (max-width:680px){
+    .rm-weeks{grid-template-columns:1fr}
+    .rm-gloss>div{grid-template-columns:1fr}
+    .rm-chain{flex-direction:column}
+    .rm-chain li{flex:none;text-align:left}
+    .rm-chain li:not(:last-child){margin-right:0;margin-bottom:.9rem}
+    .rm-chain li:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-1.15rem;transform:translateX(-50%)}
+    .rm-prompt-head{flex-wrap:wrap}
+  }
   </style>
 </head>
 <body>
@@ -137,10 +189,14 @@
 
       <nav class="rm-toc" aria-label="Содержание раздела">
         <a href="#zachem">Зачем</a>
+        <a href="#plan">План на 4 недели</a>
         <a href="#karta">Карта связей</a>
         <a href="#stupeni">6 ступеней</a>
+        <a href="#svyazki">Типовые связки</a>
         <a href="#biblioteki">Библиотеки</a>
+        <a href="#shablony">Шаблоны для агента</a>
         <a href="#checklist">Чеклист приёмки</a>
+        <a href="#styki">Словарь стыков</a>
       </nav>
 
       <!-- 1. Зачем -->
@@ -165,12 +221,64 @@
         </div>
       </section>
 
+      <!-- План на 4 недели -->
+      <section class="rm-sec" id="plan">
+        <h2>План старта на 4 недели</h2>
+        <p>Короткий маршрут, чтобы не утонуть в 33 темах. Каждую неделю — несколько тем и один маленький результат, который можно показать и проверить. Ссылки ведут прямо к нужной теме.</p>
+        <div class="rm-weeks">
+          <article class="rm-week">
+            <span class="rm-tag">Неделя 1</span>
+            <h3>Среда и чтение кода</h3>
+            <ul class="rm-wl">
+              <li><a href="#t-s1-venv">среда <code>uv</code> / <code>venv</code></a></li>
+              <li><a href="#t-s1-run">запуск скрипта</a></li>
+              <li><a href="#t-s1-trace">чтение кода и <code>traceback</code></a></li>
+              <li><a href="#t-s1-env">секреты в <code>.env</code></a></li>
+            </ul>
+            <p class="rm-res"><b>Результат:</b> чужой небольшой проект запускается у вас с нуля, а упавший скрипт вы можете объяснить по тексту ошибки.</p>
+          </article>
+          <article class="rm-week">
+            <span class="rm-tag">Неделя 2</span>
+            <h3>Данные и внешний API</h3>
+            <ul class="rm-wl">
+              <li><a href="#t-s2-json">JSON</a></li>
+              <li><a href="#t-s2-schema">схемы <code>Pydantic</code></a></li>
+              <li><a href="#t-s3-http"><code>httpx</code> и HTTP</a></li>
+              <li><a href="#t-s3-retry">таймауты и повторы</a></li>
+            </ul>
+            <p class="rm-res"><b>Результат:</b> скрипт получает данные из внешнего API, проверяет их схемой и сохраняет в файл JSON.</p>
+          </article>
+          <article class="rm-week">
+            <span class="rm-tag">Неделя 3</span>
+            <h3>Мини-бот или скрипт с LLM</h3>
+            <ul class="rm-wl">
+              <li><a href="#t-s5-llm">вызов LLM по API</a></li>
+              <li><a href="#t-s5-structured"><code>Structured Output</code></a></li>
+              <li><a href="#t-s5-tools"><code>Tool Calling</code></a></li>
+              <li><a href="#t-s1-env">секреты в <code>.env</code></a></li>
+            </ul>
+            <p class="rm-res"><b>Результат:</b> бот или скрипт отвечает строгим JSON, умеет вызвать одну-две ваши функции, а ключ модели лежит вне кода.</p>
+          </article>
+          <article class="rm-week">
+            <span class="rm-tag">Неделя 4</span>
+            <h3>Память, проверки и выпуск</h3>
+            <ul class="rm-wl">
+              <li><a href="#t-s4-storage"><code>SQLite</code> или файлы</a></li>
+              <li><a href="#t-s6-pytest">тесты</a></li>
+              <li><a href="#t-s6-git"><code>Git</code></a></li>
+              <li><a href="#t-s6-deploy">выкладка на сервер и расписание</a></li>
+            </ul>
+            <p class="rm-res"><b>Результат:</b> система помнит прошлые запуски, проверяется тестами, хранится в Git и работает по расписанию без вашего участия.</p>
+          </article>
+        </div>
+      </section>
+
       <!-- 2. Карта связей -->
       <section class="rm-sec" id="karta">
         <h2>Карта связей: как всё соединяется в живой системе</h2>
-        <p>Почти любая ИИ-система на Python устроена одинаково: что-то запускает работу, ядро на Python решает, что делать, обращается к трём «плечам» — моделям, инструментам и памяти, — а вокруг всего стоит контур надёжности. Под каждым блоком написано, что ломается на стыке, если блока нет или он сделан небрежно.</p>
-        <div class="rm-map" role="img" aria-label="Схема: вход запускает ядро оркестрации на Python, ядро работает с моделями ИИ, инструментами и памятью, всё окружено контуром надёжности и доставки">
-          <div class="rm-node">
+        <p>Почти любая ИИ-система на Python устроена одинаково: что-то запускает работу, ядро на Python решает, что делать, обращается к трём «плечам» — моделям, инструментам и памяти, — а вокруг всего стоит контур надёжности. Под каждым блоком написано, что ломается на стыке, если блока нет или он сделан небрежно. Нажмите на блок, чтобы перейти к ступени роадмапа, где он разбирается.</p>
+        <div class="rm-map" role="group" aria-label="Схема: вход запускает ядро оркестрации на Python, ядро работает с моделями ИИ, инструментами и памятью, всё окружено контуром надёжности и доставки. Каждый блок ведёт к своей ступени роадмапа">
+          <div class="rm-node" data-go="stupen-3" role="link" tabindex="0" title="Перейти: Ступень 3 · Сеть, API и асинхронность">
             <span class="rm-tag">1 · Вход</span>
             <h3>Кто запускает работу</h3>
             <ul>
@@ -179,9 +287,10 @@
               <li>событие или вебхук — внешний сервис сам «стучится» в вашу систему, когда у него что-то произошло.</li>
             </ul>
             <p class="rm-break"><b>Если стык слабый:</b> система не понимает, кто прислал запрос и в каком виде, принимает мусор или повторно выполняет одно и то же сообщение.</p>
+            <span class="rm-go" aria-hidden="true">→ к разделу «ступень 3»</span>
           </div>
           <div class="rm-arrow" aria-hidden="true">↓<span>запрос</span></div>
-          <div class="rm-node core">
+          <div class="rm-node core" data-go="stupen-1" role="link" tabindex="0" title="Перейти: Ступень 1 · Среда и чтение чужого кода">
             <span class="rm-tag">2 · Ядро</span>
             <h3>Оркестрация на Python</h3>
             <ul>
@@ -190,10 +299,11 @@
               <li>логика шагов и <code>asyncio</code> — возможность ждать несколько ответов одновременно, а не по очереди.</li>
             </ul>
             <p class="rm-break"><b>Если стык слабый:</b> проект запускается только на одном компьютере, неверные данные проходят дальше и ломают систему уже в неожиданном месте.</p>
+            <span class="rm-go" aria-hidden="true">→ к разделу «ступень 1»</span>
           </div>
           <div class="rm-arrow" aria-hidden="true">↓<span>ядро обращается к трём плечам</span></div>
           <div class="rm-arms">
-            <div class="rm-node">
+            <div class="rm-node" data-go="stupen-5" role="link" tabindex="0" title="Перейти: Ступень 5 · Агентный стек">
               <span class="rm-tag">3а · Плечо</span>
               <h3>Модели ИИ</h3>
               <ul>
@@ -205,8 +315,9 @@
                 <li>бюджет токенов — потолок расходов.</li>
               </ul>
               <p class="rm-break"><b>Если стык слабый:</b> ответ нельзя разобрать программой, вызовы висят без таймаута, счёт растёт незаметно.</p>
+            <span class="rm-go" aria-hidden="true">→ к разделу «ступень 5»</span>
             </div>
-            <div class="rm-node">
+            <div class="rm-node" data-go="stupen-3" role="link" tabindex="0" title="Перейти: Ступень 3 · Сеть, API и асинхронность">
               <span class="rm-tag">3б · Плечо</span>
               <h3>Инструменты и сервисы</h3>
               <ul>
@@ -216,8 +327,9 @@
                 <li>файлы и сторонние API.</li>
               </ul>
               <p class="rm-break"><b>Если стык слабый:</b> у агента слишком много прав, ошибка одного сервиса роняет всю цепочку, повторный вызов делает действие дважды.</p>
+            <span class="rm-go" aria-hidden="true">→ к разделу «ступень 3»</span>
             </div>
-            <div class="rm-node">
+            <div class="rm-node" data-go="stupen-4" role="link" tabindex="0" title="Перейти: Ступень 4 · Хранение состояния и память">
               <span class="rm-tag">3в · Плечо</span>
               <h3>Память и данные</h3>
               <ul>
@@ -227,10 +339,11 @@
                 <li>кэш — сохранение готовых ответов, чтобы не считать заново.</li>
               </ul>
               <p class="rm-break"><b>Если стык слабый:</b> после перезапуска всё забыто, модель отвечает без опоры на ваши документы или опирается на устаревшую копию.</p>
+            <span class="rm-go" aria-hidden="true">→ к разделу «ступень 4»</span>
             </div>
           </div>
           <div class="rm-arrow" aria-hidden="true">↓<span>результат уходит пользователю или в файл</span></div>
-          <div class="rm-node ring">
+          <div class="rm-node ring" data-go="stupen-6" role="link" tabindex="0" title="Перейти: Ступень 6 · Контроль, качество и выпуск">
             <span class="rm-tag">4 · Вокруг всего</span>
             <h3>Контур надёжности и доставки</h3>
             <ul>
@@ -243,6 +356,7 @@
               <li>сервер или Vercel — место, где система работает постоянно.</li>
             </ul>
             <p class="rm-break"><b>Если стык слабый:</b> сбой невозможно разобрать, сломанное обновление нечем откатить, ключ утекает вместе с кодом.</p>
+            <span class="rm-go" aria-hidden="true">→ к разделу «ступень 6»</span>
           </div>
         </div>
       </section>
@@ -255,11 +369,12 @@
         <div class="rm-progress" aria-live="polite">
           <div class="rm-progress-row">
             <span id="rm-progress-text">0 из 0 тем отмечено</span>
-            <button type="button" class="rm-reset" id="rm-reset">Сбросить отметки</button>
+            <span class="rm-progress-btns"><button type="button" class="rm-reset" id="rm-reset">Сбросить отметки</button></span>
           </div>
           <div class="rm-bar" role="progressbar" id="rm-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rm-bar-fill"></i></div>
         </div>
 
+        <div class="rm-filterrow">
         <div class="rm-filters" role="group" aria-label="Фильтр ступеней">
           <button type="button" data-f="all" aria-pressed="true">Все</button>
           <button type="button" data-f="base" aria-pressed="false">База</button>
@@ -267,6 +382,9 @@
           <button type="button" data-f="ai" aria-pressed="false">ИИ и агенты</button>
           <button type="button" data-f="rel" aria-pressed="false">Надёжность и выпуск</button>
         </div>
+        <label class="rm-only"><input type="checkbox" id="rm-only-open"> Только неотмеченные</label>
+        </div>
+        <p class="rm-none" id="rm-none" hidden>Все темы в этом фильтре уже отмечены.</p>
 
         <div id="rm-steps">
 
@@ -276,7 +394,7 @@
           <div class="rm-step-body">
             <p class="rm-step-intro">Цель ступени: уверенно запустить чужой проект, понять, какие у него зависимости, и прочитать сообщение об ошибке.</p>
 
-            <div class="rm-topic" data-id="s1-run">
+            <div class="rm-topic" data-id="s1-run" id="t-s1-run">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Как запускается Python</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Python — интерпретатор: он читает файл <code>.py</code> сверху вниз и выполняет его. Команда <code>python script.py</code> запускает файл, а <code>python -m пакет</code> запускает установленный пакет как программу. Важно знать, какая версия Python используется: код для 3.12 может не заработать на 3.9.</dd>
@@ -286,7 +404,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s1-venv">
+            <div class="rm-topic" data-id="s1-venv" id="t-s1-venv">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Виртуальная среда: venv и uv</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Виртуальная среда — отдельная папка с библиотеками только для этого проекта, чтобы проекты не мешали друг другу версиями. <code>venv</code> встроен в Python, <code>uv</code> — более быстрый современный инструмент, который умеет и ставить Python, и управлять средой. Если среда не активирована, программа «не видит» установленные библиотеки — частая причина ошибки <code>ModuleNotFoundError</code>.</dd>
@@ -296,7 +414,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s1-deps">
+            <div class="rm-topic" data-id="s1-deps" id="t-s1-deps">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">pyproject.toml и зависимости</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Зависимости — чужие библиотеки, без которых проект не работает. Их список хранится в <code>pyproject.toml</code> (современный паспорт проекта) или в <code>requirements.txt</code>. Файл блокировки (<code>uv.lock</code>) фиксирует точные версии, чтобы через месяц проект собрался так же. Это и есть воспроизводимость.</dd>
@@ -306,7 +424,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s1-trace">
+            <div class="rm-topic" data-id="s1-trace" id="t-s1-trace">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Чтение traceback и отладка</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Traceback — «след» ошибки: список вызовов, который привёл к сбою. Читать его удобнее снизу: последняя строка называет тип ошибки и причину, а строки выше показывают файл и номер строки. Оркестратору достаточно уметь найти место и пересказать ошибку агенту дословно.</dd>
@@ -316,7 +434,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s1-env">
+            <div class="rm-topic" data-id="s1-env" id="t-s1-env">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Переменные окружения и .env</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Переменные окружения — настройки, которые программа получает снаружи, а не из своего текста: ключи API, адреса баз, режим работы. Файл <code>.env</code> хранит их локально и никогда не должен попадать в Git. Если ключ оказался в коде или в истории Git, его считают утёкшим и меняют.</dd>
@@ -334,7 +452,7 @@
           <div class="rm-step-body">
             <p class="rm-step-intro">Цель ступени: понимать, что такое формат и схема данных, и почему проверка данных на входе надёжнее просьбы в промпте.</p>
 
-            <div class="rm-topic" data-id="s2-json">
+            <div class="rm-topic" data-id="s2-json" id="t-s2-json">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">JSON — общий язык систем</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>JSON — текстовый формат для обмена данными: пары «имя: значение», списки и вложенные объекты. На нём разговаривают почти все API и модели, когда от них ждут структурированный ответ. В Python он превращается в словари и списки.</dd>
@@ -344,7 +462,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s2-schema">
+            <div class="rm-topic" data-id="s2-schema" id="t-s2-schema">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Схемы и валидация: типы и Pydantic</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Схема — описание, какие поля должны быть в данных и какого они типа. Валидация — проверка, что данные ей соответствуют. Аннотации типов подсказывают, что ожидается, а <code>Pydantic</code> реально проверяет данные при запуске и выдаёт понятную ошибку, если что-то не так.</dd>
@@ -354,7 +472,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s2-path">
+            <div class="rm-topic" data-id="s2-path" id="t-s2-path">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Файлы и пути: pathlib</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd><code>pathlib</code> — встроенный способ работать с путями к файлам как с объектами, а не склеивать строки. Важно понимать разницу между относительным путём (от текущей папки) и абсолютным: из-за неё скрипт «не находит файл», если запущен из другого места, например по расписанию.</dd>
@@ -364,7 +482,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s2-csvmd">
+            <div class="rm-topic" data-id="s2-csvmd" id="t-s2-csvmd">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">CSV и Markdown</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>CSV — таблица в текстовом виде, её открывает любой табличный редактор. Markdown — простой текст с разметкой (заголовки, списки), в нём удобно хранить заметки, инструкции и отчёты для людей и для моделей. Для больших таблиц есть <code>pandas</code> и <code>polars</code>.</dd>
@@ -374,7 +492,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s2-contract">
+            <div class="rm-topic" data-id="s2-contract" id="t-s2-contract">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Почему жёсткий контракт важнее длинного промпта</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Промпт — просьба, её можно выполнить неточно. Контракт — правило, которое проверяет программа: если ответ не подходит под схему, он не проходит дальше. Поэтому надёжная система описывает формат данных схемой и проверяет его кодом, а промпт лишь помогает модели в этот формат попасть.</dd>
@@ -392,7 +510,7 @@
           <div class="rm-step-body">
             <p class="rm-step-intro">Цель ступени: понимать, как устроен запрос по сети, что бывает, когда ответ не пришёл, и зачем ждать несколько ответов одновременно.</p>
 
-            <div class="rm-topic" data-id="s3-http">
+            <div class="rm-topic" data-id="s3-http" id="t-s3-http">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">HTTP-запросы через httpx</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>HTTP — правила, по которым программы обмениваются запросами и ответами в сети. У запроса есть адрес, метод (GET — получить, POST — отправить), заголовки (там часто передают ключ) и тело. У ответа есть код состояния: 200 — всё хорошо, 4xx — ошибка в запросе, 429 — слишком часто, 5xx — сбой на той стороне. <code>httpx</code> — библиотека, которая делает такие запросы из Python.</dd>
@@ -402,7 +520,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s3-rest">
+            <div class="rm-topic" data-id="s3-rest" id="t-s3-rest">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">REST и JSON-API</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>API — «розетка» сервиса для программ. REST — распространённый стиль API: у каждого объекта свой адрес, действия выражаются методами HTTP, данные передаются в JSON. Документация API описывает адреса, поля и ошибки — её стоит прочитать хотя бы по диагонали, прежде чем принимать работу агента.</dd>
@@ -412,7 +530,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s3-webhook">
+            <div class="rm-topic" data-id="s3-webhook" id="t-s3-webhook">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Вебхуки</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Вебхук — обратный вызов: не вы спрашиваете сервис, а сервис сам присылает запрос на ваш адрес, когда произошло событие (пришло сообщение, прошла оплата). Ваш обработчик должен проверить, что запрос действительно от этого сервиса, и спокойно пережить повторную доставку того же события.</dd>
@@ -422,7 +540,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s3-fastapi">
+            <div class="rm-topic" data-id="s3-fastapi" id="t-s3-fastapi">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">FastAPI — свой сервис на Python</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd><code>FastAPI</code> позволяет сделать из Python-кода веб-сервис: он принимает HTTP-запросы и отвечает JSON. Вход и выход описываются моделями Pydantic, поэтому проверка данных встроена. Запускает сервис программа <code>uvicorn</code>. Так делают, например, приёмник вебхуков или API для своего агента.</dd>
@@ -432,7 +550,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s3-async">
+            <div class="rm-topic" data-id="s3-async" id="t-s3-async">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">asyncio: параллельные вызовы вместо очереди</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Большую часть времени сетевой код просто ждёт ответа. <code>asyncio</code> позволяет, пока ждём один ответ, отправить другие запросы. Если нужно спросить модель десять раз, по очереди это займёт сумму ожиданий, а одновременно — примерно время самого долгого ответа. Слова <code>async</code> и <code>await</code> в коде как раз означают «здесь можно подождать, не блокируя остальное».</dd>
@@ -442,7 +560,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s3-retry">
+            <div class="rm-topic" data-id="s3-retry" id="t-s3-retry">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Таймауты, повторы и лимиты частоты</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Таймаут — предельное время ожидания ответа, без него программа может зависнуть навсегда. Повтор (retry) — ещё одна попытка при временной ошибке, обычно с растущей паузой. Лимит частоты (rate limit) — ограничение сервиса на число запросов в минуту; при его превышении приходит код 429. Повторять имеет смысл только временные ошибки и только ограниченное число раз.</dd>
@@ -460,7 +578,7 @@
           <div class="rm-step-body">
             <p class="rm-step-intro">Цель ступени: выбрать подходящее хранилище и понимать, как агент помнит прошлые шаги и находит нужное в ваших документах.</p>
 
-            <div class="rm-topic" data-id="s4-storage">
+            <div class="rm-topic" data-id="s4-storage" id="t-s4-storage">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Файлы, SQLite или PostgreSQL</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Файлы JSON или Markdown просты и читаются глазами, но плохо подходят, когда пишут несколько процессов сразу. <code>SQLite</code> — база данных в одном файле, без отдельного сервера, хороша для одного приложения. <code>PostgreSQL</code> — серверная база для многих пользователей и большой нагрузки. Выбирать стоит по числу одновременных пользователей и объёму, а не по моде.</dd>
@@ -470,7 +588,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s4-cache">
+            <div class="rm-topic" data-id="s4-cache" id="t-s4-cache">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Кэш</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Кэш — сохранённый результат, который отдают повторно вместо нового вычисления или запроса. Он экономит время и деньги, но может отдать устаревший ответ, поэтому у записи есть срок жизни и правило обновления.</dd>
@@ -480,7 +598,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s4-rag">
+            <div class="rm-topic" data-id="s4-rag" id="t-s4-rag">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Векторные базы и поиск по своим документам (RAG)</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>RAG — «поиск плюс генерация»: сначала система находит в ваших документах подходящие фрагменты, потом модель отвечает, опираясь на них. Для поиска по смыслу текст превращают в эмбеддинг — список чисел, а векторная база (<code>sqlite-vec</code>, <code>Qdrant</code>) быстро находит близкие по смыслу фрагменты. Документы заранее режут на куски (чанки).</dd>
@@ -490,7 +608,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s4-history">
+            <div class="rm-topic" data-id="s4-history" id="t-s4-history">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Сжатие истории диалога</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Модель не помнит прошлые сообщения сама: каждый раз ей заново передают историю, и она ограничена окном контекста. В длинной сессии историю сокращают: убирают лишние выводы инструментов, заменяют старую часть кратким резюме, а важные факты выносят во внешнюю память.</dd>
@@ -508,7 +626,7 @@
           <div class="rm-step-body">
             <p class="rm-step-intro">Цель ступени: понимать, из чего собран ИИ-агент и где проходят границы его самостоятельности.</p>
 
-            <div class="rm-topic" data-id="s5-llm">
+            <div class="rm-topic" data-id="s5-llm" id="t-s5-llm">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Вызов LLM по API</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>LLM — большая языковая модель. Программа обращается к ней через API: отправляет сообщения (системная инструкция и запрос) и получает ответ. Оплата обычно идёт за токены — кусочки текста на входе и выходе. У каждого поставщика есть официальный SDK — готовая библиотека для таких вызовов.</dd>
@@ -518,7 +636,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s5-structured">
+            <div class="rm-topic" data-id="s5-structured" id="t-s5-structured">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Строгий JSON: Structured Outputs</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Structured Outputs — режим, в котором модель обязана вернуть JSON по заданной схеме. Так ответ можно сразу передать следующей программе. Даже в этом режиме ответ стоит проверять схемой, например Pydantic: ответ может оборваться по лимиту длины.</dd>
@@ -528,7 +646,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s5-tools">
+            <div class="rm-topic" data-id="s5-tools" id="t-s5-tools">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Вызов инструментов (Tool Calling)</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Модель сама ничего не выполняет: она лишь возвращает просьбу «вызови такую функцию с такими аргументами». Вызывает функцию ваша программа и возвращает модели результат. Значит, именно ваш код решает, какие инструменты доступны и какие аргументы допустимы.</dd>
@@ -538,7 +656,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s5-mcp">
+            <div class="rm-topic" data-id="s5-mcp" id="t-s5-mcp">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Протокол MCP</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>MCP (Model Context Protocol) — общий стандарт, по которому инструменты и источники данных подключаются к ИИ-приложениям. Один MCP-сервер, например для доступа к файлам или базе, можно использовать с разными агентами, не переписывая интеграцию под каждый.</dd>
@@ -548,7 +666,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s5-sandbox">
+            <div class="rm-topic" data-id="s5-sandbox" id="t-s5-sandbox">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Песочницы и права доступа</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Песочница — изолированная среда, где код агента не может навредить основной системе. Принцип минимальных прав: агенту дают только те доступы, которые нужны для задачи, а опасные действия (удаление, отправка, оплата) требуют подтверждения человека. Текст из интернета или файла может содержать скрытые указания для агента — это называют инъекцией инструкций.</dd>
@@ -558,7 +676,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s5-routing">
+            <div class="rm-topic" data-id="s5-routing" id="t-s5-routing">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Маршрутизация моделей</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Маршрутизатор — диспетчер, который отправляет простые запросы быстрой и дешёвой модели, а сложные — сильной. При сбое основной модели он может переключиться на запасную. Это главный рычаг баланса цены и качества.</dd>
@@ -568,7 +686,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s5-long">
+            <div class="rm-topic" data-id="s5-long" id="t-s5-long">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Долгоживущие процессы: cron, очереди, Temporal</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd><code>cron</code> — планировщик, который запускает задачу по расписанию. Очередь хранит задачи, которые выполняются по мере освобождения исполнителей. <code>Temporal</code> сохраняет состояние длинного процесса после каждого шага и продолжает с места остановки, даже если процесс ждал одобрения человека несколько дней.</dd>
@@ -586,7 +704,7 @@
           <div class="rm-step-body">
             <p class="rm-step-intro">Цель ступени: принимать работу по проверкам, видеть, что происходит в работе, и уметь откатить неудачное изменение.</p>
 
-            <div class="rm-topic" data-id="s6-pytest">
+            <div class="rm-topic" data-id="s6-pytest" id="t-s6-pytest">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">pytest и замороженные тесты</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd><code>pytest</code> запускает автоматические проверки кода. Замороженные тесты — проверки, которые зафиксированы заранее и которые агенту запрещено менять: иначе он может «починить» падающий тест, ослабив его. При приёмке смотрите не только «тесты зелёные», но и не менялись ли сами тесты.</dd>
@@ -596,7 +714,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s6-evals">
+            <div class="rm-topic" data-id="s6-evals" id="t-s6-evals">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Evals для агентов</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Evals — проверки качества ответов модели или работы агента на наборе типовых заданий. Обычный тест отвечает «работает или нет», а eval показывает, насколько хорошо и не стало ли хуже после изменения модели или промпта.</dd>
@@ -606,7 +724,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s6-logs">
+            <div class="rm-topic" data-id="s6-logs" id="t-s6-logs">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Логирование и OpenTelemetry</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Лог — журнал событий программы: что запустилось, что сломалось, сколько заняло. <code>OpenTelemetry</code> — открытый стандарт записи логов, замеров и трейсов; трейс — цепочка шагов одного запроса через все части системы. Без журнала сбой агента невозможно разобрать.</dd>
@@ -616,7 +734,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s6-cost">
+            <div class="rm-topic" data-id="s6-cost" id="t-s6-cost">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Контроль стоимости токенов</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Агент в цикле может сделать десятки вызовов модели, и без потолка расходы растут незаметно. Нужны лимит шагов, лимит токенов или денег на задачу и учёт фактического расхода.</dd>
@@ -626,7 +744,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s6-git">
+            <div class="rm-topic" data-id="s6-git" id="t-s6-git">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Git и ветки</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Git хранит историю изменений проекта. Коммит — сохранённая точка, к которой можно вернуться. Ветка — отдельная линия изменений, где можно работать, не трогая основную версию. Для работы с агентом удобно: его правки идут в отдельную ветку, а вы смотрите разницу перед слиянием.</dd>
@@ -636,7 +754,7 @@
               </dl></details>
             </div>
 
-            <div class="rm-topic" data-id="s6-deploy">
+            <div class="rm-topic" data-id="s6-deploy" id="t-s6-deploy">
               <div class="rm-topic-head"><label><input type="checkbox" data-rm><span class="rm-topic-title">Docker, GitHub Actions и деплой</span></label><span class="rm-check-t">Понимаю</span></div>
               <details><summary>Подробнее</summary><dl>
                 <dt>Что нужно понимать самому</dt><dd>Docker упаковывает программу вместе с Python и библиотеками в контейнер, чтобы она одинаково работала на любом сервере. GitHub Actions автоматически запускает тесты и выкладку при каждом изменении — это и есть CI/CD. Деплой — размещение системы там, где она работает постоянно: Vercel для сайтов и лёгких функций, VPS (арендованный сервер) для долгих процессов и Telegram-ботов.</dd>
@@ -647,6 +765,74 @@
             </div>
           </div>
         </details>
+
+        </div>
+      </section>
+
+      <!-- Типовые связки -->
+      <section class="rm-sec" id="svyazki">
+        <h2>Типовые связки под реальные задачи</h2>
+        <p>Четыре рецепта архитектуры: какие блоки соединяются, где главный риск на стыке и что проверить первым. Это не готовый код, а схема, по которой удобно ставить задачу агенту и принимать результат.</p>
+        <div class="rm-recipes">
+
+          <article class="rm-recipe">
+            <h3>1 · Бот-наблюдатель по расписанию</h3>
+            <p class="rm-recipe-d">Например, следить за новыми документами, ценами или новостями и присылать только новое.</p>
+            <ol class="rm-chain" aria-label="Цепочка блоков">
+              <li>расписание<br><small><code>cron</code> / <code>APScheduler</code></small></li>
+              <li><code>httpx</code><br><small>забрать данные с сайта или API</small></li>
+              <li>LLM<br><small>ответ строгим JSON по схеме</small></li>
+              <li><code>SQLite</code><br><small>отсеять уже присланное</small></li>
+              <li>Telegram<br><small>сообщение только о новом</small></li>
+            </ol>
+            <p><b>Главный риск на стыке:</b> повторный запуск присылает то же самое ещё раз, а сбой сети или модели роняет весь запуск без следа.</p>
+            <p><b>Проверить первым:</b> запустить дважды подряд и убедиться, что второй раз дублей нет; выключить сеть и посмотреть, что записано в лог.</p>
+            <p class="rm-links"><a href="#t-s5-long">расписание</a><a href="#t-s3-retry">повторы</a><a href="#t-s5-structured">строгий JSON</a><a href="#t-s4-storage">SQLite</a></p>
+          </article>
+
+          <article class="rm-recipe">
+            <h3>2 · Поиск по своей базе документов: РЭ, ТУ, Obsidian</h3>
+            <p class="rm-recipe-d">Вопрос своими словами — ответ по вашим руководствам, техническим условиям и заметкам.</p>
+            <ol class="rm-chain" aria-label="Цепочка блоков">
+              <li>файлы<br><small>Markdown / PDF</small></li>
+              <li>извлечение текста<br><small>и нарезка на куски</small></li>
+              <li>эмбеддинги<br><small>текст → числа</small></li>
+              <li><code>sqlite-vec</code><br><small>поиск близких кусков</small></li>
+              <li>LLM<br><small>ответ со ссылкой на источник</small></li>
+            </ol>
+            <p><b>Главный риск на стыке:</b> из PDF выходит рваный текст или теряются таблицы, и модель уверенно отвечает по обрывкам или без опоры на документ.</p>
+            <p><b>Проверить первым:</b> задать 10 своих вопросов и посмотреть, какие куски находит поиск и есть ли в ответе ссылка на файл и раздел. Если ответа в документах нет, система должна так и сказать.</p>
+            <p class="rm-links"><a href="/rag">RAG с нуля</a><a href="#t-s4-rag">векторный поиск</a><a href="/put-2026-11-30-izvlechenie-teksta">извлечение текста</a><a href="/put-2026-12-11-vernost-istochniku">верность источнику</a></p>
+          </article>
+
+          <article class="rm-recipe">
+            <h3>3 · Автоматическая сборка и выкладка сайта или отчёта</h3>
+            <p class="rm-recipe-d">Например, лента сводок или регулярный отчёт, который обновляется сам после изменения данных.</p>
+            <ol class="rm-chain" aria-label="Цепочка блоков">
+              <li>источник данных<br><small>JSON, таблица, файлы</small></li>
+              <li>Python-сборщик<br><small>+ проверка <code>Pydantic</code></small></li>
+              <li><code>Git</code><br><small>коммит изменений</small></li>
+              <li><code>GitHub Actions</code><br><small>проверки и защита данных</small></li>
+              <li>Vercel<br><small>публикация сайта</small></li>
+            </ol>
+            <p><b>Главный риск на стыке:</b> сборщик или параллельная рутина перезаписывает файл данных целиком, и старые записи пропадают, а сайт выкладывает урезанную версию.</p>
+            <p><b>Проверить первым:</b> сравнить число записей до и после сборки, убедиться, что новые добавляются в начало, а старые не удаляются, и что перед публикацией есть проверка формата.</p>
+            <p class="rm-links"><a href="#t-s2-schema">схемы</a><a href="#t-s6-git">Git</a><a href="#t-s6-deploy">GitHub Actions и деплой</a></p>
+          </article>
+
+          <article class="rm-recipe">
+            <h3>4 · Локальный офлайн-помощник на своём устройстве</h3>
+            <p class="rm-recipe-d">Модель работает на компьютере или телефоне, данные не уходят в интернет.</p>
+            <ol class="rm-chain" aria-label="Цепочка блоков">
+              <li>локальная модель<br><small>запущена на устройстве</small></li>
+              <li>Python-обёртка<br><small>или <code>MCP</code>-сервер</small></li>
+              <li>инструменты<br><small>чтение файлов, поиск</small></li>
+              <li>выбранная папка<br><small>доступ только к ней</small></li>
+            </ol>
+            <p><b>Главный риск на стыке:</b> инструмент получает доступ ко всему диску, а модель или её обёртка незаметно обращается к внешнему сервису.</p>
+            <p><b>Проверить первым:</b> попросить прочитать файл вне разрешённой папки — должно быть отказано; отключить интернет и убедиться, что помощник продолжает работать.</p>
+            <p class="rm-links"><a href="#t-s5-mcp">MCP</a><a href="#t-s5-sandbox">песочницы и права</a><a href="/put-2026-10-18-kvantovanie">квантование моделей</a></p>
+          </article>
 
         </div>
       </section>
@@ -740,6 +926,84 @@
         <p><button type="button" class="rm-reset" id="rm-check-reset">Снять отметки чеклиста</button></p>
       </section>
 
+      <!-- Шаблоны для агента -->
+      <section class="rm-sec" id="shablony">
+        <h2>Как говорить с ИИ-агентом: 4 готовых шаблона</h2>
+        <p>Скопируйте шаблон, подставьте своё в квадратные скобки и отправьте агенту. В каждом шаблоне заранее названы вход, выход, ограничения и проверка — то, что агент сам часто пропускает.</p>
+        <div class="rm-prompts">
+
+          <article class="rm-prompt">
+            <div class="rm-prompt-head"><h3>1 · Постановка задачи на скрипт или интеграцию</h3><button type="button" class="rm-copy" data-copy>Скопировать</button></div>
+            <pre class="rm-prompt-text"><code>Задача: [что должно получиться, одним предложением].
+Вход: [откуда данные, формат, пример].
+Выход: [куда результат, формат, пример].
+Схема: опиши вход и выход моделями Pydantic и проверяй их при запуске.
+Ограничения: ключи только из .env; таймаут на каждый сетевой вызов [N] секунд; не больше [N] повторов и только при временных ошибках; лимит [N] вызовов модели за запуск.
+Тесты: добавь pytest на нормальный случай, неверные входные данные и сбой сети (с подменой запроса).
+Сначала покажи план из 3–5 шагов и список файлов, код пиши после моего «да».
+В конце покажи, как запустить, и вывод тестов.</code></pre>
+          </article>
+
+          <article class="rm-prompt">
+            <div class="rm-prompt-head"><h3>2 · Разбор чужого репозитория или файла</h3><button type="button" class="rm-copy" data-copy>Скопировать</button></div>
+            <pre class="rm-prompt-text"><code>Разбери [репозиторий / файл], ничего не изменяя.
+1. Что делает проект и как его запустить с нуля (версия Python, зависимости, переменные окружения).
+2. Нарисуй схему потока данных: откуда приходит вход, какие шаги его обрабатывают, куда пишется результат.
+3. Перечисли внешние зависимости: API, базы, файлы, расписания.
+4. Покажи рискованные места: секреты в коде, отсутствие таймаутов, запись файлов целиком, широкие права, места без обработки ошибок.
+5. Назови 3 места, которые стоит прочитать человеку в первую очередь, с именами файлов.
+Если чего-то не видно в коде, так и напиши, не догадывайся.</code></pre>
+          </article>
+
+          <article class="rm-prompt">
+            <div class="rm-prompt-head"><h3>3 · Аудит кода перед запуском</h3><button type="button" class="rm-copy" data-copy>Скопировать</button></div>
+            <pre class="rm-prompt-text"><code>Проверь [файл / изменения] перед запуском. Ничего не исправляй, только отчёт.
+Пройди по пунктам и для каждого ответь «в порядке», «проблема» или «не применимо», с указанием файла и строки:
+1. Секреты: нет ли ключей и токенов в коде, логах или Git.
+2. Лимиты: есть ли таймауты, предел повторов, лимит шагов цикла агента.
+3. Цена токенов: есть ли потолок расходов и учёт потраченных токенов.
+4. Падение сети или сервиса: что произойдёт, останется ли понятный след в логе.
+5. Идемпотентность: что будет при повторном запуске или повторной доставке события — не появятся ли дубли.
+6. Права: не выдано ли больше доступа, чем нужно.
+В конце — список проблем по важности и минимальная правка для каждой.</code></pre>
+          </article>
+
+          <article class="rm-prompt">
+            <div class="rm-prompt-head"><h3>4 · Разбор ошибки по traceback</h3><button type="button" class="rm-copy" data-copy>Скопировать</button></div>
+            <pre class="rm-prompt-text"><code>Скрипт упал. Полный traceback:
+[вставьте текст ошибки целиком]
+
+Что делал перед ошибкой: [команда запуска, входные данные].
+1. Найди первопричину, а не только место, где программа остановилась.
+2. Объясни причину простыми словами в 2–3 предложениях.
+3. Покажи минимальную правку, которая её устраняет.
+4. Не меняй существующие тесты. Если нужен новый тест на эту ошибку — предложи его.
+5. Запусти тесты и покажи полный вывод.</code></pre>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Словарь стыков -->
+      <section class="rm-sec" id="styki">
+        <h2>Шпаргалка «Словарь стыков»</h2>
+        <p>Если агент сказал непонятное слово о том, как части системы соединяются: что оно значит и когда стоит насторожиться.</p>
+        <dl class="rm-gloss">
+          <div><dt>webhook (вебхук)</dt><dd>внешний сервис сам присылает запрос в вашу систему, когда у него что-то произошло. <em>Насторожиться:</em> если не проверяется, что запрос действительно от этого сервиса.</dd></div>
+          <div><dt>idempotency (идемпотентность)</dt><dd>повтор того же действия не меняет результат: второе такое же сообщение не создаёт дубль. <em>Насторожиться:</em> если повторный запуск или повторная доставка может отправить, списать или записать что-то дважды.</dd></div>
+          <div><dt>rate limit (лимит частоты)</dt><dd>ограничение сервиса на число запросов или токенов за минуту; при превышении приходит ошибка 429. <em>Насторожиться:</em> если код шлёт много параллельных запросов без ограничения.</dd></div>
+          <div><dt>backoff (растущая пауза)</dt><dd>перед повтором после ошибки ждут всё дольше, часто с небольшой случайной добавкой. <em>Насторожиться:</em> если повторы идут сразу и без предела — это добивает перегруженный сервис.</dd></div>
+          <div><dt>env var (переменная окружения)</dt><dd>настройка или ключ, который программа получает снаружи, а не из своего текста. <em>Насторожиться:</em> если ключ записан прямо в коде или файл <code>.env</code> попал в Git.</dd></div>
+          <div><dt>cold start (холодный старт)</dt><dd>первая задержка, пока сервер без постоянной работы или модель «просыпаются» и загружаются. <em>Насторожиться:</em> если таймаут короче холодного старта и первый запрос всегда падает.</dd></div>
+          <div><dt>CORS</dt><dd>правило браузера: странице с одного сайта можно ли обращаться к API другого сайта. <em>Насторожиться:</em> если в браузере запрос блокируется, а из Python работает; опасно, когда сервер разрешает запросы с любого сайта.</dd></div>
+          <div><dt>schema migration (миграция схемы)</dt><dd>изменение структуры хранимых данных: новые поля, таблицы, формат файла. <em>Насторожиться:</em> если старые данные не переводятся в новый формат или нет резервной копии перед изменением.</dd></div>
+          <div><dt>sandbox (песочница)</dt><dd>изолированная среда, где код агента не может навредить основной системе. <em>Насторожиться:</em> если агент запускает чужой или сгенерированный код вне песочницы.</dd></div>
+          <div><dt>token budget (бюджет токенов)</dt><dd>потолок токенов или денег на задачу, запрос или день. <em>Насторожиться:</em> если у цикла агента нет потолка и он может вызывать модель бесконечно.</dd></div>
+          <div><dt>streaming (стриминг)</dt><dd>ответ модели приходит по частям, по мере написания, а не целиком в конце. <em>Насторожиться:</em> если поток оборвался на середине, а частичный ответ принят как полный, особенно JSON.</dd></div>
+          <div><dt>fallback (запасной путь)</dt><dd>заранее подготовленный вариант на случай сбоя: другая модель, кэш или понятный отказ. <em>Насторожиться:</em> если запасной путь молча ухудшает качество или сам может падать без ограничения попыток.</dd></div>
+        </dl>
+      </section>
+
       <section class="rm-sec">
         <h2>Куда дальше</h2>
         <p>Подробности по каждой теме есть в учебнике и дорожках сайта:</p>
@@ -783,20 +1047,37 @@
     });
     paintProgress();
 
-    /* фильтр ступеней */
+    /* фильтр ступеней + «Только неотмеченные» */
     var steps = [].slice.call(document.querySelectorAll(".rm-step"));
     var fbtns = [].slice.call(document.querySelectorAll(".rm-filters button"));
+    var onlyOpen = document.getElementById("rm-only-open");
+    var curF = "all";
+    function applySteps(openShown) {
+      var anyVisible = false;
+      steps.forEach(function (st) {
+        var catOk = curF === "all" || st.dataset.cat === curF;
+        var left = 0;
+        [].slice.call(st.querySelectorAll(".rm-topic")).forEach(function (t) {
+          var hide = onlyOpen.checked && t.classList.contains("is-done");
+          t.hidden = hide; if (!hide) left++;
+        });
+        var show = catOk && (!onlyOpen.checked || left > 0);
+        st.hidden = !show;
+        if (show) anyVisible = true;
+        if (show && openShown) st.open = true;
+      });
+      document.getElementById("rm-none").hidden = anyVisible;
+    }
     fbtns.forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var f = btn.dataset.f;
+        curF = btn.dataset.f;
         fbtns.forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
-        steps.forEach(function (s) {
-          var show = f === "all" || s.dataset.cat === f;
-          s.hidden = !show;
-          if (f !== "all" && show) s.open = true;
-        });
+        applySteps(curF !== "all");
       });
     });
+    onlyOpen.addEventListener("change", function () { applySteps(onlyOpen.checked); });
+    boxes.forEach(function (b) { b.addEventListener("change", function () { if (onlyOpen.checked) applySteps(false); }); });
+    document.getElementById("rm-reset").addEventListener("click", function () { setTimeout(function () { applySteps(false); }, 0); });
 
     /* библиотеки: поиск и группы */
     var groups = [].slice.call(document.querySelectorAll(".rm-group"));
@@ -834,6 +1115,62 @@
     cboxes.forEach(function (b) { b.addEventListener("change", function () { var id = b.closest("li").dataset.id; if (b.checked) ck[id] = 1; else delete ck[id]; save(CK, ck); paintCk(); }); });
     document.getElementById("rm-check-reset").addEventListener("click", function () { ck = {}; save(CK, ck); paintCk(); });
     paintCk();
+
+    /* клик по блоку карты связей — к соответствующей ступени */
+    function goStep(id) {
+      var st = document.getElementById(id);
+      if (!st) return;
+      if (curF !== "all" || onlyOpen.checked) {
+        curF = "all"; onlyOpen.checked = false;
+        fbtns.forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.f === "all")); });
+        applySteps(false);
+      }
+      st.hidden = false; st.open = true;
+      var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      st.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      st.classList.remove("rm-flash"); void st.offsetWidth; st.classList.add("rm-flash");
+      setTimeout(function () { st.classList.remove("rm-flash"); }, 2000);
+      try { history.replaceState(null, "", "#" + id); } catch (e) {}
+    }
+    [].slice.call(document.querySelectorAll(".rm-node[data-go]")).forEach(function (n) {
+      n.addEventListener("click", function () { goStep(n.dataset.go); });
+      n.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goStep(n.dataset.go); } });
+    });
+
+    /* ссылки из плана на 4 недели — раскрыть ступень и подробности темы */
+    function revealTopic() {
+      var el = location.hash && document.getElementById(location.hash.slice(1));
+      if (!el || !el.classList.contains("rm-topic")) return;
+      var st = el.closest(".rm-step"); if (st) { st.hidden = false; st.open = true; }
+      var d = el.querySelector("details"); if (d) d.open = true;
+      el.hidden = false;
+      setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 50);
+    }
+    window.addEventListener("hashchange", revealTopic);
+    revealTopic();
+
+    /* кнопки «Скопировать» */
+    function fallbackCopy(text) {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta); return ok;
+    }
+    [].slice.call(document.querySelectorAll(".rm-copy")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pre = btn.closest(".rm-prompt").querySelector(".rm-prompt-text");
+        var text = pre.textContent.trim();
+        function done(ok) {
+          btn.textContent = ok ? "Скопировано" : "Не скопировалось";
+          btn.classList.toggle("done", ok);
+          setTimeout(function () { btn.textContent = "Скопировать"; btn.classList.remove("done"); }, 1800);
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+        } else done(fallbackCopy(text));
+      });
+    });
 
     /* переход по якорю ступени — раскрыть её */
     function openHash() { var el = location.hash && document.getElementById(location.hash.slice(1)); if (el && el.tagName === "DETAILS") el.open = true; }
