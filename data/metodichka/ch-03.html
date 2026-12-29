@@ -144,7 +144,7 @@ for raw in [&quot;30&quot;, &quot;0&quot;, &quot;abc&quot;]:
 <p><strong>Интуиция.</strong> У каждого запущенного процесса есть свой «конверт» с переменными окружения — словарь строк, который ему выдали при запуске. <code>os.environ</code> в Python — это этот конверт. Он <strong>не общий на весь компьютер</strong>: это копия, сделанная в момент запуска.</p>
 <p><strong>Механизм в трёх правилах.</strong></p>
 <ol>
-<li><strong>Наследование вниз.</strong> Процесс, который запускает другой процесс (терминал → <code>python</code>, <code>python</code> → <code>subprocess</code>), передаёт ему <strong>копию</strong> своего окружения.</li>
+<li><strong>Наследование вниз.</strong> Процесс, который запускает другой процесс (терминал → <code>python</code>, <code>python</code> → <a class="m-term" href="#s2-12" data-t="subprocess — запуск внешних программ"><code>subprocess</code></a>), передаёт ему <strong>копию</strong> своего окружения.</li>
 <li><strong>Нет пути вверх.</strong> Изменение <code>os.environ</code> внутри скрипта видно этому скрипту и его будущим дочерним процессам, но не терминалу, из которого скрипт запущен. Поэтому <code>os.environ[&quot;KEY&quot;] = ...</code> в скрипте не «сохраняет ключ».</li>
 <li><strong>Всё — строки.</strong> <code>&quot;0&quot;</code>, <code>&quot;false&quot;</code>, <code>&quot;30&quot;</code> — строки. Число и логическое значение нужно разбирать явно.</li>
 </ol>

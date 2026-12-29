@@ -11,6 +11,12 @@
 <li><a class="m-xref" href="#s2-7">2.7. Работа с датами и регулярными выражениями (кратко)</a></li>
 <li><a class="m-xref" href="#s2-8">2.8. Контекстные менеджеры: <code>with</code>, <code>__enter__</code>/<code>__exit__</code> и <code>contextlib</code></a></li>
 <li><a class="m-xref" href="#s2-9">2.9. <code>async</code>/<code>await</code> на уровне понимания</a></li>
+<li><a class="m-xref" href="#s2-10">2.10. Контур качества кода: <code>pyproject.toml</code>, <code>ruff</code>, <code>mypy</code> и <code>pytest</code></a></li>
+<li><a class="m-xref" href="#s2-11">2.11. Воспроизводимое окружение и зависимости: <code>venv</code>, <code>uv</code>, <code>pyproject.toml</code> и lock-файл</a></li>
+<li><a class="m-xref" href="#s2-12">2.12. Командный интерфейс и запуск внешних утилит: CLI (<code>argparse</code> / <code>Typer</code>), <code>subprocess</code>, <code>stdout</code>/<code>stderr</code> и коды возврата</a></li>
+<li><a class="m-xref" href="#s2-13">2.13. Локальное хранилище состояния и данных: JSON / JSONL, CSV и SQLite (<code>sqlite3</code>)</a></li>
+<li><a class="m-xref" href="#s2-14">2.14. Конфигурация приложения без правки кода: TOML (<code>tomllib</code>), YAML и <code>pydantic-settings</code></a></li>
+<li><a class="m-xref" href="#s2-15">2.15. Работа с документами и таблицами: Markdown, Word (<code>.docx</code>), Excel (<code>.xlsx</code>) и PDF</a></li>
 <li><a class="m-xref" href="#f02-kontrolnaya-tochka">Контрольная точка Ступени 3</a></li>
 <li><a class="m-xref" href="#f02-ukazatel">Указатель терминов</a></li>
 </ul>
@@ -3114,6 +3120,816 @@ print(asyncio.run(ask_all([(&quot;q1&quot;, 0.02), (&quot;q2&quot;, 0.3)], per=1
 <p><code>asyncio.wait(..., timeout=)</code> не отменяет незавершённые задачи сам — он только возвращает их в <code>pending</code>. Поэтому отмена и <code>gather(..., return_exceptions=True)</code> после него обязательны: без них «опоздавшие» вызовы продолжили бы работать после ответа пользователю.</p>
 </details>
 <hr>
+<span class="m-anchor" id="s2-10"></span>
+<h3 id="ch-02-2-10-контур-качества-кода-pyproject-toml-ruff-mypy-и-p">2.10. Контур качества кода: <code>pyproject.toml</code>, <code>ruff</code>, <code>mypy</code> и <code>pytest</code></h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f02-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s2-10-analogiya-iz-zhizni">Аналогия из жизни техника и документатора</a></li>
+<li><a class="m-xref" href="#s2-10-mesto-v-obschey">Место в общей схеме: кто за что отвечает</a></li>
+<li><a class="m-xref" href="#s2-10-korotkiy-primer-mini">Короткий пример: мини-контур на стандартной библиотеке</a></li>
+<li><a class="m-xref" href="#s2-10-gde-proveryat-rezultat">Где проверять результат</a></li>
+<li><a class="m-xref" href="#s2-10-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s2-10-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s2-10-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</div>
+<p><strong>Контур качества кода</strong> — это связка из одного файла-паспорта (<code>pyproject.toml</code>) и трёх автоматических проверщиков (<code>ruff</code>, <a class="m-term" href="#s2-1-novoe-znanie-newtype" data-t="mypy"><code>mypy</code></a>, <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>), которые проверяют проект до сдачи и выносят машинный вердикт через <strong>код возврата</strong> (<code>0</code> — принято, любое другое число — стоп).</p>
+<p>Четыре базовых термина, без которых эта связка непонятна:</p>
+<ul>
+<li><strong><code>pyproject.toml</code></strong> — единый файл-паспорт Python-проекта в формате TOML: в нём лежат версия Python, список зависимостей и настройки всех проверщиков.</li>
+<li><strong>Линтер</strong> — программа, которая читает исходный код без запуска и находит нарушения стиля, неиспользуемые импорты и типовые ошибки.</li>
+<li><strong><code>ruff</code></strong> — быстрый современный линтер и форматтер для Python; заменяет сразу несколько старых утилит и работает за доли секунды.</li>
+<li><strong>Код возврата (<code>exit code</code>)</strong> — число от <code>0</code> до <code>255</code>, которым любая консольная команда сообщает системе итог работы: <code>0</code> — всё чисто, не <code>0</code> — произошла ошибка или проверка не пройдена.</li>
+</ul>
+<span class="m-anchor" id="s2-10-analogiya-iz-zhizni"></span>
+<h4 id="ch-02-аналогия-из-жизни-техника-и-документатора">Аналогия из жизни техника и документатора</h4>
+<p>В КБ изделие не отдают заказчику «на честное слово конструктора» — оно проходит цепочку приёмки:</p>
+<ul>
+<li><strong><a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a></strong> — как <strong>ТУ и спецификация</strong> в одной папке: фиксирует требования, перечень покупных деталей (библиотек) и допуски для стендов.</li>
+<li><strong><a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a></strong> — как <strong>нормоконтроль по ЕСКД</strong>: проверяет оформление, лишние ссылки и явные опечатки на чертеже ещё до изготовления детали.</li>
+<li><strong><a class="m-term" href="#s2-1-novoe-znanie-newtype" data-t="mypy"><code>mypy</code></a></strong> — как <strong>проверка сопряжений и коллизий в КОМПАС-3D</strong>: находит нестыковку типов («вал не лезет в отверстие») до запуска программы.</li>
+<li><strong><a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a></strong> — как <strong>ПМ (программа и методика испытаний)</strong> на стенде: подаёт реальные входы, проверяет штатный режим и честный отказ.</li>
+<li><strong>Код возврата (<code>0</code> / не <code>0</code>)</strong> — как штамп <strong>«ГОДЕН / БРАК»</strong> в протоколе: пока хоть один этап вернул не <code>0</code>, партию не отгружают.</li>
+</ul>
+<span class="m-anchor" id="s2-10-mesto-v-obschey"></span>
+<h4 id="ch-02-место-в-общей-схеме-кто-за-что-отвечает">Место в общей схеме: кто за что отвечает</h4>
+<p>Оркестратору (особенно когда код пишет AI-агент) не нужно вычитывать каждую строчку глазами. Его задача — собрать цепочку так, чтобы каждый слой ловил свой класс сбоев:</p>
+<div class="md-table"><table><thead><tr><th>Звено</th><th>За что отвечает</th><th>Запускает код?</th><th>На что опирается</th><th>Пример, что поймает</th></tr></thead><tbody><tr><td><a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a></td><td>Единые правила и зависимости</td><td>Нет</td><td>Стандарт Python (PEP 621)</td><td>Разные версии Python или «забыли пакет»</td></tr><tr><td><code>ruff check</code></td><td>Чистота, стиль, явные ляпы</td><td>Нет</td><td>Исходный текст <code>.py</code></td><td>Неиспользуемый <a class="m-term" href="#s1-9" data-t="модуль и import"><code>import</code></a>, мёртвая переменная</td></tr><tr><td><a class="m-term" href="#s2-1-novoe-znanie-newtype" data-t="mypy"><code>mypy</code></a></td><td>Стыковка типов между узлами</td><td>Нет</td><td>Аннотации типов (2.1)</td><td>В функцию с <a class="m-term" href="#s1-1-glubzhe-chisla-v" data-t="int — целое число"><code>int</code></a> передали <code>str</code> или <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a></td></tr><tr><td><a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a></td><td>Поведение, границы и отказы</td><td>Да</td><td>Тесты (2.6) и схемы Pydantic (2.2)</td><td>При пустом поиске система выдумала ответ</td></tr></tbody></table></div>
+<p>Цепочка работает линейно: <code>pyproject.toml</code> задаёт допуски → <a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a> отсекает грязь → <code>mypy</code> проверяет стыковку контрактов → <code>pytest</code> гоняет живые сценарии → общий <strong>код возврата</strong> решает, пропускать ли правку дальше (локально, в <code>pre-commit</code> или в CI).</p>
+<p>Минимальный <code>pyproject.toml</code>, в котором живут настройки всех трёх проверщиков сразу:</p>
+<pre><code class="lang-toml">[project]
+name = &quot;doc-checker&quot;
+requires-python = &quot;&gt;=3.11&quot;
+dependencies = [&quot;pydantic&gt;=2.0&quot;]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = [&quot;tests&quot;]</code></pre>
+<span class="m-anchor" id="s2-10-korotkiy-primer-mini"></span>
+<h4 id="ch-02-короткий-пример-мини-контур-на-стандартной-библиотеке">Короткий пример: мини-контур на стандартной библиотеке</h4>
+<p>Чтобы увидеть механику без установки сторонних пакетов, соберём простейший шлюз на встроенных <code>tomllib</code> (читает TOML) и <a class="m-term" href="#s2-12" data-t="subprocess — запуск внешних программ"><code>subprocess</code></a> (запускает шаги и снимает их код возврата):</p>
+<pre><code class="lang-python">import subprocess
+import sys
+import tomllib
+
+PYPROJECT = &quot;&quot;&quot;
+[project]
+name = &quot;doc-checker&quot;
+requires-python = &quot;&gt;=3.11&quot;
+
+[tool.quality]
+commands = [
+    [&quot;-c&quot;, &quot;assert 2 + 2 == 4&quot;],
+    [&quot;-c&quot;, &quot;import json; json.loads(&#x27;{ok: 1}&#x27;)&quot;],
+]
+&quot;&quot;&quot;
+
+cfg = tomllib.loads(PYPROJECT)
+failed = []
+for idx, args in enumerate(cfg[&quot;tool&quot;][&quot;quality&quot;][&quot;commands&quot;], start=1):
+    res = subprocess.run([sys.executable, *args], capture_output=True, text=True)
+    status = &quot;OK&quot; if res.returncode == 0 else f&quot;FAIL (exit={res.returncode})&quot;
+    print(f&quot;шаг {idx}: {status}&quot;)
+    if res.returncode != 0:
+        failed.append(idx)
+
+exit_code = 0 if not failed else 1
+print(&quot;итог контура:&quot;, &quot;ГОДЕН&quot; if exit_code == 0 else f&quot;БРАК (шаги {failed})&quot;, f&quot;exit={exit_code}&quot;)
+# ожидаем: шаг 1: OK
+# ожидаем: шаг 2: FAIL (exit=1)
+# ожидаем: итог контура: БРАК (шаги [2]) exit=1</code></pre>
+<p>В реальном проекте вместо <code>[&quot;-c&quot;, ...]</code> в цепочке стоят <code>ruff check .</code>, <code>mypy src</code> и <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>. Принцип тот же: оркестратор смотрит не на пересказ «вроде работает», а на список шагов и единый <code>exit_code</code>.</p>
+<span class="m-anchor" id="s2-10-gde-proveryat-rezultat"></span>
+<h4 id="ch-02-где-проверять-результат">Где проверять результат</h4>
+<ol>
+<li><strong>Строка итога в терминале:</strong> <a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a> пишет <code>All checks passed!</code> или список строк <code>файл:строка:код</code>; <a class="m-term" href="#s2-1-novoe-znanie-newtype" data-t="mypy"><code>mypy</code></a> — <code>Success: no issues found</code>; <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a> — <code>N passed</code> (и сразу показывает, если хоть один упал или не нашёлся).</li>
+<li><strong>Код возврата последней команды:</strong> в Linux/macOS — <code>echo $?</code>, в PowerShell — <code>echo $LASTEXITCODE</code>. Только <code>0</code> означает «принято».</li>
+<li><strong>Разделы <code>[tool.*]</code> в <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a>:</strong> если проверщик подозрительно молчит, загляни сюда — не выключены ли строгие правила в <code>ignore = [...]</code> и правильно ли указан путь <code>testpaths</code>.</li>
+<li><strong>Отчёт агента или лог CI:</strong> проси у агента не «я всё проверил», а три точные команды, их вывод и код возврата.</li>
+</ol>
+<span class="m-anchor" id="s2-10-tipichnye-oshibki"></span>
+<h4 id="ch-02-типичные-ошибки-3">Типичные ошибки</h4>
+<ol>
+<li><strong>Верить словам «тесты зелёные» без вывода и кода возврата.</strong> Агент мог прогнать один файл вместо всей папки или забыть <a class="m-term" href="#s2-1-novoe-znanie-newtype" data-t="mypy"><code>mypy</code></a>. Без команды и <code>exit=0</code> приёмка не засчитывается.</li>
+<li><strong>Глушить предупреждения через <code># noqa</code> или <code># type: ignore</code> без пояснения.</strong> Это как заклеить красную лампочку аварии на стенде ESP32 изолентой: проблема осталась, просто не светится.</li>
+<li><strong>Разбрасывать настройки по пяти разным файлам</strong> (<code>.flake8</code>, <code>mypy.ini</code>, <code>pytest.ini</code>, <code>setup.cfg</code>, <a class="m-term" href="#s1-9" data-t="pip и requirements.txt"><code>requirements.txt</code></a>). Они быстро расходятся; единый <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a> держит все допуски в одном месте.</li>
+<li><strong>Считать <a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a> заменой <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>.</strong> Нормоконтроль чертежа по ЕСКД не проверяет, выдержит ли узел нагрузку на стенде: <code>ruff</code> чистит форму, <code>mypy</code> проверяет стыковку, а живую работу доказывает только <code>pytest</code>.</li>
+</ol>
+<span class="m-anchor" id="s2-10-svyaz-s-umeniyami"></span>
+<h4 id="ch-02-связь-с-умениями-оркестратора">Связь с умениями оркестратора</h4>
+<ul>
+<li><strong>Цель, которую можно провалить:</strong> «весь контур вернул <code>exit code 0</code>» — бинарный критерий приёмки, который невозможно заболтать.</li>
+<li><strong>Схема:</strong> единый паспорт <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a> и три последовательных шлюза (<a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a> → <a class="m-term" href="#s2-1-novoe-znanie-newtype" data-t="mypy"><code>mypy</code></a> → <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>) с явным стопом на первом сбое.</li>
+<li><strong>Контракт:</strong> <code>mypy</code> держит статический контракт типов между узлами, <code>pytest</code> — контракт поведения и честного отказа.</li>
+<li><strong>След:</strong> текстовый вывод каждого шага плюс числовой код возврата — готовый протокол испытаний для лога.</li>
+<li><strong>Потолок:</strong> красный код возврата ставит жёсткий запрет на сдачу правки, пока сбой не устранён.</li>
+<li><strong>Улучшение по дыре:</strong> поймали новый класс ошибки — добавили правило в <code>[tool.ruff]</code> или один тест в <code>pytest</code>, и дыра закрыта навсегда.</li>
+</ul>
+<span class="m-anchor" id="s2-10-uprazhnenie-sdelay-sam"></span>
+<h4 id="ch-02-упражнение-сделай-сам">Упражнение «сделай сам»</h4>
+<p>AI-агент прислал правку с сообщением «контур пройден, можно принимать» и приложил фрагмент <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a> и таблицу кодов возврата:</p>
+<pre><code class="lang-toml">[tool.pytest.ini_options]
+testpaths = [&quot;test&quot;]</code></pre>
+<p>Коды возврата: <code>ruff check .</code> → <code>0</code>, <code>mypy src</code> → <code>0</code>, <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a> → <code>5</code> (<code>no tests ran</code>). Тесты в проекте на самом деле лежат в папке <code>tests/</code>.</p>
+<p><strong>Вопросы:</strong> можно ли принимать правку, какое звено фактически не сработало и какую одну строку нужно поправить?</p>
+<p>&lt;details&gt;<br>&lt;summary&gt;Разбор&lt;/summary&gt;</p>
+<ol>
+<li><strong>Принимать нельзя:</strong> код возврата <code>5</code> у <code>pytest</code> — не ноль; он означает, что <code>pytest</code> не нашёл ни одного теста (промолчал, а не проверил поведение).</li>
+<li><strong>Не сработало звено ПМ (<code>pytest</code>):</strong> <a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a> и <a class="m-term" href="#s2-1-novoe-znanie-newtype" data-t="mypy"><code>mypy</code></a> проверили оформление и типы, но живые испытания не запускались.</li>
+<li><strong>Что поправить:</strong> в <code>pyproject.toml</code> заменить <code>testpaths = [&quot;test&quot;]</code> на <code>testpaths = [&quot;tests&quot;]</code> и прогнать <code>pytest</code> заново, добившись <code>N passed</code> и <code>exit code 0</code>.</li>
+</ol>
+</details>
+<hr>
+<span class="m-anchor" id="s2-11"></span>
+<h3 id="ch-02-2-11-воспроизводимое-окружение-и-зависимости-venv-uv-p">2.11. Воспроизводимое окружение и зависимости: <code>venv</code>, <code>uv</code>, <code>pyproject.toml</code> и lock-файл</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f02-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s2-11-analogiya-iz-zhizni">Аналогия из жизни техника и документатора</a></li>
+<li><a class="m-xref" href="#s2-11-mesto-v-obschey">Место в общей схеме: кто за что отвечает</a></li>
+<li><a class="m-xref" href="#s2-11-korotkiy-primer-bystraya">Короткий пример: быстрая проверка стенда без сторонних библиотек</a></li>
+<li><a class="m-xref" href="#s2-11-gde-proveryat-rezultat">Где проверять результат</a></li>
+<li><a class="m-xref" href="#s2-11-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s2-11-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s2-11-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</div>
+<p><strong>Воспроизводимое окружение</strong> — это способ собрать на любой машине точно такой же набор Python и библиотек (до последней цифры версии), какой прошёл проверку у тебя или у агента, без эффекта «у меня на ноутбуке работало».</p>
+<p>Четыре базовых термина этой связки:</p>
+<ul>
+<li><strong>Виртуальное окружение (<code>.venv</code>)</strong> — изолированная папка проекта со своим Python и библиотеками, чтобы пакеты одного проекта не ломали другой.</li>
+<li><strong><code>uv</code></strong> — современный быстрый менеджер Python-проектов и пакетов (написан на Rust): заменяет сразу <code>venv</code>, <a class="m-term" href="#s1-9" data-t="pip и requirements.txt"><code>pip</code></a> и <code>pip-tools</code>, умеет ставить нужную версию Python, собирать <code>.venv</code> и проверять lock-файл за секунды.</li>
+<li><strong>Lock-файл (<code>uv.lock</code>)</strong> — машинная ведомость с точными версиями и контрольными суммами <strong>всех</strong> пакетов проекта, сгенерированная из <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a>. Его не правят руками, но обязательно хранят в <a class="m-term" href="#f00-pravila-raboty-novoe-znanie-kak" data-t="git"><code>git</code></a>.</li>
+<li><strong>Транзитивная зависимость</strong> — библиотека, которую ты сам не просил, но без которой не работает нужный тебе пакет (например, ты ставишь <code>pydantic</code>, а он тянет за собой <code>pydantic-core</code> и <code>annotated-types</code>).</li>
+</ul>
+<span class="m-anchor" id="s2-11-analogiya-iz-zhizni"></span>
+<h4 id="ch-02-аналогия-из-жизни-техника-и-документатора-2">Аналогия из жизни техника и документатора</h4>
+<p>Представь разработку прибора на ESP32 и выпуск комплекта КД:</p>
+<ul>
+<li><strong><a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a></strong> — это <strong>ТУ и спецификация</strong>: записано «нужен стабилизатор 3.3 В не хуже серии X» (диапазон допусков, например <code>pydantic&gt;=2.7</code>).</li>
+<li><strong>Lock-файл (<code>uv.lock</code>)</strong> — это <strong>ведомость покупных изделий с точными партиями и серийными номерами</strong>: какой именно чип какой ревизии запаян на плате, чтобы повторная сборка через полгода дала ту же самую плату.</li>
+<li><strong>Транзитивные зависимости</strong> — это детали внутри готового покупного модуля: ты заказал датчик в сборе, а внутри него стоит микросхема-драйвер. Если её тихо поменяли на новую ревизию, старая прошивка может перестать читаться.</li>
+<li><strong><code>.venv</code></strong> — это <strong>отдельный испытательный стенд</strong> под конкретное изделие: настройки стенда для котла не перемешиваются со стендом для теплицы.</li>
+</ul>
+<span class="m-anchor" id="s2-11-mesto-v-obschey"></span>
+<h4 id="ch-02-место-в-общей-схеме-кто-за-что-отвечает-2">Место в общей схеме: кто за что отвечает</h4>
+<p>Вся цепочка зависимостей в современном Python-проекте идёт в одном направлении — от пожеланий к замороженному стенду:</p>
+<pre><code class="lang-text">pyproject.toml (что нужно: pydantic&gt;=2.7, requires-python&gt;=3.11)
+       │
+       ▼  uv lock  (резолвер подбирает совместимые версии всех пакетов)
+   uv.lock     (точная ведомость: прямые + транзитивные версии и хеши)
+       │
+       ▼  uv sync --frozen  (строго по ведомости, без сюрпризов)
+    .venv/     (готовый изолированный стенд, в git НЕ попадает)</code></pre>
+<div class="md-table"><table><thead><tr><th>Элемент</th><th>Кто создаёт / правит</th><th>Хранить в <a class="m-term" href="#f00-pravila-raboty-novoe-znanie-kak" data-t="git"><code>git</code></a>?</th><th>За что отвечает</th></tr></thead><tbody><tr><td><a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a></td><td>Человек или агент (<code>uv add</code>)</td><td>Да</td><td>Контракт проекта: версия Python и верхнеуровневые библиотеки</td></tr><tr><td><code>uv.lock</code></td><td>Только инструмент (<code>uv lock</code> / <code>uv add</code>)</td><td>Да</td><td>Замороженный снимок всех версий (прямых и транзитивных) + хеши</td></tr><tr><td><code>.venv/</code></td><td>Инструмент (<code>uv sync</code> / <code>python -m venv</code>)</td><td><strong>Нет</strong> (в <a class="m-term" href="#s3-1-chto-takoe-peremennaya" data-t=".gitignore"><code>.gitignore</code></a>)</td><td>Локальная папка с установленным кодом библиотек под конкретную ОС</td></tr><tr><td><a class="m-term" href="#s1-9" data-t="pip и requirements.txt"><code>pip</code></a> / <code>requirements.txt</code></td><td>Старый контур (всё ещё встречается)</td><td><code>requirements.txt</code> — да</td><td>Плоский список пакетов; без хешей и разделения прямых/транзитивных сложнее поддерживать</td></tr></tbody></table></div>
+<p>Оркестратору важно различать две команды: <code>uv add &lt;пакет&gt;</code> меняет контракт (<code>pyproject.toml</code> и <code>uv.lock</code>), а <code>uv sync --frozen</code> <strong>ничего не обновляет</strong> — он либо ставит ровно то, что записано в <code>uv.lock</code>, либо падает с ошибкой, если <code>pyproject.toml</code> и <code>uv.lock</code> разошлись.</p>
+<span class="m-anchor" id="s2-11-korotkiy-primer-bystraya"></span>
+<h4 id="ch-02-короткий-пример-быстрая-проверка-стенда-без-сторонних-">Короткий пример: быстрая проверка стенда без сторонних библиотек</h4>
+<p>Если агент прислал скрипт и сказал «всё готово», ты можешь за секунду проверить сам стенд стандартной библиотекой Python (<code>sys</code>, <code>tomllib</code>, <code>importlib.metadata</code>): внутри ли мы <code>.venv</code>, подходит ли версия Python и стоят ли заявленные пакеты.</p>
+<pre><code class="lang-python">import importlib.metadata as meta
+import sys
+import tomllib
+
+PYPROJECT = &quot;&quot;&quot;
+[project]
+name = &quot;docs-checker&quot;
+requires-python = &quot;&gt;=3.11&quot;
+dependencies = [&quot;pip&quot;, &quot;nonexistent-pkg-demo&quot;]
+&quot;&quot;&quot;
+
+def parse_xy(text: str) -&gt; tuple[int, int]:
+    parts = text.lstrip(&quot;&gt;=&quot;).split(&quot;.&quot;)
+    return int(parts[0]), int(parts[1])
+
+def check_env(pyproject_text: str) -&gt; tuple[int, list[str]]:
+    data = tomllib.loads(pyproject_text)
+    issues: list[str] = []
+
+    if sys.prefix == sys.base_prefix:
+        issues.append(&quot;запуск вне .venv (используется системный Python)&quot;)
+
+    min_py = parse_xy(data[&quot;project&quot;][&quot;requires-python&quot;])
+    if sys.version_info[:2] &lt; min_py:
+        issues.append(f&quot;Python {sys.version_info[0]}.{sys.version_info[1]} ниже {min_py[0]}.{min_py[1]}&quot;)
+
+    for pkg in data[&quot;project&quot;][&quot;dependencies&quot;]:
+        try:
+            ver = meta.version(pkg)
+            print(f&quot;OK   {pkg} == {ver}&quot;)
+        except meta.PackageNotFoundError:
+            issues.append(f&quot;не установлен пакет: {pkg}&quot;)
+
+    return (0 if not issues else 1), issues
+
+code, problems = check_env(PYPROJECT)
+print(&quot;EXIT:&quot;, code, &quot;| Проблемы:&quot;, problems)</code></pre>
+<p>При запуске внутри <code>.venv</code> скрипт покажет установленную версию <a class="m-term" href="#s1-9" data-t="pip и requirements.txt"><code>pip</code></a> и честно вернёт <code>EXIT: 1</code> из-за отсутствующего <code>nonexistent-pkg-demo</code> — сразу видно, какого именно пакета не хватает на стенде.</p>
+<span class="m-anchor" id="s2-11-gde-proveryat-rezultat"></span>
+<h4 id="ch-02-где-проверять-результат-2">Где проверять результат</h4>
+<ul>
+<li><strong>В терминале (главная проверка воспроизводимости):</strong>
+<ul>
+<li><code>uv lock --check</code> — убедиться, что <code>uv.lock</code> не отстал от <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a> (код возврата <code>0</code>).</li>
+<li><code>uv sync --frozen</code> — собрать <code>.venv</code> строго по lock-файлу без тихих обновлений.</li>
+<li><code>uv pip check</code> (или <code>pip check</code>) — проверить, нет ли конфликта версий между установленными пакетами.</li>
+</ul>
+<li><strong>Какой Python реально запущен:</strong> <code>which python</code> (Linux/macOS) или <code>where python</code> (Windows), либо <code>python -c &quot;import sys; print(sys.prefix)&quot;</code> — путь должен вести внутрь <code>.venv</code> проекта.</li>
+<li><strong>В <code>git status</code>:</strong> <code>pyproject.toml</code> и <code>uv.lock</code> отслеживаются в репозитории, а <code>.venv/</code> игнорируется через <a class="m-term" href="#s3-1-chto-takoe-peremennaya" data-t=".gitignore"><code>.gitignore</code></a>.</li>
+</ul>
+</li>
+<span class="m-anchor" id="s2-11-tipichnye-oshibki"></span>
+<h4 id="ch-02-типичные-ошибки-4">Типичные ошибки</h4>
+<ol>
+<li><strong>Ставить пакеты в системный Python без <code>.venv</code>.</strong> Агент запустил <code>pip install ...</code> глобально — завтра другой проект обновил библиотеку, и вчерашний скрипт перестал запускаться.</li>
+<li><strong>Не коммитить <code>uv.lock</code> или править его руками.</strong> Без lock-файла <code>pydantic&gt;=2.7</code> сегодня поставит <code>2.10</code>, а через месяц — <code>2.12</code> с новым поведением. Ручная правка ломает контрольные суммы.</li>
+<li><strong>Закоммитить папку <code>.venv/</code> в <a class="m-term" href="#f00-pravila-raboty-novoe-znanie-kak" data-t="git"><code>git</code></a>.</strong> В репозиторий улетают тысячи бинарных файлов, привязанных к одной ОС и одной папке; на другой машине такое окружение всё равно не заработает.</li>
+<li><strong>Писать <a class="m-term" href="#s1-9" data-t="pip и requirements.txt"><code>requirements.txt</code></a> без версий или путать прямые зависимости с транзитивными.</strong> После <code>pip freeze &gt; requirements.txt</code> в одном списке вперемешку лежат 3 твоих пакета и 45 чужих — через месяц непонятно, что из этого реально нужно проекту.</li>
+</ol>
+<span class="m-anchor" id="s2-11-svyaz-s-umeniyami"></span>
+<h4 id="ch-02-связь-с-умениями-оркестратора-2">Связь с умениями оркестратора</h4>
+<ul>
+<li><strong>Цель, которую можно провалить:</strong> проект считается собранным, только если <code>uv sync --frozen</code> и <code>uv lock --check</code> завершаются с кодом <code>0</code>, иначе — честный отказ на старте.</li>
+<li><strong>Схема:</strong> чёткое разделение ролей <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a> → <code>uv.lock</code> → <code>.venv/</code> — сразу видно, на каком этапе сломалась сборка (в спецификации, в подборе версий или на локальном стенде).</li>
+<li><strong>Контракт:</strong> <code>requires-python</code> и <code>uv.lock</code> фиксируют контракт среды так же строго, как Pydantic фиксирует контракт данных.</li>
+<li><strong>След:</strong> <code>uv.lock</code> в истории <a class="m-term" href="#f00-pravila-raboty-novoe-znanie-kak" data-t="git"><code>git</code></a> даёт полный след — в какой день и какая именно транзитивная библиотека обновилась перед тем, как упал тест.</li>
+<li><strong>Потолок:</strong> замороженные версии ставят потолок «дрейфу зависимостей» — библиотека не обновится самовольно посреди ночи.</li>
+<li><strong>Улучшение по дыре:</strong> если скрипт сломался после переустановки, дыра — отсутствие lock-файла или запуск вне <code>.venv</code>; чинится один раз вводом <code>uv sync --frozen</code> в регламент приёмки.</li>
+</ul>
+<span class="m-anchor" id="s2-11-uprazhnenie-sdelay-sam"></span>
+<h4 id="ch-02-упражнение-сделай-сам-2">Упражнение «сделай сам»</h4>
+<p>Возьми скрипт из раздела выше, замени в строке <code>dependencies</code> пакет <code>&quot;nonexistent-pkg-demo&quot;</code> на <code>&quot;pip&quot;</code> (оставь только реально установленный пакет) и добавь проверку: если в проекте нет файла <code>uv.lock</code> рядом со скриптом (<code>Path(&quot;uv.lock&quot;).exists()</code>), функция <code>check_env</code> должна добавлять проблему <code>&quot;нет uv.lock — версии не заморожены&quot;</code> и возвращать код <code>1</code>.</p>
+<p>&lt;details&gt;<br>&lt;summary&gt;Показать решение&lt;/summary&gt;</p>
+<pre><code class="lang-python">from pathlib import Path
+
+def check_lockfile(project_dir: Path) -&gt; list[str]:
+    lock = project_dir / &quot;uv.lock&quot;
+    if not lock.exists():
+        return [&quot;нет uv.lock — версии не заморожены&quot;]
+    return []</code></pre>
+<p>Добавь вызов <code>issues.extend(check_lockfile(Path(&quot;.&quot;)))</code> внутрь <code>check_env</code>. Пока файла <code>uv.lock</code> нет, проверка честно вернёт <code>EXIT: 1</code>; как только положишь <code>uv.lock</code> в папку проекта — вернёт <code>EXIT: 0</code>.</p>
+</details>
+<hr>
+<span class="m-anchor" id="s2-12"></span>
+<h3 id="ch-02-2-12-командный-интерфейс-и-запуск-внешних-утилит-cli-a">2.12. Командный интерфейс и запуск внешних утилит: CLI (<code>argparse</code> / <code>Typer</code>), <code>subprocess</code>, <code>stdout</code>/<code>stderr</code> и коды возврата</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f02-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s2-12-analogiya-iz-zhizni">Аналогия из жизни техника и документатора</a></li>
+<li><a class="m-xref" href="#s2-12-mesto-v-obschey">Место в общей схеме: кто за что отвечает</a></li>
+<li><a class="m-xref" href="#s2-12-korotkiy-primer-zapusk">Короткий пример: запуск внешней проверки с потолком времени</a></li>
+<li><a class="m-xref" href="#s2-12-gde-proveryat-rezultat">Где проверять результат</a></li>
+<li><a class="m-xref" href="#s2-12-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s2-12-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s2-12-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</div>
+<p><strong>CLI (Command-Line Interface, интерфейс командной строки)</strong> — способ управлять программой через текстовые команды и флаги вместо кнопок в графическом окне (например, <code>uv run ruff check .</code>). <strong><code>subprocess</code></strong> — стандартный модуль Python, который запускает любую внешнюю программу (<a class="m-term" href="#f00-pravila-raboty-novoe-znanie-kak" data-t="git"><code>git</code></a>, <a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a>, <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>, <code>pandoc</code>, <code>esptool</code>) как отдельный процесс и возвращает её результат (<a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>stdout</code></a>), ошибки (<code>stderr</code>) и код возврата (<code>exit code</code>). <strong><a class="m-term" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse" data-t="argparse"><code>argparse</code></a></strong> (встроен в Python) и <strong><code>Typer</code></strong> (сторонний пакет поверх <code>Click</code>) принимают и проверяют флаги командной строки на входе твоего собственного скрипта.</p>
+<span class="m-anchor" id="s2-12-analogiya-iz-zhizni"></span>
+<h4 id="ch-02-аналогия-из-жизни-техника-и-документатора-3">Аналогия из жизни техника и документатора</h4>
+<p>Представь испытательный стенд по программе-методике испытаний (ПМ) для платы ESP32. Ты не лезешь внутрь осциллографа и не перепаиваешь его схему — ты подключаешься через пульт: выставляешь режим тумблерами (<strong>аргументы CLI</strong>), считываешь показания с табло (<strong><a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>stdout</code></a></strong>), следишь за красной лампой аварии (<strong><code>stderr</code></strong>) и получаешь сухой контакт «Годен / Брак» (<strong>код возврата</strong>: <code>0</code> — годен, не <code>0</code> — брак). Реле времени (<strong><a class="m-term" href="#s2-9-novoe-znanie-otmena" data-t="asyncio.timeout и отмена"><code>timeout</code></a></strong>) отключает стенд, если прибор завис. В Python модуль <a class="m-term" href="#s2-12" data-t="subprocess — запуск внешних программ"><code>subprocess</code></a> — это и есть кабель между твоим оркестратором и внешними «приборами»-утилитами.</p>
+<span class="m-anchor" id="s2-12-mesto-v-obschey"></span>
+<h4 id="ch-02-место-в-общей-схеме-кто-за-что-отвечает-3">Место в общей схеме: кто за что отвечает</h4>
+<ul>
+<li><strong><a class="m-term" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse" data-t="argparse"><code>argparse</code></a> / <a class="m-term" href="#s2-12" data-t="typer"><code>Typer</code></a></strong> — входная дверь <em>твоего</em> скрипта. Разбирает флаги (<code>--timeout 5</code>, <code>--fail</code>), проверяет их типы, сам строит справку <code>--help</code> и сразу отказывает с кодом <code>2</code>, если передан мусор. <code>argparse</code> не требует установки; <code>Typer</code> удобнее в больших CLI, потому что превращает обычные функции с аннотациями типов в команды.</li>
+<li><strong><code>subprocess.run(...)</code></strong> — вызов <em>внешней</em> программы из Python. Аргументы передают списком <code>[&quot;ruff&quot;, &quot;check&quot;, &quot;.&quot;]</code>, а не одной склеенной строкой, чтобы пробелы в путях и спецсимволы не ломали запуск.</li>
+<li><strong><a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>stdout</code></a> и <code>stderr</code></strong> — два разных выходных канала. В <code>stdout</code> идёт полезный результат (например, JSON или путь к собранному файлу), в <code>stderr</code> — диагностика, прогресс и текст ошибок.</li>
+<li><strong>Код возврата (<code>returncode</code> / <code>exit code</code>)</strong> — машинный вердикт утилиты: <code>0</code> означает успех, любое ненулевое число (<code>1</code>, <code>2</code>, <code>124</code> при таймауте) — сбой. По нему конвейер решает, идти дальше или остановиться.</li>
+<li><strong><a class="m-term" href="#s2-9-novoe-znanie-otmena" data-t="asyncio.timeout и отмена"><code>timeout</code></a></strong> — потолок времени на внешний инструмент, чтобы зависшая программа не держала весь прогон бесконечно.</li>
+</ul>
+<span class="m-anchor" id="s2-12-korotkiy-primer-zapusk"></span>
+<h4 id="ch-02-короткий-пример-запуск-внешней-проверки-с-потолком-вре">Короткий пример: запуск внешней проверки с потолком времени</h4>
+<p>Скрипт работает на чистой стандартной библиотеке: принимает флаги через <a class="m-term" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse" data-t="argparse"><code>argparse</code></a>, запускает дочерний процесс через <code>subprocess.run</code>, разделяет <a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>stdout</code></a>/<code>stderr</code> и ловит превышение времени:</p>
+<pre><code class="lang-python">import argparse
+import subprocess
+import sys
+
+def run_tool(cmd: list[str], timeout_s: float) -&gt; tuple[int, str, str]:
+    try:
+        res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+        )
+        return res.returncode, res.stdout.strip(), res.stderr.strip()
+    except subprocess.TimeoutExpired:
+        return 124, &quot;&quot;, f&quot;потолок времени исчерпан ({timeout_s} с)&quot;
+
+def main(argv: list[str] | None = None) -&gt; int:
+    parser = argparse.ArgumentParser(description=&quot;Запуск проверки с потолком времени&quot;)
+    parser.add_argument(&quot;--timeout&quot;, type=float, default=2.0, help=&quot;Потолок в секундах&quot;)
+    parser.add_argument(&quot;--fail&quot;, action=&quot;store_true&quot;, help=&quot;Смоделировать отказ утилиты&quot;)
+    args = parser.parse_args(argv)
+
+    code = (
+        &quot;import sys; print(&#x27;отказ датчика&#x27;, file=sys.stderr); sys.exit(1)&quot;
+        if args.fail
+        else &quot;print(&#x27;OK: стенд готов&#x27;)&quot;
+    )
+    rc, out, err = run_tool([sys.executable, &quot;-c&quot;, code], args.timeout)
+    print(f&quot;EXIT: {rc} | STDOUT: {out!r} | STDERR: {err!r}&quot;)
+    return rc
+
+if __name__ == &quot;__main__&quot;:
+    main([&quot;--timeout&quot;, &quot;2.0&quot;])
+    main([&quot;--timeout&quot;, &quot;2.0&quot;, &quot;--fail&quot;])
+# ожидаем: EXIT: 0 | STDOUT: &#x27;OK: стенд готов&#x27; | STDERR: &#x27;&#x27;
+# ожидаем: EXIT: 1 | STDOUT: &#x27;&#x27; | STDERR: &#x27;отказ датчика&#x27;</code></pre>
+<span class="m-anchor" id="s2-12-gde-proveryat-rezultat"></span>
+<h4 id="ch-02-где-проверять-результат-3">Где проверять результат</h4>
+<ul>
+<li><strong><code>res.returncode</code></strong> — главный признак успеха: <code>0</code> — шаг прошёл, любое другое число — остановка или разбор отказа.</li>
+<li><strong>Раздельно <a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>stdout</code></a> и <code>stderr</code></strong> — проверь, что при успехе <code>stderr</code> пуст, а при сбое причина попала именно в <code>stderr</code>, не испортив формат данных в <code>stdout</code>.</li>
+<li><strong>Вызов с <code>--help</code> и с битым флагом</strong> — твой CLI должен сам выдать понятную подсказку и вернуть ненулевой код (обычно <code>2</code>), не доходя до основной работы.</li>
+<li><strong>Тест потолка</strong> — запусти команду с искусственной паузой дольше <a class="m-term" href="#s2-9-novoe-znanie-otmena" data-t="asyncio.timeout и отмена"><code>timeout</code></a> и убедись, что обёртка возвращает код <code>124</code> и понятное сообщение, а не зависает.</li>
+</ul>
+<span class="m-anchor" id="s2-12-tipichnye-oshibki"></span>
+<h4 id="ch-02-типичные-ошибки-5">Типичные ошибки</h4>
+<ul>
+<li><strong>Писать <code>subprocess.run(&quot;cmd &quot; + arg, shell=True)</code></strong> — открывает дыру безопасности (инъекция команд через аргумент) и ломается на путях с пробелами. Передавай список <code>[&quot;cmd&quot;, arg]</code> и оставляй <code>shell=False</code>.</li>
+<li><strong>Не проверять <code>returncode</code> (и не передавать <code>check=True</code>)</strong> — внешняя утилита упала с кодом <code>1</code>, а оркестратор молча пошёл дальше и собрал пустой отчёт.</li>
+<li><strong>Забывать <code>timeout=...</code></strong> — зависший <a class="m-term" href="#f00-pravila-raboty-novoe-znanie-kak" data-t="git"><code>git</code></a>, сетевой запрос или прошивальщик ESP32 блокирует весь конвейер без конца.</li>
+<li><strong>Печатать отладочные сообщения в <a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>stdout</code></a> рядом с данными</strong> — следующий шаг пытается распарсить JSON из <code>stdout</code> и падает на строке <code>&quot;Начинаю проверку...&quot;</code>. Диагностику отправляй в <code>stderr</code> или в <a class="m-term" href="#s2-5" data-t="logging"><code>logging</code></a>.</li>
+</ul>
+<span class="m-anchor" id="s2-12-svyaz-s-umeniyami"></span>
+<h4 id="ch-02-связь-с-умениями-оркестратора-3">Связь с умениями оркестратора</h4>
+<ul>
+<li><strong>Цель, которую можно провалить:</strong> <code>returncode == 0</code> и валидный вывод в <a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>stdout</code></a> дают однозначный критерий «годен / брак».</li>
+<li><strong>Схема:</strong> каждый инструмент работает в своём процессе (<a class="m-term" href="#s2-10" data-t="ruff"><code>ruff</code></a>, <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a>, <code>pandoc</code>), а Python-оркестратор связывает их в конвейер без жёсткой склейки внутренностей.</li>
+<li><strong>Контракт связи:</strong> аргументы CLI на входе; <code>stdout</code> (результат), <code>stderr</code> (диагностика) и <code>exit code</code> (статус) на выходе.</li>
+<li><strong>След:</strong> запись в журнал команды, <code>returncode</code> и фрагмента <code>stderr</code> сразу показывает, какой именно инструмент отказал и почему.</li>
+<li><strong>Потолок:</strong> параметр <a class="m-term" href="#s2-9-novoe-znanie-otmena" data-t="asyncio.timeout и отмена"><code>timeout</code></a> задаёт жёсткую границу времени на каждый внешний вызов.</li>
+<li><strong>Улучшение по дыре:</strong> если внешняя утилита однажды зависла или «тихо» провалилась, дыра закрывается один раз — в единой обёртке <code>run_tool</code> с обязательным <code>timeout</code> и проверкой кода возврата.</li>
+</ul>
+<span class="m-anchor" id="s2-12-uprazhnenie-sdelay-sam"></span>
+<h4 id="ch-02-упражнение-сделай-сам-3">Упражнение «сделай сам»</h4>
+<p>Вызови функцию <code>run_tool</code> из примера выше для команды <code>[sys.executable, &quot;-c&quot;, &quot;import time; time.sleep(2)&quot;]</code> с потолком <code>timeout_s=0.2</code> и выведи <code>EXIT</code> и <a class="m-term" href="#s1-1-print-shag-5" data-t="stdout и stderr — стандартные потоки вывода"><code>STDERR</code></a>. Убедись, что скрипт не ждёт 2 секунды, а быстро возвращает код <code>124</code> и сообщение о потолке времени.</p>
+<p>&lt;details&gt;<br>&lt;summary&gt;Показать решение&lt;/summary&gt;</p>
+<pre><code class="lang-python">import subprocess
+import sys
+
+def run_tool(cmd: list[str], timeout_s: float) -&gt; tuple[int, str, str]:
+    try:
+        res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+        )
+        return res.returncode, res.stdout.strip(), res.stderr.strip()
+    except subprocess.TimeoutExpired:
+        return 124, &quot;&quot;, f&quot;потолок времени исчерпан ({timeout_s} с)&quot;
+
+rc, out, err = run_tool([sys.executable, &quot;-c&quot;, &quot;import time; time.sleep(2)&quot;], 0.2)
+print(f&quot;EXIT: {rc} | STDERR: {err}&quot;)
+# ожидаем: EXIT: 124 | STDERR: потолок времени исчерпан (0.2 с)</code></pre>
+</details>
+<hr>
+<span class="m-anchor" id="s2-13"></span>
+<h3 id="ch-02-2-13-локальное-хранилище-состояния-и-данных-json-jsonl">2.13. Локальное хранилище состояния и данных: JSON / JSONL, CSV и SQLite (<code>sqlite3</code>)</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f02-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s2-13-analogiya-iz-zhizni">Аналогия из жизни техника и документатора</a></li>
+<li><a class="m-xref" href="#s2-13-mesto-v-obschey">Место в общей схеме: кто за что отвечает</a></li>
+<li><a class="m-xref" href="#s2-13-korotkiy-primer-tablitsa">Короткий пример: таблица прогонов с контрактом и откатом транзакции</a></li>
+<li><a class="m-xref" href="#s2-13-gde-proveryat-rezultat">Где проверять результат</a></li>
+<li><a class="m-xref" href="#s2-13-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s2-13-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s2-13-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</div>
+<p><strong>Локальное хранилище состояния</strong> — файл или встроенная база на диске, куда программа сохраняет результаты, кэш и историю запусков, чтобы не начинать с чистого листа после перезапуска. <strong>SQLite (<code>sqlite3</code>)</strong> — встроенная в Python реляционная база данных, которая живёт в одном файле <code>.db</code> и не требует отдельного сервера: хранит таблицы со связями, индексами и проверками. <strong>Транзакция</strong> — группа операций записи, которая выполняется по правилу «всё или ничего»: при сбое на середине база автоматически откатывается к предыдущему целому состоянию. <strong>ORM</strong> (например, <code>SQLAlchemy</code>, <code>SQLModel</code>) — прослойка, которая связывает таблицы базы с обычными классами Python/Pydantic, когда проект вырастает из нескольких запросов.</p>
+<span class="m-anchor" id="s2-13-analogiya-iz-zhizni"></span>
+<h4 id="ch-02-аналогия-из-жизни-техника-и-документатора-4">Аналогия из жизни техника и документатора</h4>
+<p>Представь документацию на прибор и испытания платы ESP32:</p>
+<ul>
+<li><strong><a class="m-term" href="#s1-6" data-t="json"><code>JSON</code></a></strong> — <strong>паспорт изделия</strong>: один компактный документ со структурой. Его удобно прочитать целиком и переписать целиком, пока он маленький.</li>
+<li><strong><code>JSONL</code></strong> — <strong>журнал испытаний по ПМ</strong>: новые строки только дописываются в конец, старые записи не трогают.</li>
+<li><strong><a class="m-term" href="#s1-6-novoe-znanie-kodirovki" data-t="csv"><code>CSV</code></a></strong> — <strong>ведомость покупных изделий или спецификация из КОМПАС-3D</strong> для выгрузки в Excel и передачи смежникам.</li>
+<li><strong><a class="m-term" href="#s2-13" data-t="sqlite (sqlite3)"><code>SQLite</code></a></strong> — <strong>электронная картотека чертежей и партий в одном файле</strong>: можно мгновенно найти нужный номер, обновить одну карточку, не переписывая весь шкаф, и запретить завести два одинаковых децимальных номера. А <strong>транзакция</strong> работает как протокол приёмки: либо подписаны все пункты, либо партия не принята и следов в ведомости нет.</li>
+</ul>
+<span class="m-anchor" id="s2-13-mesto-v-obschey"></span>
+<h4 id="ch-02-место-в-общей-схеме-кто-за-что-отвечает-4">Место в общей схеме: кто за что отвечает</h4>
+<ul>
+<li><strong><code>json</code></strong> (стандартная библиотека) — настройки, небольшие снимки состояния, обмен с внешними API. Не подходит для частых дозаписей и тысяч строк.</li>
+<li><strong><code>JSONL</code></strong> (строка = отдельный JSON) — журналы прогонов (раздел 2.5), очереди событий и потоковая обработка без загрузки всего файла в память.</li>
+<li><strong><a class="m-term" href="#s1-6-novoe-znanie-kodirovki" data-t="csv"><code>csv</code></a></strong> (стандартная библиотека) — плоские таблицы «строки × колонки» для отчётов и обмена с человеком. Не хранит типы данных (всё читается как строки) и вложенные структуры.</li>
+<li><strong><code>sqlite3</code></strong> (встроен в Python) — рабочий стандарт для локального бота и оркестратора: кэш ответов, список уже обработанных писем/документов, таблица прогонов, чекпоинты. Поддерживает типы, ограничения (<code>PRIMARY KEY</code>, <code>UNIQUE</code>, <code>CHECK</code>), быстрый поиск и транзакции.</li>
+<li><strong><code>SQLAlchemy</code> / <code>SQLModel</code> (ORM)</strong> — подключают на следующем витке, когда таблиц становится много или нужен переезд с SQLite на PostgreSQL без переписывания всех запросов. На уровне оркестратора важно знать, что ORM сидит поверх драйвера БД, а не заменяет понимание транзакций и ограничений.</li>
+</ul>
+<span class="m-anchor" id="s2-13-korotkiy-primer-tablitsa"></span>
+<h4 id="ch-02-короткий-пример-таблица-прогонов-с-контрактом-и-откато">Короткий пример: таблица прогонов с контрактом и откатом транзакции</h4>
+<p>Запусти этот пример: он работает в памяти (<code>:memory:</code>), не создаёт лишних файлов и показывает, как <code>with conn:</code> откатывает всю пачку записей при нарушении контракта <code>CHECK</code>.</p>
+<pre><code class="lang-python">import sqlite3
+
+conn = sqlite3.connect(&quot;:memory:&quot;)
+with conn:
+    conn.execute(&quot;&quot;&quot;
+        CREATE TABLE runs (
+            run_id TEXT PRIMARY KEY,
+            status TEXT NOT NULL CHECK (status IN (&#x27;ok&#x27;, &#x27;fail&#x27;)),
+            tokens INTEGER NOT NULL CHECK (tokens &gt;= 0)
+        )
+    &quot;&quot;&quot;)
+    conn.execute(
+        &quot;INSERT INTO runs (run_id, status, tokens) VALUES (?, ?, ?)&quot;,
+        (&quot;r-001&quot;, &quot;ok&quot;, 420),
+    )
+
+try:
+    with conn:
+        conn.execute(
+            &quot;INSERT INTO runs (run_id, status, tokens) VALUES (?, ?, ?)&quot;,
+            (&quot;r-002&quot;, &quot;ok&quot;, 150),
+        )
+        # Нарушаем контракт: недопустимый статус -&gt; откат всей транзакции
+        conn.execute(
+            &quot;INSERT INTO runs (run_id, status, tokens) VALUES (?, ?, ?)&quot;,
+            (&quot;r-003&quot;, &quot;maybe&quot;, 10),
+        )
+except sqlite3.IntegrityError as e:
+    print(&quot;отказ контракта:&quot;, e)
+
+rows = conn.execute(&quot;SELECT run_id, status, tokens FROM runs ORDER BY run_id&quot;).fetchall()
+print(&quot;в базе:&quot;, rows)
+print(&quot;целостность:&quot;, conn.execute(&quot;PRAGMA integrity_check&quot;).fetchone()[0])
+conn.close()
+# ожидаем:
+# отказ контракта: CHECK constraint failed: status IN (&#x27;ok&#x27;, &#x27;fail&#x27;)
+# в базе: [(&#x27;r-001&#x27;, &#x27;ok&#x27;, 420)]
+# целостность: ok</code></pre>
+<p>Заметь две важные детали: <code>r-002</code> тоже не попала в таблицу, потому что лежала в одной транзакции с бракованной <code>r-003</code>, а значения переданы через заполнители <code>?</code> (<strong>параметризованный запрос</strong>), а не через f-строку.</p>
+<span class="m-anchor" id="s2-13-gde-proveryat-rezultat"></span>
+<h4 id="ch-02-где-проверять-результат-4">Где проверять результат</h4>
+<ul>
+<li><strong>Целостность файла базы</strong>: запрос <code>PRAGMA integrity_check;</code> должен вернуть <code>ok</code>.</li>
+<li><strong>Содержимое глазами</strong>: в терминале <code>sqlite3 app.db &quot;.tables&quot;</code> и <code>SELECT count(*) FROM runs;</code> или просмотр в DB Browser for SQLite.</li>
+<li><strong>Автотесты в <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a></strong>: поднимать базу в <code>:memory:</code> или <code>tmp_path / &quot;test.db&quot;</code> и отдельным тестом проверять, что дубль ключа и неверный статус действительно вызывают <code>sqlite3.IntegrityError</code>.</li>
+<li><strong>Проверка плоских файлов</strong>: для <a class="m-term" href="#s1-6" data-t="json"><code>JSON</code></a>/<code>JSONL</code> — чтение парсером + валидация схемой Pydantic (раздел 2.2), для <a class="m-term" href="#s1-6-novoe-znanie-kodirovki" data-t="csv"><code>CSV</code></a> — сверка заголовков и числа строк.</li>
+</ul>
+<span class="m-anchor" id="s2-13-tipichnye-oshibki"></span>
+<h4 id="ch-02-типичные-ошибки-6">Типичные ошибки</h4>
+<ol>
+<li><strong>Подставлять переменные в SQL через f-строку</strong> (<code>f&quot;WHERE id = &#x27;{user_id}&#x27;&quot;</code>) вместо параметров <code>?</code>. Это открывает <strong>SQL-инъекцию</strong> и ломает запрос, как только в тексте встретится кавычка.</li>
+<li><strong>Забыть <code>with conn:</code> или <code>conn.commit()</code></strong>: скрипт отработал без ошибок, а после закрытия соединения все вставленные строки исчезли.</li>
+<li><strong>Хранить растущий журнал или очередь в одном большом JSON-файле</strong>: каждая запись перезаписывает файл целиком, при обрыве питания файл бьётся, а два процесса легко затирают правки друг друга.</li>
+<li><strong>Не задавать <a class="m-term" href="#s2-9-novoe-znanie-otmena" data-t="asyncio.timeout и отмена"><code>timeout</code></a> при подключении к файлу</strong> (<code>sqlite3.connect(&quot;app.db&quot;, timeout=5.0)</code>) или держать соединение открытым без нужды: параллельный запуск падает с <code>database is locked</code>.</li>
+</ol>
+<span class="m-anchor" id="s2-13-svyaz-s-umeniyami"></span>
+<h4 id="ch-02-связь-с-умениями-оркестратора-4">Связь с умениями оркестратора</h4>
+<ul>
+<li><strong>Цель, которую можно провалить</strong>: база сама отбраковывает дубль и невалидный статус через <code>PRIMARY KEY</code> / <code>CHECK</code> (<code>IntegrityError</code>), а не молча сохраняет мусор.</li>
+<li><strong>Схема</strong>: выбор формата сразу разводит потоки данных — настройки в <a class="m-term" href="#s1-6" data-t="json"><code>JSON</code></a>, след в <code>JSONL</code>, рабочее состояние и учёт в <a class="m-term" href="#s2-13" data-t="sqlite (sqlite3)"><code>SQLite</code></a>, выгрузка для людей в <a class="m-term" href="#s1-6-novoe-znanie-kodirovki" data-t="csv"><code>CSV</code></a>.</li>
+<li><strong>Контракт</strong>: <code>NOT NULL</code>, <code>UNIQUE</code> и <code>CHECK</code> закрепляют форму записи прямо в хранилище (второй рубеж проверки после Pydantic).</li>
+<li><strong>След</strong>: таблица прогонов в <code>SQLite</code> позволяет за секунду посчитать расходы, число отказов и время выполнения за день или неделю.</li>
+<li><strong>Потолок</strong>: <code>LIMIT</code> в запросах и <a class="m-term" href="#s2-9-novoe-znanie-otmena" data-t="asyncio.timeout и отмена"><code>timeout</code></a> подключения не дают выгрузить весь файл в память или вечно ждать блокировку.</li>
+<li><strong>Улучшение по дыре</strong>: если бот дважды отправил одно и то же уведомление, добавляешь <code>PRIMARY KEY</code> по <code>item_id</code> и тест на <code>IntegrityError</code> — повторная отправка становится невозможной структурно.</li>
+</ul>
+<span class="m-anchor" id="s2-13-uprazhnenie-sdelay-sam"></span>
+<h4 id="ch-02-упражнение-сделай-сам-4">Упражнение «сделай сам»</h4>
+<p>Напиши функцию <code>save_doc(conn, doc_id, pages) -&gt; bool</code>, которая сохраняет обработанный документ в таблицу <code>processed(doc_id TEXT PRIMARY KEY, pages INTEGER NOT NULL CHECK (pages &gt; 0))</code>. При успехе функция возвращает <code>True</code>, а при попытке записать дубль <code>doc_id</code> или <code>pages &lt;= 0</code> ловит <code>sqlite3.IntegrityError</code> и возвращает <code>False</code>. Проверь три вызова на базе в <code>:memory:</code>: новый документ, повтор того же <code>doc_id</code> и документ с <code>pages=0</code>.</p>
+<p>&lt;details&gt;<br>&lt;summary&gt;Ответ и проверка&lt;/summary&gt;</p>
+<pre><code class="lang-python">import sqlite3
+
+conn = sqlite3.connect(&quot;:memory:&quot;)
+with conn:
+    conn.execute(&quot;&quot;&quot;
+        CREATE TABLE processed (
+            doc_id TEXT PRIMARY KEY,
+            pages INTEGER NOT NULL CHECK (pages &gt; 0)
+        )
+    &quot;&quot;&quot;)
+
+def save_doc(conn: sqlite3.Connection, doc_id: str, pages: int) -&gt; bool:
+    try:
+        with conn:
+            conn.execute(
+                &quot;INSERT INTO processed (doc_id, pages) VALUES (?, ?)&quot;,
+                (doc_id, pages),
+            )
+        return True
+    except sqlite3.IntegrityError:
+        return False
+
+print(save_doc(conn, &quot;re-esp32-v1&quot;, 24))   # True  — записано
+print(save_doc(conn, &quot;re-esp32-v1&quot;, 24))   # False — дубль отклонён
+print(save_doc(conn, &quot;tu-sensor&quot;, 0))      # False — нарушен CHECK (pages &gt; 0)
+print(conn.execute(&quot;SELECT * FROM processed&quot;).fetchall())
+conn.close()
+# ожидаем:
+# True
+# False
+# False
+# [(&#x27;re-esp32-v1&#x27;, 24)]</code></pre>
+</details>
+<hr>
+<span class="m-anchor" id="s2-14"></span>
+<h3 id="ch-02-2-14-конфигурация-приложения-без-правки-кода-toml-toml">2.14. Конфигурация приложения без правки кода: TOML (<code>tomllib</code>), YAML и <code>pydantic-settings</code></h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f02-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s2-14-analogiya-iz-zhizni">Аналогия из жизни техника и документатора</a></li>
+<li><a class="m-xref" href="#s2-14-mesto-v-obschey">Место в общей схеме: кто за что отвечает</a></li>
+<li><a class="m-xref" href="#s2-14-korotkiy-primer-sloi">Короткий пример: слои настроек и ранний отказ (<code>fail fast</code>)</a></li>
+<li><a class="m-xref" href="#s2-14-gde-proveryat-rezultat">Где проверять результат</a></li>
+<li><a class="m-xref" href="#s2-14-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s2-14-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s2-14-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</div>
+<p><strong>Конфигурация приложения</strong> — внешний файл или набор параметров запуска (таймауты, лимиты, пути, пороги), которые меняют поведение программы без правки исходного кода. <strong>TOML (<code>tomllib</code>)</strong> — читаемый текстовый формат конфигов с явными типами (числа, строки, списки, секции <code>[runner]</code>), встроенный в стандартную библиотеку Python с версии 3.11 (для чтения). <strong>YAML</strong> — формат конфигов на отступах, популярный в Docker, GitHub Actions и описаниях агентов; в Python его читают библиотекой <code>PyYAML</code> строго через безопасную функцию <code>yaml.safe_load</code>. <strong><code>pydantic-settings</code></strong> — библиотека поверх Pydantic, которая сама собирает настройки из значений по умолчанию, файла конфигурации и переменных окружения, проверяет их типы при старте и сразу останавливает запуск при ошибке (<strong>fail fast</strong> — «падай сразу на старте»).</p>
+<span class="m-anchor" id="s2-14-analogiya-iz-zhizni"></span>
+<h4 id="ch-02-аналогия-из-жизни-техника-и-документатора-5">Аналогия из жизни техника и документатора</h4>
+<p>Представь прибор на плате ESP32, собранный по чертежам из КОМПАС-3D:</p>
+<ul>
+<li><strong>Код программы</strong> — это сама разводка платы и прошивка, утверждённые в конструкторской документации.</li>
+<li><strong>Файл конфигурации (<code>config.toml</code>)</strong> — это <strong>карта уставок из ТУ и РЭ</strong> (порог срабатывания реле, период опроса датчика, таймаут связи). Когда прибор ставят на новый объект, инженер меняет уставки в карте, а не перепаивает плату и не перевыпускает чертёж.</li>
+<li><strong>Приоритет источников</strong> (умолчания → файл конфига → переменные среды → флаги CLI) работает как стенд по ПМ: заводские уставки по умолчанию перекрываются уставками объекта, а во время испытаний техник может временно переопределить один параметр тумблером на стенде.</li>
+<li><strong>Важная граница</strong>: обычные уставки (лимиты, режимы, пути) спокойно живут в <code>config.toml</code> и хранятся в Git. <strong>Секреты и ключи API</strong> в конфиг не кладут — для них есть отдельный механизм <code>.env</code> (см. файл <code>03</code>, раздел <code>3.1</code>).</li>
+</ul>
+<span class="m-anchor" id="s2-14-mesto-v-obschey"></span>
+<h4 id="ch-02-место-в-общей-схеме-кто-за-что-отвечает-5">Место в общей схеме: кто за что отвечает</h4>
+<div class="md-table"><table><thead><tr><th>Слой / инструмент</th><th>За что отвечает</th><th>Когда выбирать</th></tr></thead><tbody><tr><td>Значения по умолчанию в схеме</td><td>Безопасные заводские уставки, если пользователь ничего не указал</td><td>Всегда — как нижний базовый слой</td></tr><tr><td><code>config.toml</code> + <code>tomllib</code></td><td>Основные настройки проекта без внешних зависимостей, строгие типы</td><td>По умолчанию для Python-проектов (тот же формат, что у <a class="m-term" href="#s2-10" data-t="pyproject.toml"><code>pyproject.toml</code></a>)</td></tr><tr><td><code>config.yaml</code> + <code>yaml.safe_load</code></td><td>Вложенные декларативные конфиги (пайплайны, Docker, CI, списки шагов)</td><td>Когда конфиг читают и другие инструменты экосистемы</td></tr><tr><td>Переменные среды (<code>os.environ</code>)</td><td>Переопределение параметров под конкретную машину, сервер или тест без правки файла</td><td>Для запуска на разных стендах и в автоматизации</td></tr><tr><td>Флаги CLI (<a class="m-term" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse" data-t="argparse"><code>argparse</code></a> / <a class="m-term" href="#s2-12" data-t="typer"><code>Typer</code></a>)</td><td>Разовое переопределение на один запуск</td><td>Когда оркестратор прогоняет один эксперимент вручную</td></tr><tr><td><code>pydantic-settings</code></td><td>Сборка слоёв + проверка типов и диапазонов при старте (<strong>fail fast</strong>)</td><td>В рабочем проекте, чтобы не писать парсинг и проверки руками</td></tr></tbody></table></div>
+<span class="m-anchor" id="s2-14-korotkiy-primer-sloi"></span>
+<h4 id="ch-02-короткий-пример-слои-настроек-и-ранний-отказ-fail-fast">Короткий пример: слои настроек и ранний отказ (<code>fail fast</code>)</h4>
+<p>Встроенный <code>tomllib</code> читает <code>config.toml</code>, переменные среды перекрывают нужные поля, а проверка на старте (<a class="m-term" href="#s1-8-novoe-znanie-enum" data-t="__post_init__"><code>__post_init__</code></a> здесь — упрощённый аналог того, что в рабочем проекте делает <code>pydantic-settings</code>) не пускает программу в работу с битой уставкой:</p>
+<pre><code class="lang-python">from dataclasses import dataclass
+import tomllib
+
+TOML_TEXT = &quot;&quot;&quot;
+[runner]
+timeout_sec = 15
+max_retries = 3
+mode = &quot;strict&quot;
+&quot;&quot;&quot;
+
+
+@dataclass(frozen=True)
+class RunnerConfig:
+    timeout_sec: int = 10
+    max_retries: int = 2
+    mode: str = &quot;strict&quot;
+
+    def __post_init__(self) -&gt; None:
+        if self.timeout_sec &lt;= 0:
+            raise ValueError(&quot;timeout_sec должен быть &gt; 0&quot;)
+        if not 0 &lt;= self.max_retries &lt;= 10:
+            raise ValueError(&quot;max_retries вне допуска 0..10&quot;)
+        if self.mode not in {&quot;strict&quot;, &quot;fast&quot;}:
+            raise ValueError(f&quot;неизвестный mode: {self.mode!r}&quot;)
+
+
+def load_config(toml_text: str, env: dict[str, str]) -&gt; RunnerConfig:
+    raw = tomllib.loads(toml_text).get(&quot;runner&quot;, {})
+    # Приоритет: умолчания &lt; config.toml &lt; переменные среды (env)
+    timeout_sec = int(env.get(&quot;APP_TIMEOUT_SEC&quot;, raw.get(&quot;timeout_sec&quot;, 10)))
+    max_retries = int(env.get(&quot;APP_MAX_RETRIES&quot;, raw.get(&quot;max_retries&quot;, 2)))
+    mode = env.get(&quot;APP_MODE&quot;, raw.get(&quot;mode&quot;, &quot;strict&quot;))
+    return RunnerConfig(timeout_sec=timeout_sec, max_retries=max_retries, mode=mode)
+
+
+cfg = load_config(TOML_TEXT, {&quot;APP_TIMEOUT_SEC&quot;: &quot;30&quot;})
+print(&quot;ok:&quot;, cfg)
+
+try:
+    load_config(TOML_TEXT, {&quot;APP_TIMEOUT_SEC&quot;: &quot;-5&quot;})
+except ValueError as err:
+    print(&quot;fail fast:&quot;, err)
+# ожидаем:
+# ok: RunnerConfig(timeout_sec=30, max_retries=3, mode=&#x27;strict&#x27;)
+# fail fast: timeout_sec должен быть &gt; 0</code></pre>
+<span class="m-anchor" id="s2-14-gde-proveryat-rezultat"></span>
+<h4 id="ch-02-где-проверять-результат-5">Где проверять результат</h4>
+<ul>
+<li><strong>Тест «битой уставки» при старте</strong>: передай заведомо неверное значение (например, <code>APP_TIMEOUT_SEC=-5</code> или несуществующий <code>mode</code>) — программа должна остановиться на первой секунде с понятным именем поля, не запуская основную работу.</li>
+<li><strong>Печать активной карты уставок в лог</strong>: при запуске выводи в <a class="m-term" href="#s2-5" data-t="logging"><code>logging</code></a> итоговую конфигурацию (без секретов!) — в следе сразу видно, какой слой сработал.</li>
+<li><strong>Автотест в <a class="m-term" href="#s2-6" data-t="pytest"><code>pytest</code></a></strong>: проверь два случая — что переменная среды действительно перекрывает <code>config.toml</code>, и что выход параметра за допуск поднимает ошибку валидации.</li>
+</ul>
+<span class="m-anchor" id="s2-14-tipichnye-oshibki"></span>
+<h4 id="ch-02-типичные-ошибки-7">Типичные ошибки</h4>
+<ol>
+<li><strong>«Магические числа» прямо в коде</strong>: таймауты, лимиты и пути размазаны по функциям — чтобы поменять режим, приходится править код и перепроверять всю программу.</li>
+<li><strong>Секреты в <code>config.toml</code> / <code>config.yaml</code></strong>: конфиги обычно лежат в репозитории; положишь туда API-ключ — он утечёт в историю Git (секреты живут отдельно, см. <code>03</code>, раздел <code>3.1</code>).</li>
+<li><strong>Вызов <code>yaml.load(...)</code> вместо <code>yaml.safe_load(...)</code></strong>: обычный <code>yaml.load</code> умеет исполнять произвольные Python-объекты из текста YAML, что опасно на чужих файлах.</li>
+<li><strong>Чтение настроек «по ходу дела» вместо старта</strong>: если <code>cfg[&#x27;timeout&#x27;]</code> читают только на 10-й минуте работы, опечатка в имени ключа сорвёт прогон уже после потраченного времени и бюджета.</li>
+<li><strong>Непрозрачный приоритет слоёв</strong>: разработчик поменял цифру в <code>config.toml</code>, но на машине осталась старая переменная среды — без вывода итоговой конфигурации в лог причину ищут часами.</li>
+</ol>
+<span class="m-anchor" id="s2-14-svyaz-s-umeniyami"></span>
+<h4 id="ch-02-связь-с-умениями-оркестратора-5">Связь с умениями оркестратора</h4>
+<ul>
+<li><strong>Цель, которую можно провалить</strong>: неверная уставка — измеримый провал проверки ещё до запуска основного шага.</li>
+<li><strong>Схема</strong>: один источник правды — чёткая иерархия слоёв (умолчания → файл → среда → CLI) вместо хаоса констант по разным файлам.</li>
+<li><strong>Контракт</strong>: типы и допуски настроек проверяются схемой (<a class="m-term" href="#s1-8-glubzhe-dataclass-property" data-t="@dataclass"><code>dataclass</code></a> / <code>pydantic-settings</code>) на входе, до первого полезного действия.</li>
+<li><strong>След</strong>: итоговая карта уставок (без секретов) записывается в лог запуска, чтобы любой прогон можно было воспроизвести.</li>
+<li><strong>Потолок</strong>: именно в конфигурации хранятся лимиты шагов, таймауты и бюджеты, которые можно подкрутить без переписывания кода.</li>
+<li><strong>Улучшение по дыре</strong>: если сбой случился из-за забытого порога или опечатки в конфиге, в схему добавляют проверку диапазона и тест на битую уставку.</li>
+</ul>
+<span class="m-anchor" id="s2-14-uprazhnenie-sdelay-sam"></span>
+<h4 id="ch-02-упражнение-сделай-сам-5">Упражнение «сделай сам»</h4>
+<p>Напиши функцию <code>load_check_config(toml_text, env)</code>, которая читает секцию <code>[check]</code> (<code>max_files</code> от 1 до 1000 и булев флаг <code>strict</code>), позволяет переопределить их через <code>CHECK_MAX_FILES</code> и <code>CHECK_STRICT</code> из словаря <code>env</code>, и падает с <a class="m-term" href="#s1-1-oshibka-2-input" data-t="valueerror и typeerror"><code>ValueError</code></a>, если <code>max_files</code> вышел за допуск. Проверь три случая: чтение из TOML, переопределение через <code>env</code> и отказ при <code>CHECK_MAX_FILES=&quot;0&quot;</code>.</p>
+<p>&lt;details&gt;<br>&lt;summary&gt;Ответ&lt;/summary&gt;</p>
+<pre><code class="lang-python">from dataclasses import dataclass
+import tomllib
+
+
+@dataclass(frozen=True)
+class CheckConfig:
+    max_files: int = 50
+    strict: bool = True
+
+    def __post_init__(self) -&gt; None:
+        if not 1 &lt;= self.max_files &lt;= 1000:
+            raise ValueError(&quot;max_files вне допуска 1..1000&quot;)
+
+
+def load_check_config(toml_text: str, env: dict[str, str]) -&gt; CheckConfig:
+    raw = tomllib.loads(toml_text).get(&quot;check&quot;, {})
+    max_files = int(env.get(&quot;CHECK_MAX_FILES&quot;, raw.get(&quot;max_files&quot;, 50)))
+    if &quot;CHECK_STRICT&quot; in env:
+        strict = env[&quot;CHECK_STRICT&quot;].lower() in {&quot;1&quot;, &quot;true&quot;, &quot;yes&quot;}
+    else:
+        strict = bool(raw.get(&quot;strict&quot;, True))
+    return CheckConfig(max_files=max_files, strict=strict)
+
+
+sample = &quot;&quot;&quot;
+[check]
+max_files = 120
+strict = false
+&quot;&quot;&quot;
+
+print(load_check_config(sample, {}))
+print(load_check_config(sample, {&quot;CHECK_MAX_FILES&quot;: &quot;20&quot;, &quot;CHECK_STRICT&quot;: &quot;true&quot;}))
+try:
+    load_check_config(sample, {&quot;CHECK_MAX_FILES&quot;: &quot;0&quot;})
+except ValueError as err:
+    print(&quot;отказ:&quot;, err)
+# ожидаем:
+# CheckConfig(max_files=120, strict=False)
+# CheckConfig(max_files=20, strict=True)
+# отказ: max_files вне допуска 1..1000</code></pre>
+</details>
+<hr>
+<span class="m-anchor" id="s2-15"></span>
+<h3 id="ch-02-2-15-работа-с-документами-и-таблицами-markdown-word-do">2.15. Работа с документами и таблицами: Markdown, Word (<code>.docx</code>), Excel (<code>.xlsx</code>) и PDF</h3>
+<div class="m-navbox">
+<p><strong>Состав раздела</strong> · <a class="m-xref" href="#f02-oglavlenie">к оглавлению файла</a></p>
+<ul>
+<li><a class="m-xref" href="#s2-15-analogiya-iz-zhizni">Аналогия из жизни техника и документатора</a></li>
+<li><a class="m-xref" href="#s2-15-mesto-v-obschey">Место в общей схеме: кто за что отвечает</a></li>
+<li><a class="m-xref" href="#s2-15-korotkiy-primer-razbor">Короткий пример: разбор <code>.docx</code>-архива и ловушка пустого PDF на стандартной библиотеке</a></li>
+<li><a class="m-xref" href="#s2-15-gde-proveryat-rezultat">Где проверять результат</a></li>
+<li><a class="m-xref" href="#s2-15-tipichnye-oshibki">Типичные ошибки</a></li>
+<li><a class="m-xref" href="#s2-15-svyaz-s-umeniyami">Связь с умениями оркестратора</a></li>
+<li><a class="m-xref" href="#s2-15-uprazhnenie-sdelay-sam">Упражнение «сделай сам»</a></li>
+</ul>
+</div>
+<p><strong>OOXML (<code>.docx</code>, <code>.xlsx</code>)</strong> — современный формат файлов Microsoft Office: под привычным расширением лежит обычный ZIP-архив с XML-файлами текста, таблиц и стилей внутри. <strong><code>python-docx</code></strong> — библиотека Python для чтения и сборки документов Word (<code>.docx</code>), которая разделяет обычные абзацы и таблицы. <strong><code>openpyxl</code></strong> — библиотека для чтения и записи книг Excel (<code>.xlsx</code>) по листам и ячейкам. <strong>PDF</strong> — формат «цифровой бумаги», хранящий координаты букв и картинок на странице, а не структуру разделов; текстовый PDF разбирают через <code>pypdf</code> или <code>pdfplumber</code>, а для скана без текстового слоя нужен <strong>OCR</strong> (оптическое распознавание текста, например <code>tesseract</code> или визуальная модель). <strong>Markdown (<code>.md</code>)</strong> — простой текстовый формат разметки, самый надёжный «исходник» и промежуточный обменный формат для скриптов и ИИ-агентов.</p>
+<span class="m-anchor" id="s2-15-analogiya-iz-zhizni"></span>
+<h4 id="ch-02-аналогия-из-жизни-техника-и-документатора-6">Аналогия из жизни техника и документатора</h4>
+<p>Представь комплект конструкторской и эксплуатационной документации на изделие из КОМПАС-3D:</p>
+<ul>
+<li><strong>Markdown (<code>.md</code>)</strong> — это рабочий черновик в Obsidian или текстовая заготовка РЭ: легко сравнить версии в <code>git diff</code>, легко править программой, ничего лишнего не сломается.</li>
+<li><strong>Word (<code>.docx</code>)</strong> — оформленное РЭ или ПМ по ГОСТ: внутри папки-архива отдельно лежат основной текст (<code>word/document.xml</code>), таблицы параметров и стили оформления.</li>
+<li><strong>Excel (<code>.xlsx</code>)</strong> — ведомость покупных изделий или таблица допусков с формулами расчёта: важно отличать саму формулу от посчитанного числа.</li>
+<li><strong>PDF</strong> — утверждённая «синька» с печатью. Текстовый PDF ещё можно скопировать в буфер, а <strong>скан PDF</strong> — это фотография бумажного листа: без OCR программа видит чистую страницу, даже если глазами на ней всё чётко читается.</li>
+</ul>
+<span class="m-anchor" id="s2-15-mesto-v-obschey"></span>
+<h4 id="ch-02-место-в-общей-схеме-кто-за-что-отвечает-6">Место в общей схеме: кто за что отвечает</h4>
+<div class="md-table"><table><thead><tr><th>Формат</th><th>Главные библиотеки</th><th>Что умеют</th><th>Главная ловушка</th></tr></thead><tbody><tr><td>Markdown (<code>.md</code>)</td><td>стандартная библиотека, <code>markdown-it-py</code></td><td>Промежуточный формат, отчёты, база знаний</td><td>Нет единого стандарта сложных таблиц и ГОСТ-штампов</td></tr><tr><td>Word (<code>.docx</code>)</td><td><code>python-docx</code></td><td>Чтение/запись абзацев, таблиц и заполнение шаблонов</td><td>Абзацы и таблицы лежат в разных коллекциях (<code>paragraphs</code> vs <code>tables</code>)</td></tr><tr><td>Excel (<code>.xlsx</code>)</td><td><code>openpyxl</code> (для таблиц данных также <code>pandas</code>)</td><td>Листы, ячейки, типы, формулы, стили</td><td><code>data_only=True</code> вернёт <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a>, если файл не пересчитывал Excel</td></tr><tr><td>PDF (текстовый)</td><td><code>pypdf</code> (текст), <code>pdfplumber</code> (таблицы)</td><td>Извлечение текста и таблиц со страниц</td><td>Ломаются переносы строк, колонтитулы и многоколоночная вёрстка</td></tr><tr><td>PDF (скан / фото)</td><td><code>pytesseract</code> (OCR) или визуальная модель</td><td>Превращение картинки страницы в текст</td><td>Ошибки в цифрах и допусках (<code>0</code>/<code>O</code>, <code>3.3</code>/<code>3,8</code>) — нужна сверка</td></tr></tbody></table></div>
+<p>В контуре оркестратора работа с файлами всегда идёт в три звена: <strong>исходный документ</strong> → <strong>извлечение в структуру (текст/таблица/JSON)</strong> → <strong>автоматическая проверка полноты и контракта</strong> (см. 2.2 и 2.6). Нельзя передавать «сырой» результат извлечения дальше по цепочке, не убедившись, что текст и таблицы действительно прочитались.</p>
+<span class="m-anchor" id="s2-15-korotkiy-primer-razbor"></span>
+<h4 id="ch-02-короткий-пример-разбор-docx-архива-и-ловушка-пустого-p">Короткий пример: разбор <code>.docx</code>-архива и ловушка пустого PDF на стандартной библиотеке</h4>
+<p>Чтобы увидеть устройство OOXML без установки сторонних библиотек, соберём минимальный <code>.docx</code> в памяти, вытащим из него отдельно абзацы и таблицы, и проверим список страниц PDF на «подозрительный скан»:</p>
+<pre><code class="lang-python">import io
+import xml.etree.ElementTree as ET
+import zipfile
+
+NS = {&quot;w&quot;: &quot;http://schemas.openxmlformats.org/wordprocessingml/2006/main&quot;}
+
+
+def make_mini_docx() -&gt; bytes:
+    &quot;&quot;&quot;Минимальный OOXML-архив (.docx) в памяти: один абзац и одна таблица.&quot;&quot;&quot;
+    xml = &quot;&quot;&quot;&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+    &lt;w:document xmlns:w=&quot;http://schemas.openxmlformats.org/wordprocessingml/2006/main&quot;&gt;
+      &lt;w:body&gt;
+        &lt;w:p&gt;&lt;w:r&gt;&lt;w:t&gt;РЭ-2026: Датчик давления&lt;/w:t&gt;&lt;/w:r&gt;&lt;/w:p&gt;
+        &lt;w:tbl&gt;
+          &lt;w:tr&gt;
+            &lt;w:tc&gt;&lt;w:p&gt;&lt;w:r&gt;&lt;w:t&gt;Параметр&lt;/w:t&gt;&lt;/w:r&gt;&lt;/w:p&gt;&lt;/w:tc&gt;
+            &lt;w:tc&gt;&lt;w:p&gt;&lt;w:r&gt;&lt;w:t&gt;Допуск&lt;/w:t&gt;&lt;/w:r&gt;&lt;/w:p&gt;&lt;/w:tc&gt;
+          &lt;/w:tr&gt;
+          &lt;w:tr&gt;
+            &lt;w:tc&gt;&lt;w:p&gt;&lt;w:r&gt;&lt;w:t&gt;Питание&lt;/w:t&gt;&lt;/w:r&gt;&lt;/w:p&gt;&lt;/w:tc&gt;
+            &lt;w:tc&gt;&lt;w:p&gt;&lt;w:r&gt;&lt;w:t&gt;3.3 В ±5%&lt;/w:t&gt;&lt;/w:r&gt;&lt;/w:p&gt;&lt;/w:tc&gt;
+          &lt;/w:tr&gt;
+        &lt;/w:tbl&gt;
+      &lt;/w:body&gt;
+    &lt;/w:document&gt;&quot;&quot;&quot;
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, &quot;w&quot;) as zf:
+        zf.writestr(&quot;word/document.xml&quot;, xml)
+    return buf.getvalue()
+
+
+def inspect_docx(raw: bytes) -&gt; dict[str, object]:
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        root = ET.fromstring(zf.read(&quot;word/document.xml&quot;))
+    body = root.find(&quot;w:body&quot;, NS)
+    assert body is not None
+    paragraphs = [
+        &quot;&quot;.join(p.itertext()).strip()
+        for p in body.findall(&quot;w:p&quot;, NS)
+    ]
+    tables = [
+        [
+            [&quot;&quot;.join(tc.itertext()).strip() for tc in tr.findall(&quot;w:tc&quot;, NS)]
+            for tr in tbl.findall(&quot;w:tr&quot;, NS)
+        ]
+        for tbl in body.findall(&quot;w:tbl&quot;, NS)
+    ]
+    return {&quot;paragraphs&quot;: paragraphs, &quot;tables&quot;: tables}
+
+
+def check_pdf_pages(pages_text: list[str], min_chars: int = 20) -&gt; list[int]:
+    &quot;&quot;&quot;Возвращает номера страниц (с 1), где текста меньше порога (вероятный скан).&quot;&quot;&quot;
+    return [i for i, txt in enumerate(pages_text, 1) if len(txt.strip()) &lt; min_chars]
+
+
+info = inspect_docx(make_mini_docx())
+print(&quot;абзацы:&quot;, info[&quot;paragraphs&quot;])
+print(&quot;таблицы:&quot;, info[&quot;tables&quot;])
+print(&quot;скан-страницы:&quot;, check_pdf_pages([&quot;Раздел 1. Назначение изделия и состав комплекта.&quot;, &quot;   &quot;, &quot;Стр. 3&quot;]))
+# ожидаем:
+# абзацы: [&#x27;РЭ-2026: Датчик давления&#x27;]
+# таблицы: [[[&#x27;Параметр&#x27;, &#x27;Допуск&#x27;], [&#x27;Питание&#x27;, &#x27;3.3 В ±5%&#x27;]]]
+# скан-страницы: [2, 3]</code></pre>
+<span class="m-anchor" id="s2-15-gde-proveryat-rezultat"></span>
+<h4 id="ch-02-где-проверять-результат-6">Где проверять результат</h4>
+<ol>
+<li><strong>Полнота извлечения:</strong> сверяй счётчики — сколько абзацев, таблиц, листов или страниц прочитано и сколько символов на странице. Пустая страница или <code>0</code> таблиц там, где в ТУ есть таблица параметров, — повод остановиться.</li>
+<li><strong>Содержимое таблиц Excel:</strong> проверяй, что в числовых колонках лежат числа, а не строки вида <code>&quot;=SUM(...)&quot;</code> и не <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a> из непересчитанной формулы.</li>
+<li><strong>Готовый документ глазами:</strong> после генерации <code>.docx</code> или <code>.xlsx</code> перегоняй результат в PDF (например, через LibreOffice) или открывай хотя бы одну эталонную страницу — автотест проверит данные, но съехавший штамп или разорванную таблицу видно только при рендере.</li>
+</ol>
+<span class="m-anchor" id="s2-15-tipichnye-oshibki"></span>
+<h4 id="ch-02-типичные-ошибки-8">Типичные ошибки</h4>
+<ol>
+<li><strong>Читать в <code>python-docx</code> только <code>doc.paragraphs</code> и потерять все таблицы.</strong> В <code>.docx</code> таблицы лежат отдельно в <code>doc.tables</code>; в РЭ и ТУ именно в таблицах сидят все допуски, контакты и параметры.</li>
+<li><strong>Думать, что любой PDF — текстовый.</strong> На отсканированном ТУ <code>pypdf</code> не упадёт с ошибкой, а тихо вернёт пустую строку <code>&quot;&quot;</code>. Если нет порога минимальной длины текста, пайплайн пойдёт дальше на пустых данных.</li>
+<li><strong>Забыть про <code>data_only=True</code> в <code>openpyxl</code> (или поверить ему вслепую).</strong> Без <code>data_only=True</code> читается текст формулы <code>&quot;=B2*350&quot;</code>, а с <code>data_only=True</code> — сохранённый кэш; если таблицу сгенерировал скрипт и Excel её не открывал, кэша нет и придёт <a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a>.</li>
+<li><strong>Просить агента собирать ГОСТ-документ <code>.docx</code> с нуля кодом.</strong> Вместо этого храни готовый шаблон <code>.docx</code> с нужными полями, стилями и штампами, а скриптом подставляй только текст и строки таблиц.</li>
+</ol>
+<span class="m-anchor" id="s2-15-svyaz-s-umeniyami"></span>
+<h4 id="ch-02-связь-с-умениями-оркестратора-6">Связь с умениями оркестратора</h4>
+<ul>
+<li><strong>Цель, которую можно провалить:</strong> извлечение должно вернуть непустой текст, ожидаемые таблицы и ноль «немых» скан-страниц; иначе шаг завершается отказом, а не пустым отчётом.</li>
+<li><strong>Схема:</strong> чёткое разделение ролей — Markdown для черновиков и diff, <code>.docx</code>/<code>.xlsx</code> по шаблону для выдачи, PDF + OCR как отдельный входной узел.</li>
+<li><strong>Контракт:</strong> извлечённые строки таблиц сразу проходят проверку типов и допусков (как в 2.2), а не уходят «как прочиталось».</li>
+<li><strong>След:</strong> в лог пиши имя файла, формат, число страниц/таблиц и список страниц, отправленных в OCR.</li>
+<li><strong>Потолок:</strong> ограничивай максимальный размер файла и число страниц на прогон, чтобы случайный 500-страничный PDF-скан не съел время и бюджет.</li>
+<li><strong>Улучшение по дыре:</strong> сломался парсер на новом ТУ со сложной объединённой ячейкой — сохраняй этот фрагмент как эталонный тест в <code>tests/</code>, прежде чем править код.</li>
+</ul>
+<span class="m-anchor" id="s2-15-uprazhnenie-sdelay-sam"></span>
+<h4 id="ch-02-упражнение-сделай-сам-6">Упражнение «сделай сам»</h4>
+<p>Напиши функцию <code>check_table_sheet(rows: list[list[object]]) -&gt; list[str]</code>, которая принимает матрицу ячеек (как после чтения листа Excel) и возвращает список проблем в формате <code>&quot;R{строка}C{столбец}: причина&quot;</code> для двух случаев:</p>
+<ol>
+<li>Ячейка пуста (<a class="m-term" href="#s1-1-dorabotka-pustye-znacheniya" data-t="none"><code>None</code></a> или строка из пробелов).</li>
+<li>В ячейке осталась невычисленная формула (строка начинается с <code>&quot;=&quot;</code>).</li>
+</ol>
+<p>Проверь её на таблице с заголовком, одной строкой с формулой <code>&quot;=B2*350&quot;</code> и одной строкой с <code>None</code>.</p>
+<p>&lt;details&gt;<br>&lt;summary&gt;Разбор&lt;/summary&gt;</p>
+<pre><code class="lang-python">def check_table_sheet(rows: list[list[object]]) -&gt; list[str]:
+    &quot;&quot;&quot;Ищет невычисленные формулы и пустые обязательные ячейки в таблице Excel.&quot;&quot;&quot;
+    problems: list[str] = []
+    for r_idx, row in enumerate(rows, start=1):
+        for c_idx, val in enumerate(row, start=1):
+            if val is None or (isinstance(val, str) and not val.strip()):
+                problems.append(f&quot;R{r_idx}C{c_idx}: пусто&quot;)
+            elif isinstance(val, str) and val.startswith(&quot;=&quot;):
+                problems.append(f&quot;R{r_idx}C{c_idx}: формула вместо числа ({val})&quot;)
+    return problems
+
+
+sample_sheet = [
+    [&quot;Позиция&quot;, &quot;Количество&quot;, &quot;Сумма&quot;],
+    [&quot;Датчик ESP32&quot;, 4, &quot;=B2*350&quot;],
+    [&quot;Корпус IP65&quot;, None, 1200],
+]
+
+print(check_table_sheet(sample_sheet))
+# ожидаем:
+# [&#x27;R2C3: формула вместо числа (=B2*350)&#x27;, &#x27;R3C2: пусто&#x27;]</code></pre>
+</details>
+<hr>
 <span class="m-anchor" id="f02-kontrolnaya-tochka"></span>
 <h3 id="ch-02-контрольная-точка-ступени-3">Контрольная точка Ступени 3</h3>
 <div class="m-navbox">
@@ -3207,6 +4023,7 @@ def test_broken_files_named(tmp_path):
 <ul>
 <li><strong>Annotated</strong> <em>(ступень 3)</em> — Тип плюс пометка для программ: <code>Annotated[int, Field(gt=0)]</code>. Сам Python пометку не читает — её читают Pydantic и FastAPI. ★ <a class="m-xref" href="#s2-1-glubzhe-tipy-dlya">2.1 › Глубже: типы для функций и графов</a> · <a class="m-xref" href="#s2-1-shag-4-annotated">2.1 › Глубже: типы для функций и гр… › Шаг 4. Annotated</a></li>
 <li><strong>API</strong> <em>(ступень 4)</em> — Программный интерфейс: договор, по которому одна программа просит другую сделать работу. Для нас — адрес модели, формат запроса и ответа, коды ошибок. ★ <a class="m-xref" href="#s3-2">03 · 3.2. HTTP-запрос к API модели</a> · <a class="m-xref" href="#s3-2-chto-takoe-api">03 · 3.2 › Что такое API в этом контексте</a></li>
+<li><strong>argparse</strong> <em>(ступень 8)</em> — Разбор аргументов командной строки: справка <code>--help</code>, проверка аргументов и понятная ошибка — бесплатно. ★ <a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-novoe-znanie-argparse">06 · Следующий конкретный шаг › Новое знание: argparse</a> · <a class="m-xref" href="#s1-9-glubzhe-modul-odin-3">01 · 1.9 › 3. Цена импорта: побочные эффекты, медленны…</a> · <a class="m-xref" href="#s2-12">2.12. Командный интерфейс и запуск внешних…</a></li>
 <li><strong>assert\_never</strong> <em>(ступень 3)</em> — Проверка полноты ветвления: если появится новый вариант, а ветки для него нет, <code>mypy</code> подсветит ошибку. ★ <a class="m-xref" href="#s2-1-novoe-znanie-newtype">2.1 › Новое знание: NewType, TypeVar и assert_nev…</a></li>
 <li><strong>async / await</strong> <em>(ступень 3)</em> — Асинхронность: пока один вызов ждёт сеть, программа занимается другими. <code>await</code> — «здесь можно подождать, не блокируя остальных». ★ <a class="m-xref" href="#s2-9">2.9. async/await на уровне понимания</a> · <a class="m-xref" href="#s2-9-shag-2-glavnaya">2.9 › Шаг 2. Главная опасность</a> · <a class="m-xref" href="#s5-6-novoe-znanie-zhiznennyy">05 · 5.6 › Новое знание: жизненный цикл сервиса, def п…</a></li>
 <li><strong>asyncio.gather</strong> <em>(ступень 3)</em> — Запустить несколько корутин одновременно и дождаться всех: <code>await asyncio.gather(a(), b())</code>. ★ <a class="m-xref" href="#s2-9-shag-1-parallelnoe">2.9 › Шаг 1. Параллельное ожидание: asyncio.gather</a></li>
@@ -3216,29 +4033,39 @@ def test_broken_files_named(tmp_path):
 <p><strong>B</strong></p>
 <ul>
 <li><strong>BaseModel</strong> <em>(ступень 3)</em> — Базовый класс Pydantic: поля с аннотациями — это схема, <code>Model.model_validate(dict)</code> проверяет данные и создаёт объект. ★ <a class="m-xref" href="#s2-2">2.2. Pydantic</a></li>
-<li><strong>bool — логическое значение</strong> <em>(ступень 1)</em> — <code>True</code> или <code>False</code>: результат сравнений и условий. <code>bool</code> — подкласс <code>int</code>, поэтому <code>True + True == 2</code>. ★ <a class="m-xref" href="#s1-1-osnovnye-tipy">01 · 1.1 › Основные типы</a> · <a class="m-xref" href="#s1-2-glubzhe-logika-1">01 · 1.2 › 1. and и or возвращают не True/False, а оди…</a> · <a class="m-xref" href="#s1-4-glubzhe-hesh-3-ravnye-klyuchi">01 · 1.4 › 3. Ловушки «равных» ключей: 1, 1.0, True, с…</a> · <a class="m-xref" href="#s1-4-zakreplenie-priemka-zadach">01 · 1.4 › Закрепление: приёмка задач из архива</a></li>
+<li><strong>bool — логическое значение</strong> <em>(ступень 1)</em> — <code>True</code> или <code>False</code>: результат сравнений и условий. <code>bool</code> — подкласс <code>int</code>, поэтому <code>True + True == 2</code>. ★ <a class="m-xref" href="#s1-1-osnovnye-tipy">01 · 1.1 › Основные типы</a> · <a class="m-xref" href="#s1-2-glubzhe-logika-1">01 · 1.2 › 1. and и or возвращают не True/False, а оди…</a> · <a class="m-xref" href="#s1-3-isinstance-any-all">01 · 1.3 › Новое знание: isinstance(), any() и all()</a> · <a class="m-xref" href="#s1-4-glubzhe-hesh-3-ravnye-klyuchi">01 · 1.4 › 3. Ловушки «равных» ключей: 1, 1.0, True, с…</a> · <a class="m-xref" href="#s1-4-zakreplenie-priemka-zadach">01 · 1.4 › Закрепление: приёмка задач из архива</a></li>
 </ul>
 <p><strong>C</strong></p>
 <ul>
 <li><strong>Callable</strong> <em>(ступень 3)</em> — Тип «функция»: <code>Callable[[str], str]</code> — принимает строку, возвращает строку. Так описывают параметры вроде <code>llm=</code> и <code>clock=</code>. ★ <a class="m-xref" href="#s2-1-glubzhe-tipy-dlya">2.1 › Глубже: типы для функций и графов</a> · <a class="m-xref" href="#s2-1-shag-3-callable">2.1 › Глубже: типы для функций и гр… › Шаг 3. Callable</a></li>
 <li><strong>caplog и capsys</strong> <em>(ступень 3)</em> — Фикстуры pytest, которые ловят записи журнала и вывод <code>print</code>, чтобы тест мог проверить след. ★ <a class="m-xref" href="#s2-6-novoe-znanie-test">2.6 › Новое знание: тест журнала (caplog, capsys)…</a></li>
+<li><strong>CI (непрерывная проверка)</strong> <em>(ступень 8)</em> — Сервер, который на каждый коммит запускает ту же команду проверки, что и ты локально (тесты, линтер). Красный — не сливать. ★ <a class="m-xref" href="#f06-skelet-kotoryy-novoe-znanie-etap">06 · Скелет, который растёт… › Новое знание: этап E без магии</a></li>
+<li><strong>CLI (интерфейс командной строки)</strong> <em>(ступень 3)</em> — Способ управлять программой через текстовые команды и флаги вместо кнопок в окне (например, <code>uv run ruff check .</code>). Удобен для автоматизации и запуска из скриптов. ★ <a class="m-xref" href="#s2-12">2.12. Командный интерфейс и запуск внешних…</a></li>
 <li><strong>@contextmanager</strong> <em>(ступень 3)</em> — Свой контекстный менеджер из генератора: код до <code>yield</code> — вход, после (в <code>finally</code>) — выход. ★ <a class="m-xref" href="#s2-8">2.8. Контекстные менеджеры: with, __enter__…</a> · <a class="m-xref" href="#s2-8-shag-2-svoy">2.8 › Шаг 2. Свой менеджер в три строки: @context…</a></li>
 <li><strong>contextvars</strong> <em>(ступень 3)</em> — Переменные «на текущий прогон или задачу»: <code>run_id</code> ставится один раз и сам попадает в каждую строку журнала, даже в async-коде. ★ <a class="m-xref" href="#s2-5-novoe-znanie-odin">2.5 › Новое знание: один прогон</a></li>
+<li><strong>csv</strong> <em>(ступень 1)</em> — Модуль для таблиц: <code>csv.DictReader</code> даёт строки словарями. Файл открывать с <code>newline=&quot;&quot;</code>. ★ <a class="m-xref" href="#s1-6-novoe-znanie-kodirovki">01 · 1.6 › Новое знание: кодировки на границе</a> · <a class="m-xref" href="#s2-13">2.13. Локальное хранилище состояния и данны…</a></li>
 </ul>
 <p><strong>D</strong></p>
 <ul>
+<li><strong>@dataclass</strong> <em>(ступень 1)</em> — Декоратор, который сам пишет <code>__init__</code>, <code>__repr__</code> и <code>__eq__</code> по списку полей. <code>frozen=True</code> делает объект неизменяемым. ★ <a class="m-xref" href="#s1-8-glubzhe-dataclass-property">01 · 1.8 › Глубже: @dataclass, @property, @classmethod…</a> · <a class="m-xref" href="#s1-4-zapis-8-vybor">01 · 1.4 › 8. Что выбрать: кортеж, NamedTuple, datacla…</a> · <a class="m-xref" href="#s1-8-shag-1-chto">01 · 1.8 › Глубже: @dataclass, @property… › Шаг 1. Что пишет за т…</a></li>
 <li><strong>datetime и часовой пояс</strong> <em>(ступень 1)</em> — <code>datetime.now(timezone.utc)</code> — время с поясом. «Наивное» время без пояса нельзя сравнивать с осведомлённым, и в след его писать опасно. ★ <a class="m-xref" href="#s1-2-4-metka-vremeni">01 · 1.2 › 4. Метка времени для следа: datetime с часо…</a> · <a class="m-xref" href="#s1-4-otr-8-float">01 · 1.4 › 8. Время как число: float на границе, едини…</a> · <a class="m-xref" href="#s2-7-dorabotka-chasovoy-poyas">2.7 › Доработка: часовой пояс в следе и три регул…</a></li>
 </ul>
 <p><strong>E</strong></p>
 <ul>
-<li><strong>else и finally в try</strong> <em>(ступень 1)</em> — <code>else</code> выполняется, если ошибки не было; <code>finally</code> — всегда, даже при <code>return</code> и ошибке. Порядок: try → except → else → finally. ★ <a class="m-xref" href="#s1-7-glubzhe-isklyucheniya-vnutri">01 · 1.7 › Глубже: исключения внутри цикла</a> · <a class="m-xref" href="#s1-2-break">01 · 1.2 › Новое знание: break, continue и pass</a> · <a class="m-xref" href="#s1-7-1-raskrutka-steka">01 · 1.7 › 1. Раскрутка стека: ошибка летит вверх, fin…</a> · <a class="m-xref" href="#s1-7-zakreplenie-nochnaya-partiya">01 · 1.7 › Закрепление: партия клипов с карточками оши…</a></li>
+<li><strong>else и finally в try</strong> <em>(ступень 1)</em> — <code>else</code> выполняется, если ошибки не было; <code>finally</code> — всегда, даже при <code>return</code> и ошибке. Порядок: try → except → else → finally. ★ <a class="m-xref" href="#s1-7-try-except-else-finally">01 · 1.7 › Новое знание: try / except / else / finally…</a> · <a class="m-xref" href="#s1-2-break">01 · 1.2 › Новое знание: break, continue и pass</a> · <a class="m-xref" href="#s1-7-glubzhe-isklyucheniya-vnutri">01 · 1.7 › Глубже: исключения внутри цикла</a> · <a class="m-xref" href="#s1-7-1-raskrutka-steka">01 · 1.7 › 1. Раскрутка стека: ошибка летит вверх, fin…</a> · <a class="m-xref" href="#s1-7-zakreplenie-nochnaya-partiya">01 · 1.7 › Закрепление: партия клипов с карточками оши…</a></li>
 <li><strong>ExitStack, suppress, nullcontext</strong> <em>(ступень 3)</em> — <code>ExitStack</code> открывает заранее неизвестное число ресурсов и закрывает все; <code>suppress(Err)</code> осознанно глушит одну ошибку; <code>nullcontext()</code> — пустой <code>with</code>. ★ <a class="m-xref" href="#s2-8-shag-5-neskolko">2.8 › Шаг 5. Несколько менеджеров и suppress</a> · <a class="m-xref" href="#s2-8-novoe-znanie-exitstack">2.8 › Новое знание: ExitStack для заранее неизвес…</a></li>
 </ul>
 <p><strong>F</strong></p>
 <ul>
+<li><strong>f-строка</strong> <em>(ступень 1)</em> — Строка с подстановкой: <code>f&quot;шаг {step}/{max_steps}&quot;</code>; формат после двоеточия — <code>{cost:.4f}</code>, а <code>{x!r}</code> и <code>{x=}</code> удобны для следа. ★ <a class="m-xref" href="#s1-5-glubzhe-f-stroki">01 · 1.5 › Глубже: f-строки, срезы, partition и разбор…</a> · <a class="m-xref" href="#s1-5-shag-2-f">01 · 1.5 › Глубже: f-строки, срезы, part… › Шаг 2. f-строки глубже</a></li>
+<li><strong>Fail fast (ранний отказ на старте)</strong> <em>(ступень 3)</em> — Принцип проверки конфигурации и входных условий сразу при запуске программы: при битой уставке процесс падает на первой секунде с понятной ошибкой, не тратя время и бюджет. ★ <a class="m-xref" href="#s2-14">2.14. Конфигурация приложения без правки ко…</a> · <a class="m-xref" href="#s2-14-korotkiy-primer-sloi">2.14 › Короткий пример: слои настроек и ранний отк…</a></li>
 <li><strong>FastAPI</strong> <em>(ступень 7)</em> — Фреймворк веб-сервиса: функция с аннотациями становится эндпоинтом, вход и выход проверяет Pydantic, документация <code>/docs</code> строится сама. ★ <a class="m-xref" href="#s5-6">05 · 5.6. FastAPI и Docker (один контейнер)</a> · <a class="m-xref" href="#s2-9-kak-eto-svyazano">2.9 › Как это связано с FastAPI и MCP</a> · <a class="m-xref" href="#s5-6-fastapi">05 · 5.6 › FastAPI</a> · <a class="m-xref" href="#s2-1-shag-5-kak">2.1 › Глубже: типы для функций и гр… › Шаг 5. Как подпись пр…</a></li>
 <li><strong>Field и ограничения</strong> <em>(ступень 3)</em> — <code>Field(gt=0, max_length=200)</code> — ограничения поля Pydantic; <code>ConfigDict(extra=&quot;forbid&quot;)</code> запрещает лишние поля; валидаторы проверяют связи между полями. ★ <a class="m-xref" href="#s2-2-novoe-znanie-otvet">2.2 › Новое знание: «ответ или отказ» одной схемой</a></li>
 <li><strong>functools.wraps и \_\_wrapped\_\_</strong> <em>(ступень 3)</em> — Сохраняет имя, docstring и <code>__wrapped__</code> исходной функции в обёртке, чтобы traceback и тесты видели настоящее имя и могли дойти до исходной функции. ★ <a class="m-xref" href="#s2-4-novoe-znanie-dekorator">2.4 › Новое знание: декоратор со своим состоянием…</a> · <a class="m-xref" href="#s2-4-shag-3-chto">2.4 › Глубже: декоратор изнутри › Шаг 3. Что делает fun…</a></li>
+</ul>
+<p><strong>G</strong></p>
+<ul>
+<li><strong>git</strong> — Система версий: каждый коммит — снимок проекта с описанием. Позволяет откатиться и найти, какое изменение сломало контур. ★ <a class="m-xref" href="#f00-pravila-raboty-novoe-znanie-kak">00 · Правила работы с этой м… › Новое знание: как учиться, чтобы держалось</a></li>
 </ul>
 <p><strong>H</strong></p>
 <ul>
@@ -3246,18 +4073,20 @@ def test_broken_files_named(tmp_path):
 </ul>
 <p><strong>I</strong></p>
 <ul>
+<li><strong>int — целое число</strong> <em>(ступень 1)</em> — Целое число без предела размера. Точное: подходит для счётчиков шагов и денег в целых единицах (центах, микродолларах). ★ <a class="m-xref" href="#s1-1-glubzhe-chisla-v">01 · 1.1 › Глубже: числа в деле</a> · <a class="m-xref" href="#s1-1-1-int-tochnyy">01 · 1.1 › 1. int: точный, без предела, но с двумя сюр…</a> · <a class="m-xref" href="#s1-3-isinstance-any-all">01 · 1.3 › Новое знание: isinstance(), any() и all()</a> · <a class="m-xref" href="#s1-4-glubzhe-seredina-i-hvost">01 · 1.4 › Глубже: середина и хвост</a></li>
 <li><strong>itertools: islice, batched, chain</strong> <em>(ступень 3)</em> — Инструменты для потоков: <code>islice(it, 10)</code> — первые 10 без списка, <code>batched(it, 5)</code> — пачки по 5, <code>chain(a, b)</code> — один поток из двух. ★ <a class="m-xref" href="#s2-3-novoe-znanie-generator">2.3 › Новое знание: генератор и ресурсы</a></li>
 </ul>
 <p><strong>J</strong></p>
 <ul>
 <li><strong>JSON</strong> <em>(ступень 1)</em> — Текстовый формат данных: объекты <code>{}</code>, массивы <code>[]</code>, строки, числа, <code>true/false/null</code>. <code>json.loads</code> — из строки в Python, <code>json.dumps</code> — обратно. ★ <a class="m-xref" href="#s1-6">01 · 1.6. Файлы и JSON</a> · <a class="m-xref" href="#s1-6-json">01 · 1.6 › JSON</a> · <a class="m-xref" href="#s1-6-dorabotka-fayl-kotorogo">01 · 1.6 › Доработка: файл, которого нет, пустой файл…</a> · <a class="m-xref" href="#s1-6-glubzhe-json-granica">01 · 1.6 › Глубже: JSON как граница доверия</a></li>
-<li><strong>JSON Lines (.jsonl)</strong> <em>(ступень 1)</em> — Один JSON-объект на строку. Дописывается без перечитывания всего файла и переживает обрыв: битой будет только последняя строка. ★ <a class="m-xref" href="#s1-6-glubzhe-with-open">01 · 1.6 › Глубже: with open, режимы записи, построчно…</a> · <a class="m-xref" href="#s1-6-zakreplenie-priemka-pachki">01 · 1.6 › Закрепление: приёмка пачки ответов из JSON…</a> · <a class="m-xref" href="#s2-5-dorabotka-sled-kotoryy">2.5 › Доработка: след, который можно разобрать пр…</a> · <a class="m-xref" href="#s4-4-novoe-znanie-zhurnal">04 · 4.4 › Новое знание: журнал снаружи узлов, файл JS…</a></li>
+<li><strong>JSON Lines (.jsonl)</strong> <em>(ступень 1)</em> — Один JSON-объект на строку. Дописывается без перечитывания всего файла и переживает обрыв: битой будет только последняя строка. ★ <a class="m-xref" href="#s1-6-glubzhe-with-open">01 · 1.6 › Глубже: with open, режимы записи, построчно…</a> · <a class="m-xref" href="#s1-6-zakreplenie-priemka-pachki">01 · 1.6 › Закрепление: приёмка пачки ответов из JSON…</a> · <a class="m-xref" href="#s2-5-dorabotka-sled-kotoryy">2.5 › Доработка: след, который можно разобрать пр…</a> · <a class="m-xref" href="#s2-13">2.13. Локальное хранилище состояния и данны…</a> · <a class="m-xref" href="#s4-4-novoe-znanie-zhurnal">04 · 4.4 › Новое знание: журнал снаружи узлов, файл JS…</a></li>
 <li><strong>JSON Schema</strong> <em>(ступень 3)</em> — Описание формы JSON в виде JSON. Pydantic строит её из модели (<code>model_json_schema()</code>); по ней модель и MCP видят контракт инструмента. ★ <a class="m-xref" href="#s2-2-glubzhe-serializatsiya">2.2 › Глубже: сериализация</a> · <a class="m-xref" href="#s2-2-shag-4-json">2.2 › Глубже: сериализация › Шаг 4. JSON Schema</a></li>
 </ul>
 <p><strong>L</strong></p>
 <ul>
 <li><strong>LangGraph</strong> <em>(ступень 6)</em> — Библиотека графа состояний: узлы, рёбра, условные переходы, общий State, <code>recursion_limit</code>, чекпоинтер и паузы для человека. ★ <a class="m-xref" href="#s4-3">04 · 4.3. LangGraph</a></li>
 <li><strong>Literal</strong> <em>(ступень 3)</em> — Тип «только эти значения»: <code>Literal[&quot;ok&quot;, &quot;refused&quot;]</code>. Pydantic отвергнет любое другое значение. ★ <a class="m-xref" href="#s2-1-dorabotka-podskazki-ne">2.1 › Доработка: подсказки не проверяются сами</a></li>
+<li><strong>Lock-файл (uv.lock)</strong> <em>(ступень 3)</em> — Автоматическая ведомость точных версий и контрольных сумм всех прямых и транзитивных зависимостей проекта. Хранится в <code>git</code>, чтобы окружение собиралось одинаково на любой машине. ★ <a class="m-xref" href="#s2-11">2.11. Воспроизводимое окружение и зависимос…</a></li>
 <li><strong>logging</strong> <em>(ступень 3)</em> — Стандартный журнал Python: <code>logger.info(...)</code> с уровнем, временем и именем модуля. В отличие от <code>print</code>, уровни и вывод настраиваются, а строки можно разбирать программой. ★ <a class="m-xref" href="#s2-5">2.5. Логирование</a> · <a class="m-xref" href="#s2-5-novoe-znanie-odin">2.5 › Новое знание: один прогон</a> · <a class="m-xref" href="#s2-5-tipichnye-oshibki-s">2.5 › Доработка: след, который можн… › Типичные ошибки с log…</a></li>
 </ul>
 <p><strong>M</strong></p>
@@ -3266,7 +4095,7 @@ def test_broken_files_named(tmp_path):
 <li><strong>MCP</strong> <em>(ступень 6)</em> — Model Context Protocol: стандарт, по которому модель видит инструменты (имя, описание, схема аргументов) и вызывает их у внешнего сервера. ★ <a class="m-xref" href="#s4-5">04 · 4.5. MCP (кратко)</a> · <a class="m-xref" href="#s2-9-kak-eto-svyazano">2.9 › Как это связано с FastAPI и MCP</a> · <a class="m-xref" href="#s4-5-novoe-znanie-proverka">04 · 4.5 › Новое знание: проверка MCP-сервера настоящи…</a> · <a class="m-xref" href="#s2-1-shag-5-kak">2.1 › Глубже: типы для функций и гр… › Шаг 5. Как подпись пр…</a></li>
 <li><strong>model\_validate\_json</strong> <em>(ступень 3)</em> — Разбор JSON-строки сразу в модель Pydantic: <code>json.loads</code> и проверка схемы за один шаг. ★ <a class="m-xref" href="#s2-2-dorabotka-iz-json">2.2 › Доработка: из JSON-строки модели в объект</a></li>
 <li><strong>monkeypatch</strong> <em>(ступень 3)</em> — Фикстура pytest, которая временно подменяет функцию, переменную окружения или атрибут и сама откатывает подмену. Подменять там, где имя используют, а не там, где определили. ★ <a class="m-xref" href="#s2-6-dorabotka-rabochiy-nabor">2.6 › Доработка: рабочий набор из трёх тестов и г…</a> · <a class="m-xref" href="#s1-9-pochemu-monkeypatch">01 · 1.9 › Почему monkeypatch подменяет «там, где испо…</a></li>
-<li><strong>mypy</strong> <em>(ступень 3)</em> — Статический проверщик типов: читает аннотации и находит ошибки без запуска кода. ★ <a class="m-xref" href="#s2-1-novoe-znanie-newtype">2.1 › Новое знание: NewType, TypeVar и assert_nev…</a></li>
+<li><strong>mypy</strong> <em>(ступень 3)</em> — Статический проверщик типов: читает аннотации и находит ошибки без запуска кода. ★ <a class="m-xref" href="#s2-1-novoe-znanie-newtype">2.1 › Новое знание: NewType, TypeVar и assert_nev…</a> · <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a></li>
 </ul>
 <p><strong>N</strong></p>
 <ul>
@@ -3275,25 +4104,36 @@ def test_broken_files_named(tmp_path):
 </ul>
 <p><strong>O</strong></p>
 <ul>
+<li><strong>OCR (распознавание сканов)</strong> <em>(ступень 3)</em> — Оптическое распознавание текста на изображениях и PDF-сканах без текстового слоя (например, через Tesseract или визуальную модель). Требует отдельной проверки извлечённых цифр и таблиц. ★ <a class="m-xref" href="#s2-15">2.15. Работа с документами и таблицами: Mar…</a></li>
+<li><strong>OOXML (<code>.docx</code> / <code>.xlsx</code>)</strong> <em>(ступень 3)</em> — Офисный формат Microsoft Office (Word <code>.docx</code>, Excel <code>.xlsx</code>): на самом деле это ZIP-архив с XML-файлами текста, таблиц и стилей внутри, поэтому их можно разбирать и проверять программно. ★ <a class="m-xref" href="#s2-15">2.15. Работа с документами и таблицами: Mar…</a></li>
+<li><strong><code>openpyxl</code></strong> <em>(ступень 3)</em> — Библиотека Python для чтения и записи книг Excel (<code>.xlsx</code>) по листам и ячейкам. Параметр <code>data_only=True</code> читает сохранённые значения вместо формул, если книга была пересчитана и сохранена в Excel. ★ <a class="m-xref" href="#s2-15">2.15. Работа с документами и таблицами: Mar…</a></li>
 <li><strong>Optional и X | None</strong> <em>(ступень 3)</em> — «Значение или None»: <code>str | None</code> и <code>Optional[str]</code> — одно и то же. Заставляет помнить про ветку «ничего нет». ★ <a class="m-xref" href="#s2-1-glubzhe-tipy-dlya">2.1 › Глубже: типы для функций и графов</a> · <a class="m-xref" href="#s2-1-shag-2-optional">2.1 › Глубже: типы для функций и гр… › Шаг 2. Optional и |</a></li>
+<li><strong>ORM (SQLAlchemy / SQLModel)</strong> <em>(ступень 3)</em> — Object-Relational Mapping — библиотека-прослойка, которая связывает таблицы базы данных с классами Python/Pydantic, чтобы работать с записями как с объектами без ручного сырого SQL. ★ <a class="m-xref" href="#s2-13">2.13. Локальное хранилище состояния и данны…</a></li>
 </ul>
 <p><strong>P</strong></p>
 <ul>
 <li><strong>pathlib.Path</strong> <em>(ступень 1)</em> — Путь как объект: <code>Path(&quot;data&quot;) / &quot;a.json&quot;</code>, <code>.exists()</code>, <code>.read_text()</code>, <code>.glob(&quot;*.md&quot;)</code>. ★ <a class="m-xref" href="#s1-6-chtenie-i-zapis">01 · 1.6 › Чтение и запись файлов</a></li>
+<li><strong>pip и requirements.txt</strong> <em>(ступень 1)</em> — Установщик пакетов: <code>pip install -r requirements.txt</code>. Фиксируй версии, чтобы контур завтра собирался так же, как сегодня. ★ <a class="m-xref" href="#s1-9">01 · 1.9. Модули, импорты, виртуальное окружение…</a> · <a class="m-xref" href="#s1-9-virtualnoe-okruzhenie-i">01 · 1.9 › Виртуальное окружение и pip</a> · <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a> · <a class="m-xref" href="#s2-11">2.11. Воспроизводимое окружение и зависимос…</a></li>
 <li><strong>print()</strong> <em>(ступень 1)</em> — Встроенная функция: превращает значения в текст через <code>str</code>, ставит между ними <code>sep</code> (пробел), в конце <code>end</code> (перевод строки) и пишет в <code>file</code> (по умолчанию stdout). Возвращает <code>None</code> — значение показывает, но не отдаёт; для этого <code>return</code>. ★ <a class="m-xref" href="#s1-1-print">01 · 1.1 › Новое знание: print()</a> · <a class="m-xref" href="#s1-3-glubzhe-return-protiv">01 · 1.3 › Глубже: return против print, изменяемые зна…</a> · <a class="m-xref" href="#s1-10-otladka-ot-print">01 · 1.10 › Отладка: от print к breakpoint()</a> · <a class="m-xref" href="#s1-1-print-shag-4">01 · 1.1 › Новое знание: print() › Шаг 4. print возвраща…</a></li>
 <li><strong>Pydantic</strong> <em>(ступень 3)</em> — Библиотека проверки данных по схеме: из JSON модели получается объект с правильными типами или <code>ValidationError</code> с перечнем дыр. ★ <a class="m-xref" href="#s2-2">2.2. Pydantic</a></li>
-<li><strong>pytest</strong> <em>(ступень 3)</em> — Запускалка тестов: функции <code>test_*</code> с <code>assert</code>. Три обязательных случая контура: пустой поиск → «не знаю», битый ответ → отказ, «не знаю» не проходит молча. ★ <a class="m-xref" href="#s2-6">2.6. Pytest</a> · <a class="m-xref" href="#s1-7-4-eafp-lbyl">01 · 1.7 › 4. EAFP против LBYL и почему assert не пров…</a> · <a class="m-xref" href="#s1-10-shag-3-assert">01 · 1.10 › Отладка: от print к breakpoin… › Шаг 3. assert как про…</a></li>
+<li><strong><code>pydantic-settings</code></strong> <em>(ступень 3)</em> — Библиотека поверх Pydantic для управления конфигурацией: собирает настройки из значений по умолчанию, файлов и переменных среды по приоритету и валидирует их типы при старте программы. ★ <a class="m-xref" href="#s2-14">2.14. Конфигурация приложения без правки ко…</a></li>
+<li><strong>pyproject.toml</strong> <em>(ступень 3)</em> — Единый файл-паспорт Python-проекта в формате TOML: хранит версию Python, зависимости и настройки проверщиков (<code>ruff</code>, <code>mypy</code>, <code>pytest</code>). Как ТУ и спецификация изделия в одной папке. ★ <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a></li>
+<li><strong>pytest</strong> <em>(ступень 3)</em> — Запускалка тестов: функции <code>test_*</code> с <code>assert</code>. Три обязательных случая контура: пустой поиск → «не знаю», битый ответ → отказ, «не знаю» не проходит молча. ★ <a class="m-xref" href="#s2-6">2.6. Pytest</a> · <a class="m-xref" href="#s1-7-4-eafp-lbyl">01 · 1.7 › 4. EAFP против LBYL и почему assert не пров…</a> · <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a> · <a class="m-xref" href="#s1-10-shag-3-assert">01 · 1.10 › Отладка: от print к breakpoin… › Шаг 3. assert как про…</a></li>
 <li><strong>pytest.raises</strong> <em>(ступень 3)</em> — Проверка, что код поднимает нужное исключение: <code>with pytest.raises(BudgetExceeded, match=&quot;лимит&quot;):</code>. ★ <a class="m-xref" href="#s2-6-glubzhe-fikstury-tmp">2.6 › Глубже: фикстуры, tmp_path, pytest.raises и…</a></li>
+<li><strong><code>python-docx</code></strong> <em>(ступень 3)</em> — Библиотека Python для чтения и сборки документов Word (<code>.docx</code>): даёт доступ отдельно к абзацам (<code>paragraphs</code>) и таблицам (<code>tables</code>), сохраняя структуру и стили шаблона. ★ <a class="m-xref" href="#s2-15">2.15. Работа с документами и таблицами: Mar…</a></li>
 </ul>
 <p><strong>R</strong></p>
 <ul>
 <li><strong>raise</strong> <em>(ступень 1)</em> — Поднять исключение самому: <code>raise ValueError(&quot;шаг вне потолка&quot;)</code>. <code>raise ... from e</code> сохраняет исходную причину в traceback. ★ <a class="m-xref" href="#s1-7-shag-5-raise">01 · 1.7 › Глубже: иерархия исключений,… › Шаг 5. raise без аргу…</a></li>
 <li><strong>re.fullmatch</strong> <em>(ступень 3)</em> — Совпадение со всей строкой, а не с её куском. Для проверки формата (ID, даты) — только <code>fullmatch</code>. ★ <a class="m-xref" href="#s2-7-novoe-znanie-regulyarnye">2.7 › Новое знание: регулярные выражения, которые…</a></li>
 <li><strong>requests</strong> <em>(ступень 4)</em> — Библиотека HTTP-запросов: <code>requests.post(url, json=..., timeout=30)</code>. Без <code>timeout</code> запрос может висеть вечно. ★ <a class="m-xref" href="#s3-2-glubzhe-http-iznutri">03 · 3.2 › Глубже: HTTP изнутри</a></li>
+<li><strong>ruff</strong> <em>(ступень 3)</em> — Быстрый линтер и форматтер для Python: проверяет стиль, неиспользуемые импорты и явные ляпы без запуска кода. Аналог нормоконтроля по ЕСКД. ★ <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a></li>
 </ul>
 <p><strong>S</strong></p>
 <ul>
-<li><strong>stdout и stderr — стандартные потоки вывода</strong> <em>(ступень 1)</em> — Два выходных канала программы: <code>sys.stdout</code> — результат, <code>sys.stderr</code> — диагностика. При <code>python run.py &gt; out.txt</code> в файл уходит только stdout, поэтому отладочный вывод печатают с <code>file=sys.stderr</code>, чтобы не ломать контракт. ★ <a class="m-xref" href="#s1-1-print-shag-5">01 · 1.1 › Новое знание: print() › Шаг 5. file=</a></li>
+<li><strong>SQLite (sqlite3)</strong> <em>(ступень 3)</em> — Встроенная в Python реляционная база данных в одном файле <code>.db</code> без отдельного сервера. Поддерживает SQL-запросы, индексы, ограничения (<code>PRIMARY KEY</code>, <code>UNIQUE</code>, <code>CHECK</code>) и транзакции. ★ <a class="m-xref" href="#s2-13">2.13. Локальное хранилище состояния и данны…</a></li>
+<li><strong>stdout и stderr — стандартные потоки вывода</strong> <em>(ступень 1)</em> — Два выходных канала программы: <code>sys.stdout</code> — результат, <code>sys.stderr</code> — диагностика. При <code>python run.py &gt; out.txt</code> в файл уходит только stdout, поэтому отладочный вывод печатают с <code>file=sys.stderr</code>, чтобы не ломать контракт. ★ <a class="m-xref" href="#s1-1-print-shag-5">01 · 1.1 › Новое знание: print() › Шаг 5. file=</a> · <a class="m-xref" href="#s2-12">2.12. Командный интерфейс и запуск внешних…</a></li>
+<li><strong>subprocess — запуск внешних программ</strong> <em>(ступень 3)</em> — Стандартный модуль Python для запуска внешних утилит (<code>git</code>, <code>ruff</code>, <code>pytest</code>, <code>pandoc</code>) отдельным процессом с захватом <code>stdout</code>, <code>stderr</code>, кода возврата и потолка времени <code>timeout</code>. ★ <a class="m-xref" href="#s2-12">2.12. Командный интерфейс и запуск внешних…</a></li>
 </ul>
 <p><strong>T</strong></p>
 <ul>
@@ -3301,13 +4141,19 @@ def test_broken_files_named(tmp_path):
 <li><strong>time.monotonic</strong> <em>(ступень 1)</em> — Часы, которые идут только вперёд и не прыгают при переводе времени. Для дедлайнов и длительностей; для меток «когда это было» — настенное время. ★ <a class="m-xref" href="#s1-2-glubzhe-vremya-kak">01 · 1.2 › Глубже: время как потолок</a></li>
 <li><strong>time.sleep</strong> <em>(ступень 1)</em> — Пауза на N секунд. В цикле повтора спать не дольше остатка до дедлайна: <code>sleep(min(pause, remaining))</code>. ★ <a class="m-xref" href="#s1-2-3-son-mezhdu">01 · 1.2 › 3. Сон между попытками: не проспать дедлайн</a></li>
 <li><strong>tmp\_path</strong> <em>(ступень 3)</em> — Фикстура pytest: новая временная папка на каждый тест. Тест пишет файлы, не трогая настоящие данные. ★ <a class="m-xref" href="#s2-6-glubzhe-fikstury-tmp">2.6 › Глубже: фикстуры, tmp_path, pytest.raises и…</a></li>
+<li><strong>TOML и <code>tomllib</code></strong> <em>(ступень 3)</em> — Читаемый формат конфигурационных файлов с явными типами и секциями <code>[section]</code>. В Python 3.11+ встроен модуль стандартной библиотеки <code>tomllib</code> для чтения TOML без внешних зависимостей. ★ <a class="m-xref" href="#s2-14">2.14. Конфигурация приложения без правки ко…</a></li>
 <li><strong>try / except</strong> <em>(ступень 1)</em> — Ловушка исключений: в <code>try:</code> — опасный код, в <code>except Ошибка as e:</code> — что делать при ошибке. Лови конкретные классы, а не всё подряд. ★ <a class="m-xref" href="#s1-7">01 · 1.7. Исключения</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti">01 · 1.3 › Глубже: области видимости</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti-5">01 · 1.3 › 5. Где живут имена из for, while, включений…</a> · <a class="m-xref" href="#s1-7-zakreplenie-nochnaya-partiya">01 · 1.7 › Закрепление: партия клипов с карточками оши…</a></li>
+<li><strong>Typer</strong> <em>(ступень 3)</em> — Библиотека для создания CLI на Python поверх <code>Click</code>: превращает обычные функции с аннотациями типов в команды с проверкой аргументов и автосправкой <code>--help</code>. ★ <a class="m-xref" href="#s2-12">2.12. Командный интерфейс и запуск внешних…</a></li>
 <li><strong>TypeVar и обобщения</strong> <em>(ступень 3)</em> — Переменная типа: в <code>def first(xs: list[T]) -&gt; T</code> что вошло, того же типа и выйдет. ★ <a class="m-xref" href="#s2-1-novoe-znanie-newtype">2.1 › Новое знание: NewType, TypeVar и assert_nev…</a></li>
+</ul>
+<p><strong>U</strong></p>
+<ul>
+<li><strong>uv</strong> <em>(ступень 3)</em> — Быстрый менеджер Python-проектов и пакетов: заменяет <code>venv</code>, <code>pip</code> и <code>pip-tools</code>, управляет версиями Python, собирает <code>.venv</code> и ведёт lock-файл <code>uv.lock</code>. ★ <a class="m-xref" href="#s2-11">2.11. Воспроизводимое окружение и зависимос…</a></li>
 </ul>
 <p><strong>V</strong></p>
 <ul>
 <li><strong>ValidationError</strong> <em>(ступень 3)</em> — Ошибка Pydantic при несоответствии схеме; <code>e.errors()</code> — список: какое поле и что не так. Это ветка отказа, а не авария. ★ <a class="m-xref" href="#s2-2">2.2. Pydantic</a></li>
-<li><strong>ValueError и TypeError</strong> <em>(ступень 1)</em> — <code>ValueError</code> — тип подходит, значение нет (<code>int(&quot;пять&quot;)</code>); <code>TypeError</code> — не тот тип (<code>&quot;1&quot; + 1</code>). ★ <a class="m-xref" href="#s1-1-oshibka-2-input">01 · 1.1 › Доработка: «пустые» значения,… › Ошибка 2. input() все…</a> · <a class="m-xref" href="#s1-4-5-pustaya-kollektsiya">01 · 1.4 › 5. Пустая коллекция: ValueError и default=</a></li>
+<li><strong>ValueError и TypeError</strong> <em>(ступень 1)</em> — <code>ValueError</code> — тип подходит, значение нет (<code>int(&quot;пять&quot;)</code>); <code>TypeError</code> — не тот тип (<code>&quot;1&quot; + 1</code>). ★ <a class="m-xref" href="#s1-1-oshibka-2-input">01 · 1.1 › Доработка: «пустые» значения,… › Ошибка 2. input() все…</a> · <a class="m-xref" href="#s1-3-argumenty">01 · 1.3 › Новое знание: аргументы функций</a> · <a class="m-xref" href="#s1-4-5-pustaya-kollektsiya">01 · 1.4 › 5. Пустая коллекция: ValueError и default=</a></li>
 </ul>
 <p><strong>X</strong></p>
 <ul>
@@ -3315,6 +4161,7 @@ def test_broken_files_named(tmp_path):
 </ul>
 <p><strong>Y</strong></p>
 <ul>
+<li><strong>YAML и <code>yaml.safe\_load</code></strong> <em>(ступень 3)</em> — Формат конфигураций на отступах, популярный в Docker, CI и описаниях пайплайнов. В Python читается через <code>yaml.safe_load</code> (а не <code>yaml.load</code>), чтобы исключить выполнение произвольного кода из файла. ★ <a class="m-xref" href="#s2-14">2.14. Конфигурация приложения без правки ко…</a></li>
 <li><strong>yield</strong> <em>(ступень 1)</em> — «Отдай значение и замри до следующего запроса». Функция с <code>yield</code> возвращает генератор; <code>yield from</code> отдаёт всё из другого итерируемого. ★ <a class="m-xref" href="#s1-3-shag-9-yield">01 · 1.3 › Глубже: генераторы и yield › Шаг 9. yield from</a></li>
 </ul>
 <p><strong>Z</strong></p>
@@ -3323,12 +4170,21 @@ def test_broken_files_named(tmp_path):
 </ul>
 <p><strong>А</strong></p>
 <ul>
+<li><strong>Агент</strong> — Программа, которая в цикле решает, какой шаг сделать дальше (часто с помощью языковой модели), и вызывает инструменты. Для оркестратора агент — узел схемы со своим контрактом и потолком. ★ <a class="m-xref" href="#f00-chto-orkestrator">00 · Что оркестратор делает руками в коде</a> · <a class="m-xref" href="#s1-4-glubzhe-vlozhennye-struktury">01 · 1.4 › Глубже: вложенные структуры как состояние а…</a> · <a class="m-xref" href="#s4-1">04 · 4.1. Состояние агента</a> · <a class="m-xref" href="#s5-1-chto-takoe-byudzhet">05 · 5.1 › Что такое бюджет в системе агентов</a></li>
 <li><strong>Аннотации типов</strong> <em>(ступень 3)</em> — Подсказки вида <code>def f(x: int) -&gt; str</code>. Python их при запуске не проверяет; проверяют <code>mypy</code>, Pydantic, FastAPI и редактор. ★ <a class="m-xref" href="#s2-1">2.1. Аннотации типов (type hints)</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-4-annotatsii-tipov">01 · 1.3 › 4. Аннотации типов: надпись на разъёме, а н…</a> · <a class="m-xref" href="#s2-1-glubzhe-tipy-dlya">2.1 › Глубже: типы для функций и графов</a></li>
 <li><strong>Атомарная запись</strong> <em>(ступень 3)</em> — Сначала пишем во временный файл рядом, потом <code>os.replace(tmp, path)</code>: файл либо старый, либо новый целиком, и обрыв его не испортит. ★ <a class="m-xref" href="#s2-8-shag-4-atomarnaya">2.8 › Шаг 4. Атомарная запись как менеджер</a></li>
 </ul>
+<p><strong>Б</strong></p>
+<ul>
+<li><strong>Бюджет (Budget)</strong> <em>(ступень 7)</em> — Объект-потолок: сколько можно потратить шагов, токенов и денег. Проверка до вызова, списание после — и всё под одним замком. ★ <a class="m-xref" href="#s5-1">05 · 5.1. Класс бюджета (потолок)</a> · <a class="m-xref" href="#s1-2-sosedi-4-accumulate">01 · 1.2 › 4. accumulate и takewhile: нарастающий итог…</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-9">01 · 1.3 › 9. Сборка: memo_run</a></li>
+</ul>
+<p><strong>В</strong></p>
+<ul>
+<li><strong>Виртуальное окружение</strong> <em>(ступень 1)</em> — Отдельная папка с Python и библиотеками проекта: <code>python -m venv .venv</code>. Версии одного проекта не ломают другой. ★ <a class="m-xref" href="#s1-9">01 · 1.9. Модули, импорты, виртуальное окружение…</a> · <a class="m-xref" href="#s1-9-virtualnoe-okruzhenie-i">01 · 1.9 › Виртуальное окружение и pip</a> · <a class="m-xref" href="#s2-11">2.11. Воспроизводимое окружение и зависимос…</a></li>
+</ul>
 <p><strong>Г</strong></p>
 <ul>
-<li><strong>Генератор</strong> <em>(ступень 1)</em> — Функция с <code>yield</code>: отдаёт значения по одному, по запросу, не держа весь список в памяти. Одноразовый: второй раз его не обойти. ★ <a class="m-xref" href="#s1-3-glubzhe-generatory-i">01 · 1.3 › Глубже: генераторы и yield</a> · <a class="m-xref" href="#s1-2-glubzhe-postranichnyy-obhod-5">01 · 1.2 › 5. Ленивая версия: генератор, который не за…</a> · <a class="m-xref" href="#s1-4-glubzhe-pravka-pri-obhode-5">01 · 1.4 › 5. Ленивые обходы видят правку: генераторы,…</a> · <a class="m-xref" href="#s1-4-6-generator-odnorazovyy">01 · 1.4 › 6. Генератор одноразовый: две свёртки по од…</a></li>
+<li><strong>Генератор</strong> <em>(ступень 1)</em> — Функция с <code>yield</code>: отдаёт значения по одному, по запросу, не держа весь список в памяти. Одноразовый: второй раз его не обойти. ★ <a class="m-xref" href="#s1-3-glubzhe-generatory-i">01 · 1.3 › Глубже: генераторы и yield</a> · <a class="m-xref" href="#s1-2-glubzhe-postranichnyy-obhod-5">01 · 1.2 › 5. Ленивая версия: генератор, который не за…</a> · <a class="m-xref" href="#s1-3-isinstance-any-all">01 · 1.3 › Новое знание: isinstance(), any() и all()</a> · <a class="m-xref" href="#s1-4-glubzhe-pravka-pri-obhode-5">01 · 1.4 › 5. Ленивые обходы видят правку: генераторы,…</a> · <a class="m-xref" href="#s1-4-6-generator-odnorazovyy">01 · 1.4 › 6. Генератор одноразовый: две свёртки по од…</a></li>
 </ul>
 <p><strong>Д</strong></p>
 <ul>
@@ -3352,11 +4208,18 @@ def test_broken_files_named(tmp_path):
 </ul>
 <p><strong>К</strong></p>
 <ul>
-<li><strong>Класс и объект</strong> <em>(ступень 1)</em> — Класс — чертёж, объект (экземпляр) — изделие по нему. <code>self</code> — ссылка на конкретный экземпляр, <code>__init__</code> заполняет его поля. ★ <a class="m-xref" href="#s1-8-dorabotka-klass-kotoryy">01 · 1.8 › Доработка: класс, который сам держит свой п…</a> · <a class="m-xref" href="#f00-put-oop">00 · Учебный путь по Адонину › Шаг 10. Классы и объекты (гл. 13–16)</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti-5">01 · 1.3 › 5. Где живут имена из for, while, включений…</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody">01 · 1.8 › Глубже: специальные методы</a></li>
+<li><strong>Класс и объект</strong> <em>(ступень 1)</em> — Класс — чертёж, объект (экземпляр) — изделие по нему. <code>self</code> — ссылка на конкретный экземпляр, <code>__init__</code> заполняет его поля. ★ <a class="m-xref" href="#s1-8-oop-klass-self-init">01 · 1.8 › Новое знание: ООП с нуля</a> · <a class="m-xref" href="#f00-put-oop">00 · Учебный путь по Адонину › Шаг 10. Классы и объекты (гл. 13–16)</a> · <a class="m-xref" href="#s1-3-glubzhe-oblasti-vidimosti-5">01 · 1.3 › 5. Где живут имена из for, while, включений…</a> · <a class="m-xref" href="#s1-8-dorabotka-klass-kotoryy">01 · 1.8 › Доработка: класс, который сам держит свой п…</a> · <a class="m-xref" href="#s1-8-glubzhe-specmetody">01 · 1.8 › Глубже: специальные методы</a></li>
+<li><strong>Ключ API и секрет</strong> <em>(ступень 4)</em> — Пароль программы к сервису модели. Не в коде, не в логе, не в коммите; утёк — отозвать и выпустить новый, а не просто удалить из файла. ★ <a class="m-xref" href="#s3-1-chto-takoe-peremennaya">03 · 3.1 › Что такое переменная окружения</a> · <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#s1-4-puti-u1">01 · 1.4 › 10. Упражнения «сделай сам» › Упражнение 1. Замазат…</a> · <a class="m-xref" href="#s1-9-shag-4-sekrety">01 · 1.9 › Глубже: раскладка пакета, отн… › Шаг 4. Секреты через…</a></li>
+<li><strong>Код возврата (exit code)</strong> <em>(ступень 3)</em> — Число от 0 до 255, которым консольная команда сообщает системе итог работы: <code>0</code> — без ошибок («ГОДЕН»), любое ненулевое — сбой или непройденная проверка («БРАК»). ★ <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a> · <a class="m-xref" href="#s2-12">2.12. Командный интерфейс и запуск внешних…</a></li>
+<li><strong>Код выхода</strong> <em>(ступень 8)</em> — Число, которое программа возвращает системе: 0 — всё хорошо, не 0 — сбой. По нему CI и скрипты решают, идти ли дальше. ★ <a class="m-xref" href="#f06-sleduyuschiy-konkretnyy-dorabotka-tot-zhe">06 · Следующий конкретный шаг › Доработка: тот же скрипт</a></li>
 <li><strong>Контекстный менеджер</strong> <em>(ступень 3)</em> — Объект для <code>with</code>: <code>__enter__</code> готовит ресурс, <code>__exit__</code> гарантированно закрывает или откатывает его, даже при ошибке. ★ <a class="m-xref" href="#s2-8">2.8. Контекстные менеджеры: with, __enter__…</a> · <a class="m-xref" href="#s1-2-break-shag-5">01 · 1.2 › Новое знание: break, continue… › Шаг 5. break и contin…</a></li>
 <li><strong>Контракт</strong> — Договор функции или инструмента: что принимает, что возвращает, когда отказывает и чего не имеет права менять. В коде — аннотации типов, Pydantic, явный return и docstring. ★ <a class="m-xref" href="#f00-chto-orkestrator-3-kontrakt-svyazi">00 · Что оркестратор делает… › 3. Контракт связи</a> · <a class="m-xref" href="#s1-2-nepodv-8-settle">01 · 1.2 › 8. settle: правила до неподвижной точки</a> · <a class="m-xref" href="#s1-3-pochemu-funktsii">01 · 1.3 › Почему функции</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a></li>
-<li><strong>Контур</strong> — Вся цепочка от вопроса до ответа: вход → поиск → вызов модели → проверка → ответ или отказ, с потолками и следом. ★ <a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-shest">00 · Что оркестратор делает… › Новое знание: шесть умений как исполняемая…</a> · <a class="m-xref" href="#f00-pravila-raboty-dorabotka-kak-vesti">00 · Правила работы с этой м… › Доработка: как вести свой контур, чтобы пра…</a> · <a class="m-xref" href="#s1-9-zakreplenie-predvyezdnaya">01 · 1.9 › Закрепление: предвыездная проверка комплекта</a> · <a class="m-xref" href="#s3-5-glubzhe-vremya-v">03 · 3.5 › Глубже: время в контуре</a></li>
+<li><strong>Контур</strong> — Вся цепочка от вопроса до ответа: вход → поиск → вызов модели → проверка → ответ или отказ, с потолками и следом. ★ <a class="m-xref" href="#f00-chto-orkestrator-novoe-znanie-shest">00 · Что оркестратор делает… › Новое знание: шесть умений как исполняемая…</a> · <a class="m-xref" href="#f00-pravila-raboty-dorabotka-kak-vesti">00 · Правила работы с этой м… › Доработка: как вести свой контур, чтобы пра…</a> · <a class="m-xref" href="#s1-9-zakreplenie-predvyezdnaya">01 · 1.9 › Закрепление: предвыездная проверка комплекта</a> · <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a> · <a class="m-xref" href="#s3-5-glubzhe-vremya-v">03 · 3.5 › Глубже: время в контуре</a></li>
 <li><strong>Кэш</strong> <em>(ступень 7)</em> — Память готовых ответов: тот же вопрос — ответ без нового вызова модели. В ключ входят вопрос, модель, промпт и версия корпуса; отказы и ошибки не кэшируют. ★ <a class="m-xref" href="#s5-3">05 · 5.3. Кэш повторного вопроса</a> · <a class="m-xref" href="#s1-3-glubzhe-pamyat-rezultatov">01 · 1.3 › Глубже: память результатов</a> · <a class="m-xref" href="#s1-3-pamyat-1">01 · 1.3 › 1. Кэш на словаре: проверь, потом посчитай</a> · <a class="m-xref" href="#s1-3-pamyat-3">01 · 1.3 › 3. Отдавай копию или неизменяемое: кэш</a></li>
+</ul>
+<p><strong>Л</strong></p>
+<ul>
+<li><strong>Линтер</strong> <em>(ступень 3)</em> — Программа статической проверки исходного кода без его запуска: находит нарушения стиля, мёртвый код и типовые ошибки до испытаний. ★ <a class="m-xref" href="#s2-10">2.10. Контур качества кода: pyproject.toml,…</a></li>
 </ul>
 <p><strong>М</strong></p>
 <ul>
@@ -3369,8 +4232,11 @@ def test_broken_files_named(tmp_path):
 </ul>
 <p><strong>П</strong></p>
 <ul>
-<li><strong>Параметр и аргумент</strong> <em>(ступень 1)</em> — Параметр — имя в определении <code>def f(x)</code>, аргумент — значение при вызове <code>f(5)</code>. Аргументы бывают позиционные и именованные (<code>f(x=5)</code>). ★ <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">01 · 1.3 › Глубже: функции как значения, аргументы по…</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-2-vidy-parametrov">01 · 1.3 › 2. Виды параметров: позиционные /, обычные,…</a> · <a class="m-xref" href="#s1-3-glubzhe-chistaya-1">01 · 1.3 › 1. Чистая функция: одни и те же аргументы</a></li>
+<li><strong>Пакет</strong> <em>(ступень 1)</em> — Папка модулей (обычно с <code>__init__.py</code>). Запускают как <code>python -m пакет.модуль</code>, чтобы импорты работали от корня проекта. ★ <a class="m-xref" href="#s1-9-glubzhe-raskladka-paketa">01 · 1.9 › Глубже: раскладка пакета, относительные имп…</a> · <a class="m-xref" href="#f00-put-moduli">00 · Учебный путь по Адонину › Шаг 11. Модули и пакеты (гл. 17)</a></li>
+<li><strong>Параметр и аргумент</strong> <em>(ступень 1)</em> — Параметр — имя в определении <code>def f(x)</code>, аргумент — значение при вызове <code>f(5)</code>. Аргументы бывают позиционные и именованные (<code>f(x=5)</code>). Дополнение: Параметр — имя-графа в определении <code>def f(x)</code>, аргумент — значение, вписанное при вызове <code>f(5)</code>. Аргументы бывают позиционные (по месту) и именованные (<code>f(x=5)</code>); перед запуском тела Python раскладывает их по параметрам и при нехватке, лишнем или повторе бросает <code>TypeError</code>. ★ <a class="m-xref" href="#s1-3-argumenty">01 · 1.3 › Новое знание: аргументы функций</a> · <a class="m-xref" href="#s1-3-glubzhe-funktsii-kak">01 · 1.3 › Глубже: функции как значения, аргументы по…</a> · <a class="m-xref" href="#s1-3-glubzhe-signatura-funktsii">01 · 1.3 › Глубже: сигнатура функции как контракт</a> · <a class="m-xref" href="#s1-3-2-vidy-parametrov">01 · 1.3 › 2. Виды параметров: позиционные /, обычные,…</a> · <a class="m-xref" href="#s1-3-glubzhe-chistaya-1">01 · 1.3 › 1. Чистая функция: одни и те же аргументы</a></li>
+<li><strong>Параметризованный запрос и SQL-инъекция</strong> <em>(ступень 3)</em> — Передача данных в SQL через заполнители <code>?</code> отдельно от текста запроса, а не через f-строку. Защищает от SQL-инъекций (подмены логики запроса данными) и поломок на кавычках. ★ <a class="m-xref" href="#s2-13">2.13. Локальное хранилище состояния и данны…</a></li>
 <li><strong>Переменная</strong> <em>(ступень 1)</em> — Имя, привязанное к значению (объекту). Присваивание <code>x = 5</code> не «кладёт число в ящик», а вешает ярлык <code>x</code> на объект 5. ★ <a class="m-xref" href="#s1-1">01 · 1.1. Переменные и типы данных</a> · <a class="m-xref" href="#f00-put-osnovy">00 · Учебный путь по Адонину › Шаг 1. Объекты, числа, переменные (Адонин,…</a> · <a class="m-xref" href="#s1-1-chto-takoe-peremennaya">01 · 1.1 › Что такое переменная</a> · <a class="m-xref" href="#s1-1-pravila-imen">01 · 1.1 › Новое знание: имена переменных</a></li>
+<li><strong>Переменная окружения</strong> <em>(ступень 4)</em> — Именованная строка, которую процесс получает от системы: <code>os.environ[&quot;API_KEY&quot;]</code>. Ключи держат здесь, а не в коде. ★ <a class="m-xref" href="#s3-1">03 · 3.1. Переменные окружения и ключ вне кода</a> · <a class="m-xref" href="#s3-1-chto-takoe-peremennaya">03 · 3.1 › Что такое переменная окружения</a></li>
 <li><strong>Повтор (retry)</strong> <em>(ступень 4)</em> — Повтор неудачного вызова с паузой и потолком попыток. Повторять только временные ошибки (таймаут, 429, 5xx), а не 400 или неверный ключ. ★ <a class="m-xref" href="#s3-5">03 · 3.5. Повтор при временных ошибках</a> · <a class="m-xref" href="#s1-1-input">01 · 1.1 › Новое знание: input()</a> · <a class="m-xref" href="#s1-4-ukaz-3-gruppovoy">01 · 1.4 › 3. Групповой индекс: когда повтор ключа нор…</a> · <a class="m-xref" href="#s1-4-glubzhe-kucha">01 · 1.4 › Глубже: очередь с приоритетом на heapq</a></li>
 <li><strong>Потолок</strong> — Жёсткий лимит на шаги, деньги, токены, время или повторы. Проверяется до шага; без потолка масштаб превращается в счёт. ★ <a class="m-xref" href="#f00-chto-orkestrator-5-potolok">00 · Что оркестратор делает… › 5. Потолок</a> · <a class="m-xref" href="#s1-1-4-nan-i">01 · 1.1 › 4. nan и inf: числа, которые ломают потолок</a> · <a class="m-xref" href="#s1-1-7-vse-vmeste">01 · 1.1 › 7. Всё вместе: цикл с денежным потолком</a> · <a class="m-xref" href="#s1-1-zakreplenie-smeta-smeny">01 · 1.1 › Закрепление: смета смены</a></li>
 <li><strong>Правила имён и ключевые слова</strong> <em>(ступень 1)</em> — Имя (идентификатор) состоит из букв, цифр и <code>_</code>, не начинается с цифры, регистр важен, ключевые слова (<code>if</code>, <code>class</code>, <code>None</code>…) запрещены — это проверяет Python. Соглашения PEP 8: <code>snake_case</code> для переменных и функций, <code>UPPER_CASE</code> для констант, <code>CapWords</code> для классов. Встроенные имена (<code>list</code>, <code>sum</code>) занимать нельзя по смыслу: затенишь функцию. ★ <a class="m-xref" href="#s1-1-pravila-imen">01 · 1.1 › Новое знание: имена переменных</a> · <a class="m-xref" href="#s2-5-novoe-znanie-odin">2.5 › Новое знание: один прогон</a></li>
@@ -3386,18 +4252,22 @@ def test_broken_files_named(tmp_path):
 <li><strong>Сериализация</strong> <em>(ступень 3)</em> — Перевод объекта в строку или байты для хранения и передачи (<code>model_dump_json</code>, <code>json.dumps</code>) и обратно. ★ <a class="m-xref" href="#s2-2-glubzhe-serializatsiya">2.2 › Глубже: сериализация</a></li>
 <li><strong>След</strong> — Запись пути: какой шаг сделан, с каким аргументом, в каком порядке и почему остановились. Проверяем след, а не «красоту» итога. ★ <a class="m-xref" href="#f00-chto-orkestrator-4-proverka-sleda">00 · Что оркестратор делает… › 4. Проверка следа, не вкуса</a> · <a class="m-xref" href="#s1-2-glubzhe-vremya-kak">01 · 1.2 › Глубже: время как потолок</a> · <a class="m-xref" href="#s1-2-4-metka-vremeni">01 · 1.2 › 4. Метка времени для следа: datetime с часо…</a> · <a class="m-xref" href="#s1-2-zakreplenie-smena-pod">01 · 1.2 › Закрепление: смена под одним дедлайном</a></li>
 <li><strong>Словарь (dict)</strong> <em>(ступень 1)</em> — Пары «ключ → значение»: <code>{&quot;step&quot;: 0}</code>. В методичке — главный способ хранить состояние агента. ★ <a class="m-xref" href="#s1-4-slovar-dict">01 · 1.4 › Словарь (dict)</a> · <a class="m-xref" href="#s1-2-glubzhe-avtomat-sostoyaniy">01 · 1.2 › Глубже: автомат состояний на while</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-3-slovar-obrabotchikov">01 · 1.2 › 3. Словарь обработчиков: функции как значен…</a></li>
+<li><strong>Слой настроек</strong> <em>(ступень 1)</em> — Один источник значений (умолчания, файл проекта, окружение, аргументы запуска); слои накладываются по приоритету, позже — главнее. ★ <a class="m-xref" href="#s1-4-glubzhe-sliyanie-slovarey">01 · 1.4 › Глубже: слияние словарей и слои настроек</a> · <a class="m-xref" href="#s2-14-korotkiy-primer-sloi">2.14 › Короткий пример: слои настроек и ранний отк…</a></li>
 <li><strong>Состояние агента</strong> <em>(ступень 6)</em> — Словарь (или модель) со всем, что нужно следующему шагу: вопрос, найденное, счётчики, журнал. Узлы читают его и возвращают обновление. ★ <a class="m-xref" href="#s4-1">04 · 4.1. Состояние агента</a> · <a class="m-xref" href="#s1-2-2-tablitsa-perehodov">01 · 1.2 › 2. Таблица переходов: словарь «пара → новое…</a> · <a class="m-xref" href="#s1-2-glubzhe-nepodvizhnaya-tochka">01 · 1.2 › Глубже: while до неподвижной точки</a> · <a class="m-xref" href="#s1-4-dorabotka-ssylki-kopii">01 · 1.4 › Доработка: ссылки, копии и безопасный досту…</a></li>
 <li><strong>Список (list)</strong> <em>(ступень 1)</em> — Упорядоченная изменяемая коллекция: <code>[1, 2, 3]</code>. Доступ по индексу, <code>append</code> добавляет в конец. ★ <a class="m-xref" href="#s1-4-spisok-list">01 · 1.4 › Список (list)</a> · <a class="m-xref" href="#s1-2-glubzhe-sosedi-i-serii">01 · 1.2 › Глубже: for по соседям и сериям</a> · <a class="m-xref" href="#s1-2-sosedi-5-zip-longest">01 · 1.2 › 5. zip_longest: сверка двух списков разной…</a> · <a class="m-xref" href="#s1-2-else-3-pustoy">01 · 1.2 › 3. Пустой список и continue</a></li>
 <li><strong>Строка (str)</strong> <em>(ступень 1)</em> — Неизменяемая последовательность символов. Методы возвращают новую строку: <code>s.strip()</code> ничего не меняет в самой <code>s</code>. ★ <a class="m-xref" href="#s1-5">01 · 1.5. Строки</a> · <a class="m-xref" href="#s1-7-2-vnutri-isklyucheniya">01 · 1.7 › 2. Что лежит внутри исключения: args, str,…</a> · <a class="m-xref" href="#s1-1-print-shag-3">01 · 1.1 › Новое знание: print() › Шаг 3. Как значение с…</a> · <a class="m-xref" href="#s1-10-shag-2-repr">01 · 1.10 › Отладка: от print к breakpoin… › Шаг 2. repr, а не str</a></li>
-<li><strong>Схема</strong> — Один лист связей системы: какие есть узлы, из какого в какой можно перейти, где стоп и где человек. В коде — словарь состояния с циклом и ветками или граф. ★ <a class="m-xref" href="#f00-chto-orkestrator-2-shema">00 · Что оркестратор делает… › 2. Схема</a> · <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-8-sborka">01 · 1.4 › 8. Сборка: run_shift</a> · <a class="m-xref" href="#s2-2-novoe-znanie-otvet">2.2 › Новое знание: «ответ или отказ» одной схемой</a> · <a class="m-xref" href="#s4-2-novoe-znanie-shema">04 · 4.2 › Новое знание: схема как таблица переходов</a></li>
+<li><strong>Схема</strong> — Один лист связей системы: какие есть узлы, из какого в какой можно перейти, где стоп и где человек. В коде — словарь состояния с циклом и ветками или граф. ★ <a class="m-xref" href="#f00-chto-orkestrator-2-shema">00 · Что оркестратор делает… › 2. Схема</a> · <a class="m-xref" href="#s1-4-glubzhe-izmenyaemost-8-sborka">01 · 1.4 › 8. Сборка: run_shift</a> · <a class="m-xref" href="#s2-2-novoe-znanie-otvet">2.2 › Новое знание: «ответ или отказ» одной схемой</a> · <a class="m-xref" href="#s2-10-mesto-v-obschey">2.10 › Место в общей схеме: кто за что отвечает</a> · <a class="m-xref" href="#s4-2-novoe-znanie-shema">04 · 4.2 › Новое знание: схема как таблица переходов</a></li>
 </ul>
 <p><strong>Т</strong></p>
 <ul>
 <li><strong>Таймаут</strong> <em>(ступень 4)</em> — Потолок времени на ожидание ответа: <code>timeout=(3, 30)</code> — на соединение и на чтение. Без него зависший сервер вешает весь контур. ★ <a class="m-xref" href="#s3-2-novoe-znanie-potokovyy">03 · 3.2 › Новое знание: потоковый ответ (SSE) и reque…</a> · <a class="m-xref" href="#s1-4-glubzhe-seredina-i-hvost">01 · 1.4 › Глубже: середина и хвост</a> · <a class="m-xref" href="#s1-4-hvost-4">01 · 1.4 › 4. Грязные замеры: None, NaN, bool, строки</a> · <a class="m-xref" href="#s1-2-glubzhe-logika-uprazhnenie-2">01 · 1.2 › 9. Упражнения «сделай сам» › Упражнение 2. Таймаут…</a></li>
 <li><strong>Токен</strong> <em>(ступень 7)</em> — Кусок текста, которым модель считает вход и выход; за токены платят. Правило «1 токен ≈ 4 символа» выведено для английского, для русского коэффициент измеряют на своих данных. ★ <a class="m-xref" href="#s5-2">05 · 5.2. Подсчёт токенов и стоимости</a> · <a class="m-xref" href="#s1-4-bisect-u3">01 · 1.4 › 12. Упражнения «сделай сам» › Упражнение 3. Минимал…</a></li>
+<li><strong>Транзакция (в БД)</strong> <em>(ступень 3)</em> — Группа операций записи в базу данных, выполняемая по правилу «всё или ничего»: при ошибке внутри <code>with conn:</code> все изменения этой группы автоматически откатываются. ★ <a class="m-xref" href="#s2-13">2.13. Локальное хранилище состояния и данны…</a> · <a class="m-xref" href="#s2-13-korotkiy-primer-tablitsa">2.13 › Короткий пример: таблица прогонов с контрак…</a></li>
+<li><strong>Транзитивная зависимость</strong> <em>(ступень 3)</em> — Библиотека, которую ты напрямую не указывал в <code>pyproject.toml</code>, но которую подтянул нужный тебе пакет. Фиксируется в lock-файле, чтобы её внезапное обновление не сломало проект. ★ <a class="m-xref" href="#s2-11">2.11. Воспроизводимое окружение и зависимос…</a></li>
 </ul>
 <p><strong>У</strong></p>
 <ul>
+<li><strong>Узел графа</strong> <em>(ступень 6)</em> — Один шаг схемы: функция, которая получает состояние и возвращает обновление — «поиск», «проверка», «ответ», «отказ». ★ <a class="m-xref" href="#s4-3-osnovnye-ponyatiya">04 · 4.3 › Основные понятия</a> · <a class="m-xref" href="#s1-4">01 · 1.4. Коллекции</a> · <a class="m-xref" href="#s1-4-glubzhe-puti-v-strukture">01 · 1.4 › Глубже: вложенная структура по путям</a> · <a class="m-xref" href="#s1-4-puti-2-razvertka">01 · 1.4 › 2. Плоская развёртка: стек в while, пустые…</a></li>
 <li><strong>Улучшение по дыре</strong> — Правка системы только там, где тест или след показал конкретную слабость, а не «потому что модно». ★ <a class="m-xref" href="#f00-chto-orkestrator-6-uluchshenie-po">00 · Что оркестратор делает… › 6. Улучшение по дыре, не по моде</a> · <a class="m-xref" href="#s1-2-ternar-u3">01 · 1.2 › Сделай сам › Упражнение 3. Улучшен…</a></li>
 <li><strong>Уровни журнала</strong> <em>(ступень 3)</em> — DEBUG &lt; INFO &lt; WARNING &lt; ERROR &lt; CRITICAL. Обычно видно от INFO; отладочные строки не мешают и включаются одной настройкой. ★ <a class="m-xref" href="#s2-5-chto-eto">2.5 › Что это</a></li>
 </ul>
@@ -3409,6 +4279,7 @@ def test_broken_files_named(tmp_path):
 </ul>
 <p><strong>Ц</strong></p>
 <ul>
+<li><strong>Цель, которую можно провалить</strong> — Задача с чётким входом, запретом, признаком «готово» и заранее известным поведением при отказе. Пример: «нет источника — верни „не знаю“, а не выдумку». ★ <a class="m-xref" href="#f00-chto-orkestrator-1-tsel-kotoruyu">00 · Что оркестратор делает… › 1. Цель, которую можно провалить</a></li>
 <li><strong>Цикл событий и блокирующий вызов</strong> <em>(ступень 3)</em> — Цикл событий переключает задачи в точках <code>await</code>. Блокирующий вызов (<code>time.sleep</code>, <code>requests.get</code>) внутри <code>async</code> останавливает всех. ★ <a class="m-xref" href="#s2-9-shag-2-glavnaya">2.9 › Шаг 2. Главная опасность</a></li>
 </ul>
 <p><strong>Ч</strong></p>
