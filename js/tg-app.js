@@ -221,7 +221,7 @@
 
   /* ------------------------------------------------------------ tabs */
   var state = { tab: "news" };
-  var SUB = { news: "сводки ИИ утром и вечером", dict: "словарь терминов из выпусков", py: "база по Python: шпаргалки и ссылки", notes: "ваши заметки и закладки" };
+  var SUB = { news: "сводки ИИ каждое утро в 07:00 МСК", dict: "словарь терминов из выпусков", py: "база по Python: шпаргалки и ссылки", notes: "ваши заметки и закладки" };
   var tools = $("#tools"), toolbars = {};
   function toolbar(tab, html, cls) { var d = el("div", { "class": "tools " + (cls || ""), "data-tab": tab }, html); d.style.display = state.tab === tab ? "" : "none"; tools.appendChild(d); toolbars[tab] = d; return d; }
   var inited = {};

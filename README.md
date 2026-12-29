@@ -13,9 +13,9 @@
 
 ## Разделы
 
-- **Новости** (`novosti.html`, `data/novosti.json`) — сводки по ИИ, утро и вечер: все выпуски порциями по 16, поиск, фильтры утро/вечер и по темам, липкие даты.
+- **Новости** (`novosti.html`, `data/novosti.json`) — обширные сводки по ИИ, каждый день в 07:00 МСК: все выпуски порциями по 16, поиск, фильтры утро/вечер и по темам, липкие даты.
 - **Архив** (`archive.html`) — та же лента с фильтром по месяцу. Правила публикации: `docs/DIGEST_PUBLISH.md`.
-- **python** (`news.html`, `data/briefs.json`) — утро и вечер наставника Python.
+- **python** (`news.html`, `data/briefs.json`) — архив сводок наставника Python.
 - **YouTube** (`youtube.html`, `data/youtube.json`) — выжимки с 6 каналов (NullsCode, SeTka, Минин, NeuroPros, ProdAdvice, Гришин); в каждом обзоре блок «Оценка Motomov»; детали в `brief.html?id=yt-…&kind=youtube`. Архив: `data/youtube-archive.json` (порог ~40). Правила: `docs/YOUTUBE_PUBLISH.md`.
 - **Курс** (`course.html`, `lesson.html`, `data/lessons.json`) — шесть уроков. Урок 05 — чертёж этого сайта.
 - **База** (`kb.html`, `data/kb.json`) — карточки с поиском в браузере.
