@@ -127,7 +127,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   <title>RAG с нуля — справочник для новичка · py.motomov.ru</title>
   <meta name="description" content="RAG с нуля: эмбеддинги, нарезка, векторные базы, гибридный поиск, переранжирование, оценка, отладка по следу и современные подходы 2026 года. Примеры на чистом Python.">
   <meta name="theme-color" content="#f3efe6">
-  <link rel="icon" href="https://www.motomov.ru/favicon.png" type="image/png">
+  <link rel="icon" href="favicon.png" type="image/png">
   <link rel="canonical" href="https://py.motomov.ru/rag">
   <link rel="stylesheet" href="styles.css?v={ver}">
   <script>try{{var d=document.documentElement,s=localStorage;var t=s.getItem("moto-theme");if(t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))d.dataset.theme="dark";var f=s.getItem("moto-fs");if(f&&f!=="1")d.dataset.fs=f;if(s.getItem("moto-comfy")==="1")d.dataset.comfy="1"}}catch(e){{}}</script>

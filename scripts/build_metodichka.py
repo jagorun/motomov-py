@@ -398,7 +398,7 @@ def main():
   <title>Методичка Python для оркестратора · py.motomov.ru</title>
   <meta name="description" content="Методичка Python для оркестратора AI-систем: главы, примеры кода, чек-листы.">
   <meta name="theme-color" content="#f3efe6">
-  <link rel="icon" href="https://www.motomov.ru/favicon.png" type="image/png">
+  <link rel="icon" href="favicon.png" type="image/png">
   <link rel="canonical" href="https://py.motomov.ru/metodichka">
   <link rel="stylesheet" href="styles.css?v={ver}">
   <script>try{{var d=document.documentElement,s=localStorage;if(s.getItem("moto-theme")==="dark")d.dataset.theme="dark";var f=s.getItem("moto-fs");if(f&&f!=="1")d.dataset.fs=f;if(s.getItem("moto-comfy")==="1")d.dataset.comfy="1"}}catch(e){{}}</script>

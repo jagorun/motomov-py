@@ -376,7 +376,7 @@ def build_page(root, n):
   <title>Справочник Python · py.motomov.ru</title>
   <meta name="description" content="Справочник Python для начинающих: встроенные функции, методы str, list, dict, set, файлы, math, random, datetime, pathlib, json — с примерами и выводом.">
   <meta name="theme-color" content="#f3efe6">
-  <link rel="icon" href="https://www.motomov.ru/favicon.png" type="image/png">
+  <link rel="icon" href="favicon.png" type="image/png">
   <link rel="canonical" href="https://py.motomov.ru/spravochnik">
   <link rel="stylesheet" href="styles.css?v={ver}">
   <script>try{{var d=document.documentElement,s=localStorage;if(s.getItem("moto-theme")==="dark")d.dataset.theme="dark";var f=s.getItem("moto-fs");if(f&&f!=="1")d.dataset.fs=f;if(s.getItem("moto-comfy")==="1")d.dataset.comfy="1"}}catch(e){{}}</script>
